@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { BookOpen, ChevronDown, ArrowRight, ExternalLink, FileText, Mail, Clock } from "lucide-react";
+import { BookOpen, ChevronDown, ArrowRight, ExternalLink, FileText, Mail, Clock, Languages } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useResources } from "@/hooks/useResources";
@@ -218,13 +218,16 @@ const TranslatedResources = () => {
           </div>
         </section>
 
-        <section className="bg-deep-purple py-16 md:py-24">
-          <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-5">
-            <h2 className="text-[28px] md:text-[40px] font-black text-white leading-[1.15]">Want to Help Us Translate More Resources?</h2>
-            <p className="text-[15px] md:text-[16px] text-white/80 leading-[1.7] max-w-[640px]">
+        <section className="bg-primary/10 py-12 md:py-16">
+          <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-4 md:gap-5">
+            <span aria-hidden="true" className="flex h-11 w-11 items-center justify-center rounded-full bg-background">
+              <Languages size={22} strokeWidth={1.6} className="text-primary" />
+            </span>
+            <h2 className="text-[28px] md:text-[36px] font-black text-deep-purple leading-[1.15]">Want to Help Us Translate More Resources?</h2>
+            <p className="text-[15px] md:text-[16px] text-foreground/80 leading-[1.7] max-w-[640px]">
               Thank you to the volunteers and collaborators who have helped make our resources accessible in more languages. If you would like to help translate our educational materials, we would love to hear from you.
             </p>
-            <a href="mailto:hello@empowereddld.com" className="inline-flex items-center gap-2 h-12 px-7 bg-background text-foreground text-[14px] font-semibold rounded-md hover:opacity-90 transition-opacity">
+            <a href="mailto:hello@empowereddld.com" className="inline-flex items-center gap-2 h-12 px-7 bg-primary text-primary-foreground text-[14px] font-semibold rounded-md hover:opacity-90 transition-opacity">
               <Mail size={18} /> Email Us at hello@empowereddld.com
             </a>
           </div>
