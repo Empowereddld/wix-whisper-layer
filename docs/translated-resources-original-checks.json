@@ -196,5 +196,14 @@
     "bytes": 994858,
     "sha256": "215e0867d55f36672427395c565cf26d82e6e70a938a416711a5284fe6d7a355",
     "status": 200
+  },
+  {
+    "resource_id": "be753d26-5288-45af-878d-19c77c38ce1e",
+    "title": "Could it be DLD? Common Red Flags Checklist",
+    "published": true,
+    "file": "resources/fact-sheets/could-it-be-dld-checklist.png",
+    "bytes": 1616176,
+    "sha256": "fcf5e27bc741f4979e5cbc031bc3f002229ee74a3063390b038383267a635a54",
+    "status": 200
   }
 ]

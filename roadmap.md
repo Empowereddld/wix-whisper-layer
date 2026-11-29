@@ -3,7 +3,7 @@
 ## Translated Resources resume (2026-11-29)
 - [x] Owner reconfirmed registration, actual email verification and arrival at the exact French Word-Finding Strategies poster; do not repeat that completed journey.
 - [x] Optimize 33 oversized display previews only (52.94 MB to 2.95 MB), preserving layout, original downloads and seven translated poster previews; no watermarks. Exact-URL mapping leaves future editor uploads unchanged.
-- [ ] Correct the Awareness Day blog link: blocked on owner decision to add the existing Could It Be DLD checklist to the Library or hold correction; matching Library record does not exist, do not substitute Language Impact Checklist.
+- [x] Owner approved existing Could It Be DLD checklist: added one published Library entry be753d26-5288-45af-878d-19c77c38ce1e reusing current PNG, corrected only the blog URL, verified blog-to-resource download (1,616,176 bytes, matching checksum), signed-out login/signup exact return and unchanged article body. Shared-data changes are live without website publication; originals/permissions unchanged.
 - [x] Refresh resource/storage inventory: 28 resources (27 published), 21 published public originals plus unpublished artifact, six private mappings; separate public blog checklist. Actual bucket totals 32 resources / 7 private / 49 thumbnails. Report and original SHA-256 baseline in docs.
 - [x] Reconcile current collection: seven posters/six book editions listed in report, against owner's nine/eight totals; no missing identities or purchase URLs invented.
 - [ ] Add Phase 4 materials only after owner supplies authoritative nine-poster/eight-edition list, missing original files, official covers and verified edition-specific destinations.

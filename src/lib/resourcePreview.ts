@@ -31,9 +31,11 @@ import preview30 from "@/assets/resource-previews/self-advocacy-thumbnail.webp";
 import preview31 from "@/assets/resource-previews/starting-conversations-thumbnail.webp";
 import preview32 from "@/assets/resource-previews/supporting-child-dld-tutors.webp";
 import preview33 from "@/assets/resource-previews/word-finding-thumbnail.webp";
+import checklistPreview from "@/assets/resource-previews/could-it-be-dld-checklist.webp";
 
 // Exact original URL matching leaves future editor uploads and translated posters untouched.
 const previews: Record<string, string> = {
+  "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/fact-sheets/could-it-be-dld-checklist.png": checklistPreview,
   "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/samples/dan-daria-graphic-organizers-1.jpg": preview0,
   "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/samples/dan-daria-graphic-organizers-2.jpg": preview1,
   "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/samples/dan-daria-graphic-organizers-3.jpg": preview2,

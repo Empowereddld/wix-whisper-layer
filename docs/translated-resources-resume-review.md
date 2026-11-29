@@ -1,5 +1,15 @@
 # Translated Resources: Preview Improvements and Updated Migration Review
 
+## Update after checklist approval (November 29, 2026)
+
+The owner approved adding the existing **Could it be DLD? Common Red Flags Checklist**. One published Resource Library record was added, ID `be753d26-5288-45af-878d-19c77c38ce1e`, reusing `resources/fact-sheets/could-it-be-dld-checklist.png` without moving or replacing it. A smaller local WebP is used only for display. The Awareness Day blog now links to `/hub/resource/be753d26-5288-45af-878d-19c77c38ce1e`; a complete before/after comparison confirmed that only this URL changed, with all article text preserved.
+
+Verified: signed-in blog link opens the exact checklist and Download delivers the original 1,616,176-byte PNG with matching SHA-256. Signed-out blog selection reaches login and signup with the exact checklist remembered. Eleven existing preview/download/translation tests passed. Actual email verification was not repeated, and physical iPhone saving remains a manual check.
+
+Current inventory is now **29 resources, 28 published, 22 published public originals**, plus the unchanged unpublished test artifact and six private mappings. The checklist is no longer outside the Library. Its public original is an additional candidate for the separately approved migration; this approval authorized its Library entry and blog link only, not file migration. Storage object counts remain unchanged.
+
+Because the Library and blog use shared records, this data addition and link correction are visible on the existing website without publishing new website code. No website publication occurred. All sections below retain the earlier 28-record review snapshot for comparison; the checklist decision is now resolved, and the original-file migration still awaits separate approval.
+
 ## Completed and tested
 
 - Updated 33 existing display images: 20 Resource Library card images and 13 sample pages. Together they decreased from 52.94 MB to 2.95 MB, a 94.4% reduction. These totals describe the complete set, not the size of one page load.
