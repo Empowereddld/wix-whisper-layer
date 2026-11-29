@@ -1,5 +1,9 @@
 # Roadmap
 
+## Approved production deployment (2026-11-29)
+- [x] Owner approved all reviewed website updates; refreshed security scan has no unresolved critical findings; publication requested for the existing live domain.
+- [x] Publication confirmed at 20:25:56 UTC. Production checks pass: both pages, all 10 language URLs and accordion toggles, desktop/mobile navigation, nine exact poster titles and member Download actions, valid original French PNG download, signed-out exact-resource return, matching $9.99 recommended purchase window and guidebook page, seven PDF addresses return non-PDF 404s, desktop/mobile layouts match preview, zero observed console/page/HTTP errors. No payments, migration, permission or purchase-record changes. Fresh password/social login, emailed verification, physical iPhone saving and completed payments remain manual-only; owner previously verified login/downloads/retailer links before approval.
+
 ## Targeted deployment preparation (2026-11-29)
 - [x] No active source, resource, blog or private-mapping dependency on bundled PDFs found; removed only seven approved copies and confirmed none serves PDF bytes. Storage originals and mappings untouched.
 - [x] Nine translated buttons match exact records and signed-in page titles; Google/Apple return wiring tests pass with simulated providers. Real member recommendation opens correct $9.99 guidebook window without changing current page; simulated checkout uses selected resource. Three Music URLs return 200. No charges or checkout sessions.
