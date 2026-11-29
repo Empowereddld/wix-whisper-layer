@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useResources } from "@/hooks/useResources";
 import { translationsForLanguage, translatedResourcePath } from "@/lib/translatedResources";
-import { TRANSLATED_BOOKS } from "@/lib/translatedBooks";
+import { TRANSLATED_BOOKS, UPCOMING_BOOKS, type TranslatedBook, type UpcomingBook } from "@/lib/translatedBooks";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
@@ -41,13 +41,38 @@ const Card = ({ item, cta, external }: { item: Item; cta: string; external?: boo
   </div>
 );
 
+const BookCard = ({ book, language }: { book: TranslatedBook; language: string }) => (
+  <div className="flex flex-col bg-muted rounded-xl border border-border/40 overflow-hidden pb-4">
+    <img src={book.cover} alt={`${book.title} (${language} edition of ${book.englishTitle}) cover`} loading="lazy" className="w-full aspect-square object-contain bg-background" />
+    <div className="px-3 pt-3 flex flex-col flex-1">
+      <h4 dir={book.dir} className="text-[14px] font-bold text-foreground leading-tight mb-1">{book.title}</h4>
+      <p className="text-[12px] text-muted-foreground leading-snug mb-3 flex-1">Book {book.book}: {book.englishTitle}</p>
+      {book.href ? (
+        <Button asChild className={btn}><a href={book.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} /> View / Buy Book</a></Button>
+      ) : <p className="text-[12px] font-semibold text-muted-foreground mt-auto">Purchase link coming soon</p>}
+    </div>
+  </div>
+);
+
+const ComingSoonCard = ({ book, language }: { book: UpcomingBook; language: string }) => (
+  <div className="rounded-lg border border-dashed border-primary/40 bg-primary/5 px-4 py-3">
+    <span className="inline-block rounded-full bg-primary/15 text-primary text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 mb-2">Coming Soon</span>
+    <p className="text-[14px] font-bold text-foreground leading-tight">Book {book.book}: {book.englishTitle}</p>
+    <p className="text-[12px] text-muted-foreground mt-1">{language} · {book.stage}</p>
+  </div>
+);
+
+const CategoryTitle = ({ icon: Icon, title }: { icon: typeof BookOpen; title: string }) => (
+  <div className="inline-flex items-center gap-2 bg-primary/10 text-foreground rounded-full px-4 py-2 mb-6">
+    <Icon size={18} strokeWidth={1.6} className="text-primary" />
+    <h3 className="text-[15px] md:text-[16px] font-bold">{title}</h3>
+  </div>
+);
+
 const Category = ({ icon: Icon, title, items, cta, external }: { icon: typeof BookOpen; title: string; items: Item[]; cta: string; external?: boolean }) => (
   <div>
-    <div className="inline-flex items-center gap-2 bg-primary/10 text-foreground rounded-full px-4 py-2 mb-6">
-      <Icon size={18} strokeWidth={1.6} className="text-primary" />
-      <h3 className="text-[15px] md:text-[16px] font-bold">{title}</h3>
-    </div>
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+    <CategoryTitle icon={Icon} title={title} />
+    <div className="grid grid-cols-2 gap-4">
       {items.map((i) => <Card key={i.id || i.href} item={i} cta={cta} external={external} />)}
     </div>
   </div>
@@ -58,6 +83,7 @@ const TranslatedResources = () => {
   const languages = languageLabels.map((language) => ({
     ...language,
     books: TRANSLATED_BOOKS[language.english] || [],
+    upcoming: UPCOMING_BOOKS[language.english] || [],
     resources: translationsForLanguage(allResources, language.english).map((resource) => ({
       id: resource.id, title: resource.title, description: resource.description || "", image: resource.thumbnail_url, href: translatedResourcePath(resource),
     })),
@@ -123,7 +149,8 @@ const TranslatedResources = () => {
           <div className="container px-6 md:px-8 flex flex-col gap-3">
             {languages.map((l) => {
               const isOpen = open === l.id;
-              const empty = l.books.length === 0 && l.resources.length === 0;
+              const hasBooks = l.books.length > 0 || l.upcoming.length > 0;
+              const empty = !hasBooks && l.resources.length === 0;
               return (
                 <div key={l.id} ref={(el) => (refs.current[l.id] = el)} className="scroll-mt-28 rounded-xl border border-border/40 overflow-hidden">
                   <Button
@@ -146,8 +173,19 @@ const TranslatedResources = () => {
                           {l.english} resources are being prepared and will be added here soon.
                         </p>
                       ) : (
-                        <div className="grid gap-10">
-                          {l.books.length > 0 && <Category icon={BookOpen} title="Children's Books" items={l.books} cta="View / Buy Book" external />}
+                        <div className={`grid gap-10 ${hasBooks && l.resources.length > 0 ? "lg:grid-cols-2" : ""}`}>
+                          {hasBooks && (
+                            <div>
+                              <CategoryTitle icon={BookOpen} title="Children's Books" />
+                              {l.books.length > 0 && <div className="grid grid-cols-2 gap-4">{l.books.map((b) => <BookCard key={b.title} book={b} language={l.english} />)}</div>}
+                              {l.upcoming.length > 0 && (
+                                <div className={l.books.length > 0 ? "mt-6" : ""}>
+                                  <h4 className="text-[13px] font-bold uppercase tracking-wider text-muted-foreground mb-3">Coming Soon</h4>
+                                  <div className="grid sm:grid-cols-2 gap-3">{l.upcoming.map((b) => <ComingSoonCard key={b.book} book={b} language={l.english} />)}</div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                           {l.resources.length > 0 && <Category icon={FileText} title="Free Posters & Educational Resources" items={l.resources} cta="Get Free Resource" />}
                         </div>
                       )}

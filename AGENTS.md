@@ -34,3 +34,5 @@
 - Footer newsletter signups go through `newsletter-confirm` action `subscribe` in a fixed order: do-not-email list first, append-only consent record for a just-saved footer row, tag restore only for an existing yes consent record, otherwise a signed confirmation link; consent records, not contact lists, are the source of truth.
 - Paid checkouts are recorded only through `_shared/fulfillCheckout.ts`, shared by verify-payment and stripe-webhook, and guest guidebook emails only through `_shared/guidebookEmail.ts` (atomic claim, provider idempotency key, scheduled retry, admin resend), so a purchase is recorded once and its email is never sent from a second code path.
 - Guest access passes travel only in the URL fragment and tab-only sessionStorage (`src/lib/guidebookPass.ts`), never query strings, logs or analytics, so links cannot leak through servers or referrers.
+
+- Translated books live in `src/lib/translatedBooks.ts`: published editions carry official covers and a purchase link only when verified (null hides the button); upcoming editions are text-only with no cover or link, so unpublished books never show stand-in artwork.

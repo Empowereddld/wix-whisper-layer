@@ -6,7 +6,8 @@
 - [x] Owner approved existing Could It Be DLD checklist: added one published Library entry be753d26-5288-45af-878d-19c77c38ce1e reusing current PNG, corrected only the blog URL, verified blog-to-resource download (1,616,176 bytes, matching checksum), signed-out login/signup exact return and unchanged article body. Shared-data changes are live without website publication; originals/permissions unchanged.
 - [x] Refresh resource/storage inventory: 28 resources (27 published), 21 published public originals plus unpublished artifact, six private mappings; separate public blog checklist. Actual bucket totals 32 resources / 7 private / 49 thumbnails. Report and original SHA-256 baseline in docs.
 - [x] Reconcile current collection: seven posters/six book editions listed in report, against owner's nine/eight totals; no missing identities or purchase URLs invented.
-- [ ] Add Phase 4 materials only after owner supplies authoritative nine-poster/eight-edition list, missing original files, official covers and verified edition-specific destinations.
+- [x] Phase 4 (preview only): eight official covers from Timo's folder, text-only Coming Soon cards, two Czech posters added to the Library from original PNGs (nine posters total).
+- [ ] Czech Book 1 purchase link awaits the owner's correct edition link.
 - [x] Report 22 passing tests, desktop/mobile sample checks, checksum-matching original PNG/PDF downloads, signed-out exact-poster login return. Owner password-login and physical iPhone saving remain manual. No publishing, original movement, permissions, payments/accounts or deletions.
 - [ ] Original-file migration awaits separate approval of inventory, backups, checksums, controlled cutover, tests and rollback.
 
