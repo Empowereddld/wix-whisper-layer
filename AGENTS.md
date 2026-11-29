@@ -36,3 +36,4 @@
 - Guest access passes travel only in the URL fragment and tab-only sessionStorage (`src/lib/guidebookPass.ts`), never query strings, logs or analytics, so links cannot leak through servers or referrers.
 
 - Translated books live in `src/lib/translatedBooks.ts`: published editions carry official covers and a purchase link only when verified (null hides the button); upcoming editions are text-only with no cover or link, so unpublished books never show stand-in artwork.
+- Translated language selection uses the allowlisted `lang` query parameter; counts derive from the displayed catalogue with unique resource IDs, and published grids remain separate from compact upcoming lists, so shared links and growing collections need no duplicate data.

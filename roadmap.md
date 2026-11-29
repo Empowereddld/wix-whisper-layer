@@ -1,5 +1,10 @@
 # Roadmap
 
+## Translated Resources final refinements (2026-11-29)
+- [x] Stack full-width categories with consistent responsive grids, contained images, purple bottom-aligned actions and compact upcoming lists; hide empty categories.
+- [x] Add dynamic collection/header counts (10 languages, eight published books, nine unique resources) and allowlisted ?lang= links; preserve bilingual titles using existing originals only.
+- [x] Eight grouping/count/link tests pass; Welsh, French, Spanish and Jamaican Creole checked at 1440, 1067, 768, 480 and 393px. Direct-link expansion, selector URL update, reload and exact-poster navigation pass; images load without cropping, rows keep equal widths and aligned purple actions, no horizontal overflow. No publishing or data/access changes.
+
 ## Translated Resources resume (2026-11-29)
 - [x] Owner reconfirmed registration, actual email verification and arrival at the exact French Word-Finding Strategies poster; do not repeat that completed journey.
 - [x] Optimize 33 oversized display previews only (52.94 MB to 2.95 MB), preserving layout, original downloads and seven translated poster previews; no watermarks. Exact-URL mapping leaves future editor uploads unchanged.
