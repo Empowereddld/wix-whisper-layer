@@ -147,7 +147,7 @@ Before any separately approved migration: export exact records/private mappings;
 
 Two remaining poster identities cannot be established from current Library records. Please send the official titles/languages and original files (or identify their existing records). No substitutes or duplicate records were added.
 
-### Book editions currently linked: 6 of your confirmed 8
+### Book editions currently linked: 8 of your confirmed 8
 
 | Language | Book | Existing edition identifier |
 |---|---|---|
@@ -156,9 +156,11 @@ Two remaining poster identities cannot be established from current Library recor
 | Spanish | Dan and the Paper Airplane | B0F12L8T4S |
 | Welsh | Dan and the Paper Airplane | B0FR8Y17HG |
 | Welsh | Dan & Daria Make Friends | B0FR9K8JJT |
+| Welsh | Dan and Daria Go to a Birthday Party | B0FRXSCBZN |
 | Persian | Dan and the Paper Airplane | 1069763616 |
+| Czech | Dan and the Paper Airplane | ISBN 9781069763600 (AbeBooks) |
 
-These six are reused book-specific destinations from the existing website, not independently verified retail editions. The earlier automated retail checks were blocked. The Czech-labelled destination previously resolved to a Persian edition and remains excluded; no new edition was inferred from that link.
+These destinations are reused book-specific listings from the existing website plus the owner-supplied Czech listing; automated retail checks against Amazon were blocked. The earlier Czech-labelled destination resolved to a Persian edition and was excluded; on 29 November 2026 the owner supplied the correct Czech destination (Dan a papírové letadlo, ISBN-13 9781069763600 / ISBN-10 1069763608), which was confirmed to serve the Czech edition before being connected.
 
 Please supply the authoritative list of eight editions, each book’s language, official translated cover image and verified exact purchase URL. The six existing translated-page book entries currently have no cover image. Two remaining edition identities are not confirmed; Czech may be one only if your official list confirms it. All ten language accordions remain available.
 

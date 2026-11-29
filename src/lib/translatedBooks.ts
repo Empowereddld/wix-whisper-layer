@@ -17,7 +17,7 @@ const B2 = "Dan and Daria Make Friends";
 const B3 = "Dan and Daria Go to a Birthday Party";
 const B4 = "Dan and Daria and the Theatre Exchange";
 
-// Czech link intentionally null: the previous destination opened a Persian edition.
+// Czech destination verified against ISBN 9781069763600 (Dan a papírové letadlo, AbeBooks listing).
 export const TRANSLATED_BOOKS: Record<string, TranslatedBook[]> = {
   French: [
     { title: "Dan et l'avion en papier", englishTitle: B1, book: 1, cover: frBook1, href: "https://www.amazon.ca/dp/B0DZCNPK9J" },
@@ -25,7 +25,7 @@ export const TRANSLATED_BOOKS: Record<string, TranslatedBook[]> = {
   ],
   Spanish: [{ title: "Dan y el avión de papel", englishTitle: B1, book: 1, cover: esBook1, href: "https://www.amazon.com/dp/B0F12L8T4S" }],
   Persian: [{ title: "دَن و هواپیمای کاغذی", englishTitle: B1, book: 1, cover: faBook1, href: "https://www.amazon.com/dp/1069763616", dir: "rtl" }],
-  Czech: [{ title: "Dan a letadlo z papíru", englishTitle: B1, book: 1, cover: csBook1, href: null }],
+  Czech: [{ title: "Dan a letadlo z papíru", englishTitle: B1, book: 1, cover: csBook1, href: "https://www.abebooks.com/9781069763600/Dan-Paper-Airplane-Camesha-Russell-1069763608/plp" }],
   Welsh: [
     { title: "Dan a'r Awyren Bapur", englishTitle: B1, book: 1, cover: cyBook1, href: "https://www.amazon.co.uk/dp/B0FR8Y17HG" },
     { title: "Dan a Daria yn Gwneud Ffrindiau", englishTitle: B2, book: 2, cover: cyBook2, href: "https://www.amazon.co.uk/dp/B0FR9K8JJT" },

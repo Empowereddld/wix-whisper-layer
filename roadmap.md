@@ -21,7 +21,7 @@
 - [x] Refresh resource/storage inventory: 28 resources (27 published), 21 published public originals plus unpublished artifact, six private mappings; separate public blog checklist. Actual bucket totals 32 resources / 7 private / 49 thumbnails. Report and original SHA-256 baseline in docs.
 - [x] Reconcile current collection: seven posters/six book editions listed in report, against owner's nine/eight totals; no missing identities or purchase URLs invented.
 - [x] Phase 4 (preview only): eight official covers from Timo's folder, text-only Coming Soon cards, two Czech posters added to the Library from original PNGs (nine posters total).
-- [ ] Czech Book 1 purchase link awaits the owner's correct edition link.
+- [x] Czech Book 1 purchase link supplied and connected (AbeBooks, ISBN 9781069763600); card now shows the purple View / Buy Book button.
 - [x] Report 22 passing tests, desktop/mobile sample checks, checksum-matching original PNG/PDF downloads, signed-out exact-poster login return. Owner password-login and physical iPhone saving remain manual. No publishing, original movement, permissions, payments/accounts or deletions.
 - [ ] Original-file migration awaits separate approval of inventory, backups, checksums, controlled cutover, tests and rollback.
 
