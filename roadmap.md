@@ -1,5 +1,10 @@
 # Roadmap
 
+## Targeted deployment preparation (2026-11-29)
+- [x] No active source, resource, blog or private-mapping dependency on bundled PDFs found; removed only seven approved copies and confirmed none serves PDF bytes. Storage originals and mappings untouched.
+- [x] Nine translated buttons match exact records and signed-in page titles; Google/Apple return wiring tests pass with simulated providers. Real member recommendation opens correct $9.99 guidebook window without changing current page; simulated checkout uses selected resource. Three Music URLs return 200. No charges or checkout sessions.
+- [x] Czech pending-link card and nine upcoming listings retained; unpublished draft absent from public Library. Approved design unchanged; publication held. Actual Google/Apple provider login and completed payment remain untested, requiring manual credentials/safe payment environment respectively.
+
 ## Translated Resources final refinements (2026-11-29)
 - [x] Stack full-width categories with consistent responsive grids, contained images, purple bottom-aligned actions and compact upcoming lists; hide empty categories.
 - [x] Add dynamic collection/header counts (10 languages, eight published books, nine unique resources) and allowlisted ?lang= links; preserve bilingual titles using existing originals only.
