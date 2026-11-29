@@ -11,14 +11,14 @@ import SEOHead from "@/components/SEOHead";
 import danAndDaria from "@/assets/dan-and-daria.webp";
 
 type Item = { id: string; title: string; englishTitle?: string; description: string; image?: string | null; href: string };
-const cardGrid = "grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-5 items-stretch";
+const cardGrid = "grid grid-cols-1 min-[480px]:grid-cols-2 md:grid-cols-3 gap-5 items-stretch";
 
 const btn =
   "w-full whitespace-normal h-auto min-h-11 px-3 py-2 text-[13px] font-semibold mt-auto";
 
 const Card = ({ item, cta, external }: { item: Item; cta: string; external?: boolean }) => (
   <article className="min-w-0 flex flex-col bg-muted rounded-lg border border-border/40 overflow-hidden">
-    {item.image && <div className="aspect-[4/5] p-3 bg-background"><img src={item.image} alt={item.title} loading="lazy" className="w-full h-full object-contain" /></div>}
+    {item.image && <div className="p-3 bg-background"><img src={item.image} alt={item.title} loading="lazy" className="w-full h-auto" /></div>}
     <div className="p-4 flex flex-col flex-1">
       <h4 className="text-[15px] font-bold text-foreground leading-snug mb-2 break-words">{item.title}</h4>
       {item.englishTitle && <p className="text-[13px] text-muted-foreground leading-snug mb-2">{item.englishTitle}</p>}
@@ -32,7 +32,7 @@ const Card = ({ item, cta, external }: { item: Item; cta: string; external?: boo
 
 const BookCard = ({ book, language }: { book: TranslatedBook; language: string }) => (
   <article className="min-w-0 flex flex-col bg-muted rounded-lg border border-border/40 overflow-hidden">
-    <div className="aspect-[4/5] p-3 bg-background"><img src={book.cover} alt={`${book.title} (${language} edition of ${book.englishTitle}) cover`} loading="lazy" className="w-full h-full object-contain" /></div>
+    <div className="p-3 bg-background"><img src={book.cover} alt={`${book.title} (${language} edition of ${book.englishTitle}) cover`} loading="lazy" className="w-full h-auto" /></div>
     <div className="p-4 flex flex-col flex-1">
       <h4 dir={book.dir} className="text-[15px] font-bold text-foreground leading-snug mb-2 break-words">{book.title}</h4>
       <p className="text-[13px] text-muted-foreground leading-relaxed mb-4">Book {book.book}: {book.englishTitle}</p>
@@ -135,9 +135,9 @@ const TranslatedResources = () => {
             </div>
             <dl aria-label="Translation collection summary" className="mt-10 md:mt-12 grid grid-cols-1 min-[480px]:grid-cols-3 gap-5 border-y border-border py-5">
               {[{ count: counts.languages, label: "languages represented" }, { count: counts.books, label: "published translated books" }, { count: loading ? "…" : counts.resources, label: "free translated resources" }].map((stat) => (
-                <div key={stat.label} className="flex items-baseline gap-3">
-                  <dd className="text-[28px] font-bold text-primary">{stat.count}</dd>
-                  <dt className="text-[13px] text-muted-foreground leading-snug">{stat.label}</dt>
+                <div key={stat.label} className="flex items-baseline gap-3 md:gap-4">
+                  <dd className="text-[34px] md:text-[40px] font-bold text-primary leading-none">{stat.count}</dd>
+                  <dt className="text-[14px] md:text-[15px] text-muted-foreground leading-snug">{stat.label}</dt>
                 </div>
               ))}
             </dl>
