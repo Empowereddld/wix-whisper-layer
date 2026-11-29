@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { resourcePreviewUrl } from "@/lib/resourcePreview";
 
 interface SampleGalleryProps {
   thumbnailUrl: string | null;
@@ -12,7 +13,7 @@ const SampleGallery = ({ thumbnailUrl, sampleImages, title, fallbackIcon: Icon }
   const allImages = [
     ...(thumbnailUrl ? [thumbnailUrl] : []),
     ...sampleImages,
-  ];
+  ].map(resourcePreviewUrl);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const activeImage = allImages[activeIndex] || null;
@@ -30,7 +31,7 @@ const SampleGallery = ({ thumbnailUrl, sampleImages, title, fallbackIcon: Icon }
       {/* Main image — fixed 4:3 container so layout never shifts */}
       <div className="w-full aspect-video rounded-xl border border-border overflow-hidden bg-muted flex items-center justify-center">
         <img
-          src={activeImage!}
+          src={activeImage ?? undefined}
           alt={`${title} — preview ${activeIndex + 1}`}
           className="max-w-full max-h-full object-contain"
         />

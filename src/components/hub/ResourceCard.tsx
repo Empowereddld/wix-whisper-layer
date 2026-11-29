@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate, useLocation } from "react-router-dom";
 import SharePopover from "./SharePopover";
 import type { Resource } from "@/hooks/useResources";
+import { resourcePreviewUrl } from "@/lib/resourcePreview";
 
 const typeIcons: Record<string, React.ElementType> = {
   poster: Image,
@@ -129,7 +130,7 @@ const ResourceCard = ({
       {/* Thumbnail */}
       <div className="aspect-video rounded-t-xl bg-thistle/30 flex items-center justify-center relative overflow-hidden">
         {resource.thumbnail_url ? (
-          <img src={resource.thumbnail_url} alt={resource.title} className="w-full h-full object-cover" loading="lazy" />
+          <img src={resourcePreviewUrl(resource.thumbnail_url)} alt={resource.title} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <Icon className="h-12 w-12 text-hub-lavender/60" />
         )}

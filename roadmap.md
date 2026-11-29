@@ -1,5 +1,15 @@
 # Roadmap
 
+## Translated Resources resume (2026-11-29)
+- [x] Owner reconfirmed registration, actual email verification and arrival at the exact French Word-Finding Strategies poster; do not repeat that completed journey.
+- [x] Optimize 33 oversized display previews only (52.94 MB to 2.95 MB), preserving layout, original downloads and seven translated poster previews; no watermarks. Exact-URL mapping leaves future editor uploads unchanged.
+- [ ] Correct the Awareness Day blog link: blocked on owner decision to add the existing Could It Be DLD checklist to the Library or hold correction; matching Library record does not exist, do not substitute Language Impact Checklist.
+- [x] Refresh resource/storage inventory: 28 resources (27 published), 21 published public originals plus unpublished artifact, six private mappings; separate public blog checklist. Actual bucket totals 32 resources / 7 private / 49 thumbnails. Report and original SHA-256 baseline in docs.
+- [x] Reconcile current collection: seven posters/six book editions listed in report, against owner's nine/eight totals; no missing identities or purchase URLs invented.
+- [ ] Add Phase 4 materials only after owner supplies authoritative nine-poster/eight-edition list, missing original files, official covers and verified edition-specific destinations.
+- [x] Report 22 passing tests, desktop/mobile sample checks, checksum-matching original PNG/PDF downloads, signed-out exact-poster login return. Owner password-login and physical iPhone saving remain manual. No publishing, original movement, permissions, payments/accounts or deletions.
+- [ ] Original-file migration awaits separate approval of inventory, backups, checksums, controlled cutover, tests and rollback.
+
 ## Phase 3 registration and download follow-up (2026-11-16)
 - [x] Owner confirmed actual email verification, onboarding and arrival at the exact French Word-Finding Strategies poster. This is a manual pass of the previous journey.
 - [x] Collect required first name and optional last name on both registration pages and new-member onboarding, using existing profiles only; completed accounts continue bypassing onboarding unchanged.

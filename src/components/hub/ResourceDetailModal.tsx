@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Download, FileText, Image, CheckSquare, BookOpen, Package, BarChart3, Calendar, Globe, Users, MapPin, Layers } from "lucide-react";
 import type { Resource } from "@/hooks/useResources";
 import { format } from "date-fns";
+import { resourcePreviewUrl } from "@/lib/resourcePreview";
 
 const typeIcons: Record<string, React.ElementType> = {
   poster: Image,
@@ -59,7 +60,7 @@ const ResourceDetailModal = ({ resource, open, onClose, onDownload }: ResourceDe
         {/* Preview */}
         <div className="aspect-video rounded-xl bg-thistle/30 flex items-center justify-center mb-2 overflow-hidden">
           {resource.thumbnail_url ? (
-            <img src={resource.thumbnail_url} alt={resource.title} className="w-full h-full object-cover" />
+            <img src={resourcePreviewUrl(resource.thumbnail_url)} alt={resource.title} className="w-full h-full object-cover" />
           ) : (
             <Icon className="h-16 w-16 text-hub-lavender/50" />
           )}

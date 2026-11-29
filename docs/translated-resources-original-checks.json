@@ -1,0 +1,200 @@
+[
+  {
+    "resource_id": "71191caa-4d07-475f-8a0e-081bb128d63f",
+    "title": "Self Advocacy",
+    "published": true,
+    "file": "resources/translations/self-advocacy-catalan.png",
+    "bytes": 2448788,
+    "sha256": "8615dd672ff6d8ed461f35124d6a41fe494c911e1ae8bfdddbcf7f7440a7de1a",
+    "status": 200
+  },
+  {
+    "resource_id": "10ff43d4-5181-4b67-9d12-059fba417205",
+    "title": "Word Finding Strategies",
+    "published": true,
+    "file": "resources/translations/word-finding-strategies-french.png",
+    "bytes": 2103076,
+    "sha256": "0ba78870aac537797b5608c9935740cc1c792586206a4ced364fe1a301e0288c",
+    "status": 200
+  },
+  {
+    "resource_id": "8380b512-fbd9-4f6e-adbd-ab8d1cb8ca64",
+    "title": "Daria's Tips for Little Talkers",
+    "published": true,
+    "file": "resources/translations/little-talkers-welsh.png",
+    "bytes": 1825477,
+    "sha256": "50857e7355e32f25b1e0b72813db415bd45e31220dd9ab6a865dde333ad130a8",
+    "status": 200
+  },
+  {
+    "resource_id": "ac721150-99cb-45c8-a063-ed0d0430a96d",
+    "title": "What DLD Looks Like Every Day",
+    "published": true,
+    "file": "resources/translations/dld-everyday-french.png",
+    "bytes": 2851070,
+    "sha256": "6b58e366d79c72e53bb98b06d5daff0e0c610f9abeb74dde6185a17df5434d2f",
+    "status": 200
+  },
+  {
+    "resource_id": "6f6da8bb-9fa5-4c91-a798-fea06c8a0944",
+    "title": "What DLD Looks Like Every Day",
+    "published": true,
+    "file": "resources/translations/dld-everyday-italian.png",
+    "bytes": 2814703,
+    "sha256": "4ed97ed20fff7a6393202c02102ff53795ef08f45297c4d884b7f6a87d58abe2",
+    "status": 200
+  },
+  {
+    "resource_id": "b7e364af-405f-45bb-b9ef-3fe4e75479db",
+    "title": "Navigating DLD Together: A Parent Overview",
+    "published": true,
+    "file": "resources/navigating-dld-together-parent-guide.pdf",
+    "bytes": 5914511,
+    "sha256": "74ff72aab3186b57a1e33ec9cfe4f52d53a6355b3711c00198028a71b7556ddf",
+    "status": 200
+  },
+  {
+    "resource_id": "aa22b1a2-f9cb-4f8f-a837-cdd6266189b2",
+    "title": "Dan and Daria Self Advocacy Poster",
+    "published": true,
+    "file": "resources/dan-daria-self-advocacy-poster.pdf",
+    "bytes": 758010,
+    "sha256": "ec07a525098ad01e3456961c72ce98f67d66c4ea786833085d934f9a20270e56",
+    "status": 200
+  },
+  {
+    "resource_id": "a3ff1443-3134-42c9-ad82-c087697db045",
+    "title": "Developmental Language Disorder Infographic",
+    "published": true,
+    "file": "resources/developmental-language-disorder-infographic.pdf",
+    "bytes": 105537,
+    "sha256": "f617d6a7974848516bc0c15a3c4effa5a3b66334509d2167b40012e015129e70",
+    "status": 200
+  },
+  {
+    "resource_id": "84599638-0542-4d33-aa05-1e2e07fc5922",
+    "title": "Language Impact Checklist",
+    "published": true,
+    "file": "resources/language-impact-checklist.pdf",
+    "bytes": 111929,
+    "sha256": "b29061b2a4ff0ab3d56d674e92515d7d35c8acf5285405d3bc04b3eb94034c74",
+    "status": 200
+  },
+  {
+    "resource_id": "2630ce77-c3b2-49cd-bf73-da63799d0d0a",
+    "title": "Parent Child Conversation Starters Guide",
+    "published": true,
+    "file": "resources/Parent_and_Child_Conversation_Cards.pdf",
+    "bytes": 15747540,
+    "sha256": "03a8bdfbabc75ab745f05a6dea918b35a9b5f13aeeb51d106b533931a4b34740",
+    "status": 200
+  },
+  {
+    "resource_id": "ef7ab4af-391c-47d8-afa6-9ecd7d88167f",
+    "title": "Accommodations and Modifications for DLD",
+    "published": true,
+    "file": "resources/accommodations-modifications-dld.pdf",
+    "bytes": 181103,
+    "sha256": "0e82b47c74e323a546af0044157857e0721ea8c0c39f33a35a3297d01686c2f1",
+    "status": 200
+  },
+  {
+    "resource_id": "1ec8b8da-5a01-40af-af4e-329df0e36230",
+    "title": "Dan and Daria's Tips for Little Talkers Poster",
+    "published": true,
+    "file": "resources/tips-for-little-talkers-poster.pdf",
+    "bytes": 1901572,
+    "sha256": "df15c363458f263e0507e72e3f2c60ddc9c1e0acef2a107a3241837dffc06a73",
+    "status": 200
+  },
+  {
+    "resource_id": "a91a8a2d-c4bb-4e02-a50b-3eeee21c1ba0",
+    "title": "Classroom Discussion Questions and Activities",
+    "published": true,
+    "file": "resources/classroom-discussion-questions-activities.pdf",
+    "bytes": 648485,
+    "sha256": "06a963bc6ec0f37830cbf2fe1daac238a5e9dd54d7e8639ae65569e6fa04fcbd",
+    "status": 200
+  },
+  {
+    "resource_id": "cdc2fc35-7b4d-4604-b583-9bcc9bcbd5fd",
+    "title": "My Child Was Just Diagnosed with DLD: Now What?",
+    "published": true,
+    "file": "resources/DLD_Starter_Kit_Now_What.pdf",
+    "bytes": 5577888,
+    "sha256": "e18ff454a4c798e3e73c36cd6fc5c84483558a3a86e468e2f7729b9ffb3cad2f",
+    "status": 200
+  },
+  {
+    "resource_id": "c2234d34-419b-44a8-83ac-a3e64adeff16",
+    "title": "Word Finding Strategies Poster",
+    "published": true,
+    "file": "resources/word-finding-strategies-poster.pdf",
+    "bytes": 1884482,
+    "sha256": "f8b0333123627b8b1566bdd437ea9d86e2188532176a14ccf4df7ea8ac216928",
+    "status": 200
+  },
+  {
+    "resource_id": "d4dc87d2-138c-4d62-9c20-65eb94d95644",
+    "title": "Emotion Words Poster and Guide",
+    "published": true,
+    "file": "resources/emotion-words-poster.pdf",
+    "bytes": 848241,
+    "sha256": "a84b10eec976ca145ef637161e1323f1685151f5324e940951473ec4e55ad1c7",
+    "status": 200
+  },
+  {
+    "resource_id": "f48cb30f-88c0-4c24-9610-b0d05bb8154a",
+    "title": "Describing and Connecting Words Posters",
+    "published": true,
+    "file": "resources/describing-connecting-words-poster.pdf",
+    "bytes": 470100,
+    "sha256": "292c40aebdfdce8b1e4fa757ccc56d7247bf046bd87f964baac050f496f461ac",
+    "status": 200
+  },
+  {
+    "resource_id": "8b4aeeb0-e64d-41dc-9901-28edfe559dc0",
+    "title": "Parent Email Templates",
+    "published": true,
+    "file": "resources/parent-email-templates.pdf",
+    "bytes": 4662901,
+    "sha256": "dd9d956e069c7d5439b8db7ca7111fd946bd21d249aa96ed680a89255e2f3375",
+    "status": 200
+  },
+  {
+    "resource_id": "ca08f2dd-6e0c-42dc-8dbe-51e7b3b8739b",
+    "title": "Supporting a Child with DLD: A Guide for Tutors",
+    "published": true,
+    "file": "resources/supporting-child-dld-tutor-guide.pdf",
+    "bytes": 119202,
+    "sha256": "3a32d5457cd608ab832367077b3b5e37d6df4be13e83016f1e16bec5c6aba1dd",
+    "status": 200
+  },
+  {
+    "resource_id": "846f94b9-844b-4f02-976c-e0350bd97d2b",
+    "title": "TEST DRAFT - French translation editor verification",
+    "published": false,
+    "file": "resources/f9f58b0e-e156-49b0-a327-d8679b139f5d.png",
+    "bytes": 2879,
+    "sha256": "8e8ce979a74793ea32a0edc6633f629f04f071f3d947608c34373d7b868a0cfe",
+    "status": 200
+  },
+  {
+    "resource_id": "fe7e9f91-24f9-4e48-bd7e-e5062f929927",
+    "title": "Self Advocacy",
+    "published": true,
+    "file": "resources/translations/self-advocacy-french.png",
+    "bytes": 992456,
+    "sha256": "7ee45ef36c77539ecc11c697a3f62a69a639278eb1a916ef7b75024122ebc446",
+    "status": 200
+  },
+  {
+    "resource_id": "164a1236-dd57-4c08-8a14-61ea404fb052",
+    "title": "Self Advocacy",
+    "published": true,
+    "file": "resources/translations/self-advocacy-spanish.png",
+    "bytes": 994858,
+    "sha256": "215e0867d55f36672427395c565cf26d82e6e70a938a416711a5284fe6d7a355",
+    "status": 200
+  }
+]
