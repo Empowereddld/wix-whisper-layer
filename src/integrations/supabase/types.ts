@@ -792,18 +792,27 @@ export type Database = {
         Row: {
           created_at: string
           points_awarded: number | null
+          professional_bonus_awarded_at: string | null
+          professional_bonus_multiplier: number | null
+          professional_bonus_points: number | null
           referred_id: string
           referrer_id: string | null
         }
         Insert: {
           created_at?: string
           points_awarded?: number | null
+          professional_bonus_awarded_at?: string | null
+          professional_bonus_multiplier?: number | null
+          professional_bonus_points?: number | null
           referred_id: string
           referrer_id?: string | null
         }
         Update: {
           created_at?: string
           points_awarded?: number | null
+          professional_bonus_awarded_at?: string | null
+          professional_bonus_multiplier?: number | null
+          professional_bonus_points?: number | null
           referred_id?: string
           referrer_id?: string | null
         }

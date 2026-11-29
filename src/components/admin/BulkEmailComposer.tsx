@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Mail, Send } from "lucide-react";
 import { getTierName } from "@/lib/waitlist-utils";
+import { emailFailureDiagnostic } from "@/lib/emailDiagnostics";
 
 interface WaitlistUser {
   id: string;
@@ -143,13 +144,13 @@ const BulkEmailComposer = ({ users, onClose }: BulkEmailComposerProps) => {
 
           if (error) {
             failedCount++;
-            console.error(`Failed to send to ${user.email}:`, error);
+            console.error("Bulk email delivery failed:", emailFailureDiagnostic(error));
           } else {
             sentCount++;
           }
         } catch (error) {
           failedCount++;
-          console.error(`Error sending to ${user.email}:`, error);
+          console.error("Bulk email delivery failed:", emailFailureDiagnostic(error));
         }
       }
 
@@ -157,7 +158,7 @@ const BulkEmailComposer = ({ users, onClose }: BulkEmailComposerProps) => {
       setShowConfirmation(false);
       onClose();
     } catch (error) {
-      console.error("Error in batch send:", error);
+      console.error("Bulk email batch failed:", emailFailureDiagnostic(error));
       toast.error("An error occurred while sending emails");
     } finally {
       setIsSending(false);

@@ -27,6 +27,8 @@
 - Resource purchases are fulfilled only by `verify-payment` from the Stripe session fetched server-side (owner, paid status, line item and currency checked) and unique indexes on `purchases`, so the browser can never declare or repeat a purchase.
 - Private resource files are released only by `generate-download-url`, which fails closed: admin, the caller's own completed purchase, or a published resource with zero product rows; any pricing row or lookup error blocks non-purchasers, so price changes can never make a private file free.
 - Story Pros points change only through service-role SECURITY DEFINER functions called by edge functions; referral points are awarded once per referred member after verification via `award_referral_for_member` (referral_awards primary key), so browsers can never award or repeat points.
+- Professional referral bonuses require administrator-verified status and a ledger claim; delayed approval uses the original referral multiplier, while unknown historical awards never receive automatic top-ups to avoid duplicates.
+- Bulk-email diagnostics allowlist error categories and HTTP status only, never provider messages or response bodies, because failures may embed recipient information.
 - Admin CSV exports go only through `src/lib/safeCsv.ts` (formula-prefix escaping, quoted cells) and person-supplied text in edge-function email HTML goes through `_shared/html.ts` escapeHtml, so spreadsheets and staff emails never execute user input.
 - The Story Pros Tier 2 guide lives only in the private bucket and is released by `_shared/rewardFile.ts` (signed email link or dashboard pass, verified 35+ points, 5-minute link), so reward files never sit at a public URL.
 

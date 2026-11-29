@@ -1,5 +1,12 @@
 # Roadmap
 
+## Targeted security fixes (2026-11-29)
+- [x] Require approved professional referral bonuses, preserve base awards and original multipliers, prevent duplicates including delayed approval; applied and live definitions/privileges verified.
+- [x] Identify historical candidates read-only: nine unknown legacy amounts, seven professional claims (six linked referrers); preserve balances and claimed rewards. Review IDs and query in docs.
+- [x] Remove recipient data and raw provider errors from bulk-email diagnostics; 16 tests pass, including isolated PostgreSQL award behavior and both administrator form failure paths. Website publication required for production diagnostics.
+- [x] Rerun quick checks and dependency scan: no new actionable database findings; four high and seven moderate dependency advisories remain outside scope.
+- [ ] Fresh saved-code deep-scan confirmation awaits scanner completion. No website publication.
+
 ## Approved production deployment (2026-11-29)
 - [x] Owner approved all reviewed website updates; refreshed security scan has no unresolved critical findings; publication requested for the existing live domain.
 - [x] Publication confirmed at 20:25:56 UTC. Production checks pass: both pages, all 10 language URLs and accordion toggles, desktop/mobile navigation, nine exact poster titles and member Download actions, valid original French PNG download, signed-out exact-resource return, matching $9.99 recommended purchase window and guidebook page, seven PDF addresses return non-PDF 404s, desktop/mobile layouts match preview, zero observed console/page/HTTP errors. No payments, migration, permission or purchase-record changes. Fresh password/social login, emailed verification, physical iPhone saving and completed payments remain manual-only; owner previously verified login/downloads/retailer links before approval.
