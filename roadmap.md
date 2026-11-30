@@ -5,6 +5,7 @@
 - [x] Publish approved website; verify old chunks 404 on all three domains, no paid-template/guide plaintext in 177 current scripts, live member/admin/Shopify/language/mobile checks pass. Prior caches cannot be recalled.
 - [x] Prepare exact new blank private Stripe-only project instructions, independent Cloud, synthetic data, parity checks, separate sandbox webhook and cost caveats.
 - [x] Update tracker with production evidence, 03:22:57 quick scan, dependency results and fresh saved-code deep submission. Older scan completed stale; new reminder warning awaits review. No dismissals or campaign changes.
+- [x] Read completed 03:27:24 scan: two Critical/six warnings; paid content/guide absent, mailing entry retains old snippet, new referral-email warning requires investigation. No finding dismissed.
 - [ ] Real isolated Stripe end-to-end checks wait for owner-created project and test-only credentials; no production connection.
 
 ## Approved targeted containment preparation (2026-11-30 03:01)
