@@ -99,6 +99,13 @@
       "when": 1796001934478,
       "tag": "0013_protect_download_counts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796002940208,
+      "tag": "0014_restrict_has_role_lookups",
+      "breakpoints": true
     }
   ]
 }

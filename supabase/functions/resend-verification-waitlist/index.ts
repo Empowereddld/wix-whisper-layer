@@ -8,6 +8,9 @@ const corsHeaders = {
 };
 
 const RATE_LIMIT_MINUTES = 2;
+// Typed-in email requests (no dashboard pass) wait longer between sends, so a
+// stranger cannot repeatedly email someone else's address.
+const EMAIL_MODE_COOLDOWN_MINUTES = 15;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -94,10 +97,22 @@ Deno.serve(async (req) => {
       });
     }
 
+    // One shared daily cap per member, whichever way the resend was requested.
+    const memberOk = await allow(supabase, [
+      { bucket: "resend-verification:member", id: user.id, max: 4, windowMin: 60 * 24 },
+    ]);
+    if (!memberOk) {
+      if (!memberId) return generic();
+      return new Response(JSON.stringify({ error: "Too many requests. Please try again later." }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     if (user.verification_sent_at) {
       const sentAt = new Date(user.verification_sent_at).getTime();
       const ageMin = (Date.now() - sentAt) / 60000;
-      if (ageMin < RATE_LIMIT_MINUTES) {
+      if (ageMin < (memberId ? RATE_LIMIT_MINUTES : EMAIL_MODE_COOLDOWN_MINUTES)) {
         if (!memberId) return generic();
         return new Response(
           JSON.stringify({
