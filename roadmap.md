@@ -7,7 +7,7 @@
 - [x] Basic scan post-fix 04:47:53 no new actionable issues; dependency scan retains three advisories. Running deep baseline targets cd33ddb7, predates this maintenance, no dismissals.
 - [x] Read 48547732 follow-up completed 05:00:07: zero Critical/three Warnings; reminder evidence superseded, two referral risks retained; mailing/recovery absent, no dismissals or integration certification.
 - [x] Fresh basic check 05:00:35 no new actionable findings (provider checks skipped); submit final reminder-inclusive scan before edits, exact source 784833f2 includes all runtime repairs.
-- [ ] Read final 784833f2 deep result on notification and qualify evidence; sandbox/inbox/manual gates remain, do not poll or dismiss findings.
+- [x] Final 784833f2 deep scan completed 05:07:37: zero Critical/one referral-points Warning; reminder injection absent. All runtime fixes included, only docs differ; stale dependency/provider gaps retained. No findings dismissed or further scan loop.
 - [x] Baseline 04:51 one Critical/four Warnings reviewed; two overlapping referral entries, superseded mailing evidence and intentional recovery tracked; checkout absence is not integration proof.
 - [x] Confirm/fix administrator-reminder name injection; Unicode bounds/escaping and link escaping, two new tests plus 16 affected regressions pass, deployed sender only without sending. Total retained coverage 157; full prior 155 run retained.
 - [ ] Signed Stripe sandbox browser-close/refund/dispute/access checks await independent test project and test credentials; real inbox journeys await owner-controlled inbox authorization.
