@@ -23,6 +23,15 @@ export type FulfillResult =
     duplicatePayment: boolean;
   };
 
+/** A member session belongs only to the account create-checkout stamped on it. */
+export function memberOwnsSession(
+  s: { metadata?: Record<string, string> | null; client_reference_id?: string | null },
+  userId: string,
+): boolean {
+  if (!userId || s.metadata?.user_id !== userId) return false;
+  return !s.client_reference_id || s.client_reference_id === userId;
+}
+
 /** Delayed methods finish checkout before money arrives: never paid yet. */
 export function sessionIsPending(s: { mode?: string | null; status?: string | null; payment_status?: string | null }) {
   return s.mode === "payment" &&

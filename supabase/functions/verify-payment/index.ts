@@ -1,7 +1,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
-import { fulfillCheckout } from "../_shared/fulfillCheckout.ts";
+import { fulfillCheckout, memberOwnsSession } from "../_shared/fulfillCheckout.ts";
 import { issueAccessToken } from "../_shared/guidebookAccess.ts";
 import { guidebookMeasurement } from "../_shared/guidebookMeasurement.ts";
 
@@ -80,8 +80,7 @@ Deno.serve(async (req) => {
     } else {
       // Member purchase: must belong to the signed-in user (set server-side in create-checkout).
       if (!user) return json({ error: "Unauthorized" }, 401);
-      if (metadata.user_id !== user.id ||
-          (session.client_reference_id && session.client_reference_id !== user.id)) {
+      if (!memberOwnsSession(session, user.id)) {
         return json({ error: "Not your payment" }, 403);
       }
     }
