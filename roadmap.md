@@ -5,7 +5,8 @@
 - [x] Reconcile complete secondary npm record to all 772 tested Bun versions/integrities; npm dry-run validation and 82 website tests pass; remaining three advisories documented, no major upgrades.
 - [x] Prepare exact private Stripe prompt, beginner setup, costs and prioritized manual checklist for direct-chat delivery.
 - [x] Read back two owner-marker records; document unchanged active outdated reward email and proposed seven-day verification grace/staff-review policy; keep campaign and records unchanged.
-- [ ] Final scanner result awaits completion; isolated Stripe testing awaits owner-created private project and sandbox credentials; inbox checks and campaign/email changes require approval.
+- [x] Read completed 03:53 scan: two Critical/two Warnings; current recovery evidence, superseded mailing handler and old referral SQL clearly distinguished; no dismissals.
+- [ ] Independent mailing finding confirmation remains unresolved because retained evidence is outdated; isolated Stripe testing awaits owner-created private project and sandbox credentials; inbox checks and campaign/email changes require approval.
 
 ## Approved current-code security follow-up (2026-11-30 03:33)
 - [x] Investigate email/recovery warnings; deploy timing, shared atomic limit and bounded international-text fixes; 139 tests pass, no real emails.
