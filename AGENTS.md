@@ -39,3 +39,4 @@
 
 - Translated books live in `src/lib/translatedBooks.ts`: published editions carry official covers and a purchase link only when verified (null hides the button); upcoming editions are text-only with no cover or link, so unpublished books never show stand-in artwork.
 - Translated language selection uses the allowlisted `lang` query parameter; counts derive from the displayed catalogue with unique resource IDs, and published grids remain separate from compact upcoming lists, so shared links and growing collections need no duplicate data.
+- Security pins for transitive packages (lodash, ws) live in package.json `overrides` within their existing major versions; React Router stays on patched 6.30.x until a planned v7 migration, so fixes never force framework upgrades.

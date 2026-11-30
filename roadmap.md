@@ -188,3 +188,7 @@
 - [x] Preview image resolution review + no-watermark recommendation
 - [x] Migration inventory + public links that would break (incl. externally shared)
 - [x] Explain record count changes (resources/profiles/purchases)
+
+## Security maintenance (Nov 30, awaiting owner review, not published)
+- Done: react-router-dom 6.30.6, lodash 4.18.1, ws 8.23.1; tests and browser regression passed.
+- Open: new deep-scan findings (email queue functions callable by anyone; send-email recipient issues; download-count function) await owner decision.
