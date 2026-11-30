@@ -8,7 +8,7 @@
 - [ ] Confirm original campaign terms and closing date: owner must provide original announcement/terms; no closure configured.
 - [x] Provide isolated Stripe test-mode and account verification instructions; payment integration needs a separately approved isolated backend and test Stripe configuration.
 - [x] Rerun tests (71 web + 32 function), dependency and quick checks, update tracker; hold publication and dismissals.
-- [ ] Independent deep confirmation of remediation revision: baseline scan running on pre-edit 139bb371; rescan committed fixes after its completion.
+- [ ] Independent deep confirmation: baseline finished on pre-edit 139bb371; fresh committed-remediation scan requested. New baseline Critical entries need review, no dismissal or unrelated changes.
 
 ## Targeted security fixes (2026-11-29)
 - [x] Require approved professional referral bonuses, preserve base awards and original multipliers, prevent duplicates including delayed approval; applied and live definitions/privileges verified.
