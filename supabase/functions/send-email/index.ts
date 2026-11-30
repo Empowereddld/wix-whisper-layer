@@ -19,6 +19,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
 import { unsubscribeUrl } from "../_shared/unsubscribeToken.ts";
+import { claimNewsletterWelcome, newsletterWelcomeKey } from "../_shared/newsletterWelcome.ts";
 
 const SUBMISSION_WINDOW_MIN = 15;
 
@@ -448,6 +449,17 @@ Deno.serve(async (req) => {
       });
     }
 
+    // All newsletter welcome paths share one atomic claim, including older footers.
+    let welcomeAdmin: any = null;
+    let welcomeEmail = "";
+    let welcomeKey = "";
+    if (payload.template === "newsletter_welcome") {
+      welcomeAdmin = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
+      welcomeEmail = recipients[0];
+      if (!await claimNewsletterWelcome(welcomeAdmin, welcomeEmail)) return publicReply();
+      welcomeKey = await newsletterWelcomeKey(welcomeEmail);
+    }
+
     // Resend allows up to 50 recipients per call. Chunk for bulk sends.
     const sendIndividually = resolvedIncludeUnsubscribe;
     const chunks: string[][] = sendIndividually
@@ -472,6 +484,7 @@ Deno.serve(async (req) => {
           Authorization: `Bearer ${lovableKey}`,
           "X-Connection-Api-Key": resendKey,
           "Content-Type": "application/json",
+          ...(welcomeKey ? { "Idempotency-Key": welcomeKey } : {}),
         },
         body: JSON.stringify({
           from: resolvedFrom ?? FROM,
@@ -483,6 +496,8 @@ Deno.serve(async (req) => {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (welcomeAdmin) await welcomeAdmin.from("newsletter_welcome_delivery")
+          .update({ state: "failed" }).eq("email", welcomeEmail).eq("state", "sending");
         console.error("Resend error:", data);
         return new Response(JSON.stringify({ error: data?.message || "Resend send failed", details: data }), {
           status: 502,
@@ -490,6 +505,8 @@ Deno.serve(async (req) => {
         });
       }
       results.push(data);
+      if (welcomeAdmin) await welcomeAdmin.from("newsletter_welcome_delivery")
+        .update({ state: "sent" }).eq("email", welcomeEmail);
 
       try {
         const supabase = createClient(

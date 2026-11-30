@@ -452,7 +452,7 @@ export function useStorybuildersWaitlist() {
           // Never reveal an existing member's code or points on screen.
           setState((s) => ({
             ...s, loading: false, checkEmail: true,
-            error: "You're already on the Launch Team. We've emailed you a link to your dashboard.",
+            error: "Check your email for your verification or dashboard link. If it doesn't arrive, try again later.",
             totalCount: result.total_count || s.totalCount,
           }));
           return result;

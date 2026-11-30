@@ -1,10 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { memberHasActivePurchase } from "../_shared/memberPurchaseAccess.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -85,15 +82,7 @@ Deno.serve(async (req) => {
 
     if (!isAdmin) {
       // Own completed purchase of this exact resource (survives price being turned off)
-      const { data: purchases, error: purErr } = await admin
-        .from("purchases")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("resource_id", resource_id)
-        .eq("status", "completed")
-        .limit(1);
-      if (purErr) return json({ error: "Internal server error" }, 500);
-      const hasPurchase = (purchases?.length ?? 0) > 0;
+      const hasPurchase = await memberHasActivePurchase(admin, user.id, resource_id);
 
       if (!hasPurchase) {
         // Deliberately free = zero product rows of any kind. Anything else fails closed.

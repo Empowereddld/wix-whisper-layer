@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     return !!data?.length;
   };
 
-  async function tagAndWelcome(email: string) {
+  async function tagAndWelcome(email: string, welcome = true) {
     const { data: row } = await admin.from("waitlist").select("name").ilike("email", esc(email)).limit(1).maybeSingle();
     const parts = String(row?.name ?? "").trim().split(/\s+/).filter(Boolean);
     const sub = await fetch(`${url}/functions/v1/emailoctopus-subscribe`, {
@@ -78,6 +78,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ email, tags: ["newsletter"], first_name: parts[0] ?? "", last_name: parts.slice(1).join(" ") }),
     });
     await sub.text();
+    if (!welcome) return;
     const wel = await fetch(`${url}/functions/v1/send-email`, {
       method: "POST", headers: svc,
       body: JSON.stringify({ template: "newsletter_welcome", to: email, data: { name: row?.name ?? "" } }),
@@ -122,7 +123,7 @@ Deno.serve(async (req) => {
     if (!row) return neutral();
 
     const { data: consents } = await admin.from("newsletter_consents").select("id, source").eq("email", email).eq("consented", true).limit(20);
-    if (consents?.length) { await tagAndWelcome(email); return neutral(); }
+    if (consents?.length) { await tagAndWelcome(email, false); return neutral(); }
     await sendConfirmation(email);
     return neutral();
   }

@@ -1,5 +1,15 @@
 # Roadmap
 
+## Approved final security checks (2026-11-30)
+- [x] Deduplicate newsletter welcomes across all send paths; atomic live claim, 3 known sends backfilled, isolated first-time/concurrency/failure tests pass. Real inbox check deliberately not sent.
+- [x] Enforce active paid entitlements during disputes; deployed, restoration and unrelated purchases pass isolated tests; no live purchase changes.
+- [x] Remove Story Pros signup disclosure: identical non-blocking receipt, common pre-lookup limits, no private response values; deployed, simulated receipt and isolated scheduling tests pass. Actual email/timing comparison awaits isolated environment.
+- [x] Prepare campaign closure proposal only; 20-versus-50 eligibility conflict documented. Waitlist and benefits unchanged.
+- [ ] Confirm original campaign terms and closing date: owner must provide original announcement/terms; no closure configured.
+- [x] Provide isolated Stripe test-mode and account verification instructions; payment integration needs a separately approved isolated backend and test Stripe configuration.
+- [x] Rerun tests (71 web + 32 function), dependency and quick checks, update tracker; hold publication and dismissals.
+- [ ] Independent deep confirmation of remediation revision: baseline scan running on pre-edit 139bb371; rescan committed fixes after its completion.
+
 ## Targeted security fixes (2026-11-29)
 - [x] Require approved professional referral bonuses, preserve base awards and original multipliers, prevent duplicates including delayed approval; applied and live definitions/privileges verified.
 - [x] Identify historical candidates read-only: nine unknown legacy amounts, seven professional claims (six linked referrers); preserve balances and claimed rewards. Review IDs and query in docs.

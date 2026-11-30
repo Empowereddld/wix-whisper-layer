@@ -1,18 +1,19 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 02:05 UTC. Revision: a70572ee (+ this file).
+Last updated: 2026-11-30 02:46 UTC. Current remediation follows baseline revision 139bb371.
 
 ## Open scanner findings
 
 | # | Finding | Level | Genuine? | Status | Evidence | Next action |
 |---|---|---|---|---|---|---|
 | 1 | Paid access granted from payment return page | Critical | No (design choice) | Safeguarded, live | 7/7 isolated checkout tests (wrong account, wrong product, unpaid, replay, duplicate payment); webhook signature rejection tested; shared fulfilment path | Owner decides whether to dismiss in Security view; confirm Stripe webhook endpoint active |
-| 2 | Referral clicks award points | Critical | Intended feature | Safeguarded, live | Max 3 members per network per day, once per member per day, daily points cap, malformed codes rejected (239 existing codes pass) | Owner decides whether to accept as intended risk |
+| 2 | Referral clicks award points | Warning | Intended feature | Safeguarded, live | Max 3 members per network per day, once per member per day, daily points cap, malformed codes rejected (239 existing codes pass) | Campaign closure proposal awaits original terms and confirmed date |
 | 3 | Verification email resend by typed address | Warning | Low | Safeguarded, live | 4 resends/member/day, 15 min wait, old links stay valid 7 days, unknown address gets neutral reply | Accept, or remove typed-address resend (feature change) |
-| 4 | Newsletter re-sends welcome to existing yes subscriber | Warning | Yes, low impact | Open | Rate-limited, no private content | Narrow fix awaits owner approval |
+| 4 | Newsletter re-sends welcome to existing yes subscriber | Warning | Yes | Fixed in live service, independent scan pending | Atomic private claim across all send paths; 3 historical sends backfilled; existing consent restores tag without welcome; 4 isolated database and 3 helper tests | Controlled-inbox delivery check, fresh saved-revision scan |
 | 5 | Newsletter action reads waitlist records | Warning | Low | Safeguarded | Rate-limited, uniform reply | Accept |
-| 6 | Member can download paid resource during open dispute | Warning | Yes, minor | Open | Full refunds and lost disputes already block | Narrow fix awaits owner approval |
+| 6 | Member can download paid resource during open dispute (two scan entries) | Warning | Yes | Fixed in live service, independent scan pending | Exact member/resource lookup now requires completed + active; 3 lookup regression tests, restoration policy tested; no purchase rows changed | Isolated dispute integration test, fresh saved-revision scan |
+| 7 | Story Pros signup reveals whether an email registered | Warning | Yes | Fixed in live service; website receipt copy unpublished | Same HTTP 200/body before membership work; common validation/network limit; background errors cannot alter reply; no count, token, points or referral code returned; 2 non-blocking receipt tests and simulated browser test | Actual new/existing inbox journey and statistical timing test in isolated environment; fresh saved-revision scan |
 
 ## Resolved (confirmed absent in deep scan of current code)
 - Story Pros self-claimed professional bonus: admin verification + ledger, live; no balances changed.
@@ -28,7 +29,7 @@ Last updated: 2026-11-30 02:05 UTC. Revision: a70572ee (+ this file).
 - Listing public resource files and thumbnails (2): already public assets.
 
 ## Dependencies
-- Updated, unpublished: react-router-dom 6.30.6, lodash 4.18.1 (override), ws 8.23.1 (override). 67 web + 19 function tests pass.
+- Updated, unpublished: react-router-dom 6.30.6, lodash 4.18.1 (override), ws 8.23.1 (override). Latest full suite: 71 website tests + 32 function tests pass. No further package upgrades made.
 - Remaining: zod 3.25.76 high (fix needs Zod 4, deferred by owner; server-side inputs are size-bounded). React Router 2 moderate (fix only in v7; SSR not used; return paths allowlisted).
 
 ## Accepted risks / limits
@@ -37,3 +38,13 @@ Last updated: 2026-11-30 02:05 UTC. Revision: a70572ee (+ this file).
 
 ## Manual checks outstanding
 Stripe webhook active; one test-mode or real purchase closing browser after paying; real signup + verification; password reset; Google/Apple sign-in on live site.
+
+## Latest verification and limitations
+
+- Quick scan 02:46:08 UTC: no new actionable database findings. Connected-provider check skipped because its connector is not configured; do not call all services independently verified.
+- Deep scan started 02:38 UTC against **139bb371**, before this turn's fixes, because the scanner only reads the last saved revision. It cannot confirm these three changes. When it completes, initiate a scan of the committed remediation revision; do not treat the pending baseline scan as current-fix evidence.
+- Dependency check: Zod 3.25.76 high; Router 6.30.6 two moderate advisories remain. SSR hydration path unused; return paths allowlisted. No Lodash/ws advisories remain. Zod 4 and Router 7 still deferred by owner.
+- Actual signed-in browser: French original PNG downloaded twice (2,103,076 bytes each); Library/admin/Translated Resources/Music/Story Pros render without page errors. Download-count restriction is analytics-only. Signup browser receipt was simulated, no emails sent. Private paid-resource dispute tests use fake records, not modified live purchases.
+- Live migration adds only private newsletter delivery state and seeds known prior welcome sends. No waitlist registrations, consent rows, rewards, member balances, purchase rows or storage permissions changed.
+- Publication would include approved dependency updates **and** the targeted neutral signup receipt copy. Backend protections are already deployed. No unrelated design changes; publication and finding dismissal remain held.
+- Instructions and blockers: `docs/manual-security-verification.md`. Campaign proposal and conflicting 20/50 promises: `docs/storypros-campaign-closure-proposal.md`. No campaign closure implemented.

@@ -1,3 +1,7 @@
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { acceptSignup, signupReceipt } from "../_shared/signupPrivacy.ts";
+declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void };
+
 import { maskEmail } from "../_shared/logRedact.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml as escHtml } from "../_shared/html.ts";
@@ -32,15 +36,10 @@ async function neutralExistingResponse(
   }
   const { data: totalCount } = await supabase.rpc("get_storybuilders_waitlist_count");
   return new Response(
-    JSON.stringify({ already_joined: true, check_email: true, total_count: totalCount ?? 0 }),
+    JSON.stringify(signupReceipt()),
     { headers: { ...corsHeaders, "Content-Type": "application/json" } },
   );
 }
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 function generateCode(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -209,7 +208,7 @@ const SIGNUP_NET_LIMITS = (ip: string) => [
   { bucket: "signup-new:ip:24h", id: ip, max: 30, windowMin: 60 * 24 },
 ];
 
-Deno.serve(async (req) => {
+async function processSignup(req: Request) {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -305,19 +304,6 @@ Deno.serve(async (req) => {
 
     // Server-seen network address only; browser-supplied values are ignored.
     const ipAddress = clientIp(req);
-
-    // Network limit runs before anything is saved or emailed.
-    if (!(await allow(supabase, SIGNUP_NET_LIMITS(ipAddress)))) {
-      return new Response(
-        JSON.stringify({
-          error: "Too many signup attempts. Please try again later.",
-        }),
-        {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
 
     // Check for fraud
     const fraudCheck = await checkFraud(supabaseUrl, normalizedEmail, ipAddress, ref || null);
@@ -442,19 +428,7 @@ Deno.serve(async (req) => {
     // Referral points are NOT awarded at signup. They are awarded once, after this
     // member verifies their email (see _shared/referralAward.ts).
 
-    const { data: totalCount } = await supabase.rpc("get_storybuilders_waitlist_count");
-
-    return new Response(
-      JSON.stringify({
-        already_joined: false,
-        dashboard_token: await issueDashboardToken(newEntry.id),
-        referral_code: newEntry.referral_code,
-        invite_count: newEntry.invite_count ?? 0,
-        points: newEntry.points,
-        total_count: totalCount ?? 0,
-      }),
-      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+    return new Response(JSON.stringify(signupReceipt()), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (err) {
     console.error("Unexpected error:", err);
     return new Response(JSON.stringify({ error: "Internal server error" }), {
@@ -462,4 +436,37 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
+}
+
+// No membership-dependent query, send, token or count is awaited by the HTTP response.
+Deno.serve(async (req) => {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
+    status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  let body: Record<string, unknown>;
+  try { body = await req.json(); } catch { return reply({ error: "Invalid JSON" }, 400); }
+  if (!body || typeof body !== "object" || typeof body.name !== "string" ||
+      body.name.trim().length < 1 || body.name.length > 255 || typeof body.email !== "string" ||
+      body.email.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email.trim()) ||
+      (body.ref != null && (typeof body.ref !== "string" || !/^[A-Z0-9]{6,12}$/.test(body.ref))) ||
+      (body.role != null && !["parent", "speech_pro", "other"].includes(String(body.role))) ||
+      (body.role === "other" && (typeof body.role_other !== "string" || !body.role_other.trim() || body.role_other.length > 60))) {
+    return reply({ error: "Please enter valid signup details" }, 400);
+  }
+  const url = Deno.env.get("SUPABASE_URL");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !key) return reply({ error: "Service unavailable" }, 503);
+  const admin = createClient(url, key);
+  // The same network limit runs for every valid request before any membership lookup.
+  if (!await allow(admin, SIGNUP_NET_LIMITS(clientIp(req)))) {
+    return reply({ error: "Too many signup attempts. Please try again later." }, 429);
+  }
+  const workRequest = new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify(body) });
+  return reply(acceptSignup(task => EdgeRuntime.waitUntil(task), async () => {
+    const response = await processSignup(workRequest);
+    await response.text();
+    if (!response.ok) console.error("Signup processing failed", { status: response.status });
+  }));
 });

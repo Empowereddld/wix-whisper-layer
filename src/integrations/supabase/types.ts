@@ -594,6 +594,27 @@ export type Database = {
           },
         ]
       }
+      newsletter_welcome_delivery: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          email: string
+          state: string
+        }
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          email: string
+          state: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          email?: string
+          state?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           amount: number | null
@@ -1625,6 +1646,7 @@ export type Database = {
           success: boolean
         }[]
       }
+      claim_newsletter_welcome: { Args: { p_email: string }; Returns: boolean }
       claim_social_follow: {
         Args: { p_platform: string; p_points: number; p_referral_code: string }
         Returns: {
