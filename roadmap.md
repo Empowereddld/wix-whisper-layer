@@ -1,5 +1,12 @@
 # Roadmap
 
+## Approved combined publication and isolated Stripe plan (2026-11-30 03:17)
+- [x] Confirm only reviewed content protections, neutral signup receipt, dependency updates and supporting security records are included; rerun 124 tests and preview member/admin/Shopify checks.
+- [x] Publish approved website; verify old chunks 404 on all three domains, no paid-template/guide plaintext in 177 current scripts, live member/admin/Shopify/language/mobile checks pass. Prior caches cannot be recalled.
+- [x] Prepare exact new blank private Stripe-only project instructions, independent Cloud, synthetic data, parity checks, separate sandbox webhook and cost caveats.
+- [x] Update tracker with production evidence, 03:22:57 quick scan, dependency results and fresh saved-code deep submission. Older scan completed stale; new reminder warning awaits review. No dismissals or campaign changes.
+- [ ] Real isolated Stripe end-to-end checks wait for owner-created project and test-only credentials; no production connection.
+
 ## Approved targeted containment preparation (2026-11-30 03:01)
 - [x] Conditional approval 03:04: independent content/consent services deployed after tests. Counts unchanged; anonymous denied, owner-admin UI works, real emails not sent.
 - [x] Confirm live paid-template/admin-guide exposure. Old public files remain exposed until website publication; backend cannot revoke static assets.
@@ -7,7 +14,7 @@
 - [x] Review Stripe official guidance; add simultaneous fulfilment harness test and document isolated environment requirements without live credential changes.
 - [ ] Actual isolated Stripe environment blocked: Shopify-connected project cannot remix. Alternative: new blank private Cloud project with only selected checkout handlers and synthetic data; owner creates project, then separately configures test Stripe secrets. No Shopify disconnect.
 - [x] Reconcile scanner counts, warnings, test counts and historical reward markers; update single tracker. Active outdated tier email still scheduled, no copy change/contact.
-- [ ] Combined publication awaits approval: content protections, neutral signup receipts, Router/Lodash/ws updates. Then retest old files and ordinary purchaser access.
+- [x] Combined publication approved and verified November 30 03:20:52; ordinary purchaser integration still waits for isolated test project.
 - [x] Run tests and refresh database/dependency scans; deep saved-revision analysis requested, findings/campaign held.
 
 ## Confirmed campaign terms and participant review (2026-11-30)
