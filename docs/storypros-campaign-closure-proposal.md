@@ -1,19 +1,19 @@
 # Story Pros referral campaign closure proposal
 
-Review only. No date, point freeze, messaging, participant communication, report export, or shutdown has been activated.
+Review only. No date, point freeze, messaging, participant communication, or shutdown has been activated. A read-only participant report is supplied privately for owner review.
 
 ## Decisions required before implementation
 
-- Proposed closing time: December 7, 2026, 11:59 p.m. America/New_York (December 8, 04:59 UTC). Treat the first instant of December 8 Eastern as the exclusive cutoff if the intention is to include the entire final minute. Owner must confirm.
+- Proposed closing time: December 7, 2026, 11:59 p.m. America/New_York (December 8, 04:59 UTC). Treat the first instant of December 8 Eastern as the exclusive cutoff if the intention is to include the entire final minute. Proposed date reaffirmed by owner November 30; activation still requires explicit approval.
 - Mid-January 2027 beta is tentative, not a published commitment.
-- Original terms have not been established from the website's general terms. Current public page, reward constants and slot assignment say **first 20** at **500 points**; approved historical email copy says **first 50**, and one current email still mentions 50. Coins also conflict (current 75 plus 200, historical copy 50); pricing variants appear in historical emails. Do not resolve these by silently selecting one version. Obtain original announcements and terms, and honour documented promises.
+- Owner confirms the May 2026 revision: **Tier 6 at 500 points; first 20 qualifying members receive a signed Dan and Daria book with a handwritten note, no merch; subsequent qualifiers receive 100 Story Coins instead.** Original project chat dated May 11, 15:35 UTC explicitly requested this change throughout the system; owner reports May 27 and June 2 communications repeated it. One current Tier 4 email still says first 50 plus merch and is documented for review, not silently corrected or sent. Historical promises remain evidence, not current rules. Current lower-tier coins (75 at Tier 3, 200 at Tier 5) are unchanged; older variants must be reviewed if a participant presents a documented commitment.
 - Confirm handling of referrals submitted before closing but verified afterwards, and professional approvals completed afterwards. Freezing all awards at the cutoff can deny benefits promised for pre-cutoff activity; define and approve that treatment explicitly.
 
 ## Current functionality and read-only inventory
 
 Current tier thresholds: 0, 35, 75, 130, 250, 500. Signup adds 10 points; email verification adds 15; professional self-identification earns no professional bonus until admin approval. Verified referrals are ledger-protected; multipliers double from 250. Shares, clicks, social follows, profile completion, suggestions and admin approval can also affect points. Closure must account for every earning path, not only clicks.
 
-Read-only database check on November 30: 179 active registrations, 3 at beta tier (130+), none at 250 or 500, and no founder slots assigned. This is a pre-closure snapshot, not a final eligibility determination. Historical rows and soft-deleted records remain untouched.
+Read-only database snapshot November 30: 179 active registrations (169 verified), 93 verified at 35+, 36 at 75+, 3 at 130+, none at 250 or 500, no founder slots, and no founder claim submissions. Seven guide claims are recorded. Two unverified 60-point rows are pending verification, not counted as earned verified benefits. Fifty-two soft-deleted 500-point rows have synthetic test addresses; no real deleted participant currently has 500 points. Two administrator high-tier email markers were explicitly backfilled in April/May, not evidence of qualification. See `docs/storypros-reward-review.md` and the privately delivered participant workbook. This is not a final closing snapshot; historical records remain untouched.
 
 ## Safe implementation sequence after approval
 

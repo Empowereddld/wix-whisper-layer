@@ -1,11 +1,18 @@
 # Roadmap
 
+## Confirmed campaign terms and participant review (2026-11-30)
+- [x] Record owner-confirmed May revision: Tier 6 at 500, first 20 signed books, later qualifiers 100 Story Coins; proposed December 7, 11:59 p.m. Eastern remains inactive.
+- [x] Locate remaining outdated public/email promises and examine earlier qualification without altering balances. Tier 4 email still says first 50 plus merch; three non-owner exposure candidates; owner high-tier markers explained by requested backfill. No evidenced real book qualifier; historical archive limits documented.
+- [x] Deliver all-participant reward report with historical exceptions and privacy-preserving internal summary. Private workbook: 179 active members, 93 verified Tier 2+ earners, all 60 deleted rows reviewed, no current Tier 6 qualifiers or claims.
+- [x] Rerun approved protection tests; 71 web and 28 isolated function tests pass. No publication or participant contact.
+- [ ] Fresh deep scan of saved 74d69ec5 pending; new Critical findings remain unmodified pending evidence and owner-approved scope.
+
 ## Approved final security checks (2026-11-30)
 - [x] Deduplicate newsletter welcomes across all send paths; atomic live claim, 3 known sends backfilled, isolated first-time/concurrency/failure tests pass. Real inbox check deliberately not sent.
 - [x] Enforce active paid entitlements during disputes; deployed, restoration and unrelated purchases pass isolated tests; no live purchase changes.
 - [x] Remove Story Pros signup disclosure: identical non-blocking receipt, common pre-lookup limits, no private response values; deployed, simulated receipt and isolated scheduling tests pass. Actual email/timing comparison awaits isolated environment.
 - [x] Prepare campaign closure proposal only; 20-versus-50 eligibility conflict documented. Waitlist and benefits unchanged.
-- [ ] Confirm original campaign terms and closing date: owner must provide original announcement/terms; no closure configured.
+- [x] Confirm original campaign terms: owner reaffirms May first-20 revision, supported by May 11 project chat; proposed closing date reaffirmed, no closure configured. Delivered May 27/June 2 email copies remain uninspected.
 - [x] Provide isolated Stripe test-mode and account verification instructions; payment integration needs a separately approved isolated backend and test Stripe configuration.
 - [x] Rerun tests (71 web + 32 function), dependency and quick checks, update tracker; hold publication and dismissals.
 - [ ] Independent deep confirmation: baseline finished on pre-edit 139bb371; fresh committed-remediation scan requested. New baseline Critical entries need review, no dismissal or unrelated changes.

@@ -1,14 +1,14 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 02:46 UTC. Current remediation follows baseline revision 139bb371.
+Last updated: 2026-11-30 02:55 UTC. Approved three-gap remediation is saved in revision 21911360; fresh scan started against saved revision 74d69ec5.
 
 ## Open scanner findings
 
 | # | Finding | Level | Genuine? | Status | Evidence | Next action |
 |---|---|---|---|---|---|---|
 | 1 | Paid access granted from payment return page | Critical | No (design choice) | Safeguarded, live | 7/7 isolated checkout tests (wrong account, wrong product, unpaid, replay, duplicate payment); webhook signature rejection tested; shared fulfilment path | Owner decides whether to dismiss in Security view; confirm Stripe webhook endpoint active |
-| 2 | Referral clicks award points | Warning | Intended feature | Safeguarded, live | Max 3 members per network per day, once per member per day, daily points cap, malformed codes rejected (239 existing codes pass) | Campaign closure proposal awaits original terms and confirmed date |
+| 2 | Referral clicks award points | Warning | Intended feature | Safeguarded, live | Max 3 members per network per day, once per member per day, daily points cap, malformed codes rejected (239 existing codes pass) | May reward revision confirmed; closure remains proposed and inactive |
 | 3 | Verification email resend by typed address | Warning | Low | Safeguarded, live | 4 resends/member/day, 15 min wait, old links stay valid 7 days, unknown address gets neutral reply | Accept, or remove typed-address resend (feature change) |
 | 4 | Newsletter re-sends welcome to existing yes subscriber | Warning | Yes | Fixed in live service, independent scan pending | Atomic private claim across all send paths; 3 historical sends backfilled; existing consent restores tag without welcome; 4 isolated database and 3 helper tests | Controlled-inbox delivery check, fresh saved-revision scan |
 | 5 | Newsletter action reads waitlist records | Warning | Low | Safeguarded | Rate-limited, uniform reply | Accept |
@@ -49,4 +49,6 @@ Stripe webhook active; one test-mode or real purchase closing browser after payi
 - Actual signed-in browser: French original PNG downloaded twice (2,103,076 bytes each); Library/admin/Translated Resources/Music/Story Pros render without page errors. Download-count restriction is analytics-only. Signup browser receipt was simulated, no emails sent. Private paid-resource dispute tests use fake records, not modified live purchases.
 - Live migration adds only private newsletter delivery state and seeds known prior welcome sends. No waitlist registrations, consent rows, rewards, member balances, purchase rows or storage permissions changed.
 - Publication would include approved dependency updates **and** the targeted neutral signup receipt copy. Backend protections are already deployed. No unrelated design changes; publication and finding dismissal remain held.
-- Instructions and blockers: `docs/manual-security-verification.md`. Campaign proposal and conflicting 20/50 promises: `docs/storypros-campaign-closure-proposal.md`. No campaign closure implemented.
+- Instructions and blockers: `docs/manual-security-verification.md`. Campaign proposal: `docs/storypros-campaign-closure-proposal.md`; historical promise review: `docs/storypros-reward-review.md`. May first-20 revision confirmed from owner and original May 11 chat; no campaign closure implemented.
+- November 30 follow-up: quick scan 02:49:57 UTC adds no actionable database findings; connected-provider check remains skipped. Fresh deep scan started against saved 74d69ec5, containing the three deployed protections, not the pre-fix baseline. Result pending; no findings dismissed.
+- Tests rerun: 71 website tests and 28 isolated function tests passed. Newsletter database claims deny anonymous/member execution; three known historical welcomes remain sent. Function tests cover identical signup receipts, first-time/concurrent welcome claims, suspended access refusal, unrelated entitlement preservation, restoration and checkout ownership/product/replay checks. These are isolated tests, not completed real signup/inbox/payment/dispute journeys. No live purchase rows, membership status, email messages or storage permissions changed in this follow-up.
