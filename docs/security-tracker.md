@@ -1,7 +1,7 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 04:52 UTC. Atomic resend/referral protections, uniform authorized-role checks and escaped administrator-reminder names are live; website remains at approved 03:20:52 publication. No finding dismissed. The current summary below takes precedence over timestamped historical notes.
+Last updated: 2026-11-30 05:01 UTC. Atomic resend/referral protections, uniform authorized-role checks and escaped administrator-reminder names are live; website remains at approved 03:20:52 publication. No finding dismissed. The current summary below takes precedence over timestamped historical notes.
 
 ## Current maintenance summary
 
@@ -20,7 +20,7 @@ Last updated: 2026-11-30 04:52 UTC. Atomic resend/referral protections, uniform 
 
 **Publication readiness: not yet certified.** No frontend functional change or design change this request; new functions and role check are independently live. Saved migrations/tests/docs are not a website publication. Signed sandbox integration, controlled inbox checks and completed latest-remediation scan are gates before readiness approval.
 
-**Scan freshness:** initial requested quick check 04:41:45 and post-fix quick check 04:47:53 have no new actionable findings; six owner-dismissed intentional public entries remain recorded below, untouched. Connected-provider checks are skipped (`connector_not_configured`). The deep task started before edits targets saved **cd33ddb7f709fb19b997e58b33986796697758b6**, including prior email protections/reward correction but **not this request's new resend/referral/role changes**. It is a pre-maintenance baseline, not final-remediation confirmation. Do not launch or poll a parallel scan loop; after this task completes, submit the committed remediation revision for the final requested check. Prior 03:53 mailing-list evidence remains demonstrably superseded; checkout/recovery/referral descriptions retain the qualifications below. No finding marked fixed/ignored.
+**Scan freshness:** quick checks through 05:00:35 have no new actionable findings; previously owner-dismissed intentional entries remain untouched. Connected-provider checks are skipped (`connector_not_configured`). The **48547732** follow-up completed 05:00:07 with **zero Critical / three Warnings**, including atomic resend/referral/role repairs but excluding the reminder fix. Its `up_to_date: false` does not make every retained path obsolete: reminder interpolation is superseded; two referral warnings remain applicable to intentional public earning despite atomic caps. The final reminder-inclusive task now targets **784833f2**, submitted before any edits in this turn. See the completion/submission details below. No finding marked fixed/ignored.
 
 **Historical logs:** official Lovable documentation shows relative ranges up to five days, plus arbitrary absolute dates; this does not establish retention. Edge-function/access-log retention and staff retrieval beyond visible logs are not documented. Email analytics 7/30/90-day ranges do not prove individual access-log retention. Older staff recovery is **unverified**, not impossible or confirmed. Staff would need to confirm retention and recoverability for the requested email-queue access dates. No ticket/contact initiated. Sources: https://docs.lovable.dev/features/logs , https://docs.lovable.dev/features/edge-functions , https://docs.lovable.dev/features/custom-emails . Existing send rows are not evidence of who accessed the queue.
 
@@ -39,6 +39,18 @@ Last updated: 2026-11-30 04:52 UTC. Atomic resend/referral protections, uniform 
 - Requested follow-up deep task `security_scan/security-scan-51a660d5-acfd-48f5-86f4-38b3ac526ca2-4854773218268e2b47969bc75c52dbf13d33239d-c2f5e03c` targets **4854773218268e2b47969bc75c52dbf13d33239d**, including prior atomic resend/referral fixes, normalized role checks and original email protections. The scanner uses the revision saved at turn start, so **it excludes this turn's b26ee6b4 reminder fix**, despite the local commit and live deployment. This is not final all-remediation certification. After completion, submit the then-saved reminder-fix revision for final confirmation, not a parallel loop. No publication or finding management authorized.
 
 ## Open scanner findings
+
+## Follow-up completion and exact-remediation scan, 05:01 UTC
+
+- Deep task on **4854773218268e2b47969bc75c52dbf13d33239d** completed **05:00:07.490 UTC**, code analysis `up_to_date: false`: **zero Critical / three Warnings**. This revision includes atomic resend/referral gates and normalized role checks, but not the later reminder repair.
+- **Reminder HTML Warning** still quotes the unescaped old `buildHtml` (lines 18–42). This is demonstrably superseded by the tested/deployed **b26ee6b4** repair; independent reminder-inclusive scan confirmation remains pending. No dismissal or status management performed.
+- **Two overlapping referral Warnings** retain the current privileged earning call and earning routine. Atomic limits prevent concurrent/fail-open cap bypass, not manufactured clicks across networks. The reward file's quoted guard also requires verified membership and the signed dashboard/email pass path; do not read the description as proof that arbitrary anonymous callers can directly download the guide. Legitimate rewards and the intentional click feature remain unchanged; residual automation risk is not newly accepted.
+- **Mailing-list Critical and recovery Warning are absent** from this follow-up, independently improving on the prior superseded mailing evidence. Absence is not a real inbox test, provider integration certification or proof against every abuse path. Checkout also remains absent; signed Stripe sandbox checkout/browser-close/refund/dispute/access read-back remains mandatory. Historical entries stay in this tracker, not silently deleted or dismissed.
+- Returned database metadata 04:49:26 and supply-chain metadata 03:51:44 are old; empty findings there cannot clear previously documented dependency advisories. Fresh basic scan **05:00:35.118 UTC** adds no new actionable findings; connected-provider checks skipped (`connector_not_configured`). No dependency upgrade or risk acceptance.
+- Final requested task **`security_scan/security-scan-51a660d5-acfd-48f5-86f4-38b3ac526ca2-784833f2c49593e2787f1184bb90a0d9e4d5ada5-c2f5e03c`** now targets **784833f2c49593e2787f1184bb90a0d9e4d5ada5**, submitted before edits. This saved source includes the deployed reminder fix and all prior email, atomic resend/referral and role protections. Only documentation changes follow submission; no runtime repair is excluded. Await notification, do not poll or launch another scan while it runs.
+- No code/deployment change, participant contact, new token, charge, bulk send, campaign closure, record/reward change, publication or finding management in this follow-up. Sandbox credentials, owner-controlled inbox authorization and remaining manual journeys stay outstanding.
+
+### Historical finding inventory (preserved; current scan state above)
 
 | # | Finding | Level | Genuine? | Status | Evidence | Next action |
 |---|---|---|---|---|---|---|
