@@ -85,6 +85,20 @@
       "when": 1795995197610,
       "tag": "0011_approved_professional_referral_rewards",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796001845507,
+      "tag": "0012_lock_email_queue_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796001934478,
+      "tag": "0013_protect_download_counts",
+      "breakpoints": true
     }
   ]
 }

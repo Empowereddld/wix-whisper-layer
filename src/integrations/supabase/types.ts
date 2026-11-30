@@ -232,6 +232,24 @@ export type Database = {
           },
         ]
       }
+      download_count_ledger: {
+        Row: {
+          counted_hour: string
+          resource_id: string
+          user_id: string
+        }
+        Insert: {
+          counted_hour: string
+          resource_id: string
+          user_id: string
+        }
+        Update: {
+          counted_hour?: string
+          resource_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_campaigns: {
         Row: {
           audience: string

@@ -54,6 +54,11 @@ async function resolvePublicTemplate(
     return { ok: false, status: 400, error: "Valid email required" };
   }
 
+  // Rate limit before any lookup so the endpoint cannot be used to probe
+  // whether an address recently submitted a form.
+  const ipOk = await allow(admin, [{ bucket: "send-email:ip", id: clientIp(req), max: 20, windowMin: 60 }]);
+  if (!ipOk) return { ok: false, status: 429, error: "Too many requests. Please try again later." };
+
   const latest = async (table: string, cols: string) => {
     const { data: rows } = await admin.from(table).select(cols)
       .ilike("email", likeEscape(subjectEmail)).gte("created_at", since)
@@ -100,7 +105,6 @@ async function resolvePublicTemplate(
   }
 
   const ok = await allow(admin, [
-    { bucket: "send-email:ip", id: clientIp(req), max: 20, windowMin: 60 },
     { bucket: `send-email:${template}:to`, id: template === "contact_internal_notification" ? subjectEmail : to, max: 3, windowMin: 60 * 24 },
   ]);
   if (!ok) return { ok: false, status: 429, error: "Too many requests. Please try again later." };
@@ -358,6 +362,14 @@ Deno.serve(async (req) => {
       const verified: Resolved = payload.template === "newsletter_welcome" && await isPrivileged(req)
         ? { ok: true, to: callerTo.trim().toLowerCase(), data: { name: payload.data?.name ?? "" } }
         : await resolvePublicTemplate(req, payload.template, callerTo, payload.data || {});
+      // No matching submission: answer exactly like an accepted send so the
+      // response never reveals whether an address recently used a form.
+      if (!verified.ok && verified.status === 403) {
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       if (!verified.ok) {
         return new Response(JSON.stringify({ error: verified.error }), {
           status: verified.status,
@@ -370,7 +382,8 @@ Deno.serve(async (req) => {
       // html, from, bypass_suppression, include_unsubscribe are IGNORED.
       resolvedSubject = rendered.subject;
       resolvedHtml = rendered.html;
-      resolvedTo = rendered.toOverride ?? callerTo;
+      // Always the server-verified recipient, never the caller-supplied address.
+      resolvedTo = rendered.toOverride ?? verified.to;
       resolvedReplyTo = rendered.replyTo ?? REPLY_TO;
       resolvedFrom = undefined; // always default FROM
       resolvedBypassSuppression = false;
@@ -423,7 +436,13 @@ Deno.serve(async (req) => {
       suppressed = before - recipients.length;
     }
 
+    // Public template sends all get the same minimal answer (see no-match above).
+    const publicReply = () => new Response(JSON.stringify({ success: true }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
     if (recipients.length === 0) {
+      if (payload.template) return publicReply();
       return new Response(JSON.stringify({ success: true, sent: 0, suppressed, results: [] }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -492,6 +511,7 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (payload.template) return publicReply();
     return new Response(
       JSON.stringify({ success: true, sent: recipients.length, suppressed, results }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
