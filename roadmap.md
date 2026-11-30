@@ -5,7 +5,9 @@
 - [x] 155 tests pass (88 website/63 isolated/four live download denial); live invalid probes and actual owner repeat PNG downloads/admin guide/signed-out denial pass; dependencies/design preserved.
 - [x] Update existing tracker with current and historical/dismissed findings, severity/impact, tests/live status/risks; official docs do not confirm older staff log recovery.
 - [x] Basic scan post-fix 04:47:53 no new actionable issues; dependency scan retains three advisories. Running deep baseline targets cd33ddb7, predates this maintenance, no dismissals.
-- [ ] Final exact-remediation deep scan waits for running pre-maintenance task to complete and saved remediation revision; do not treat baseline completion as final evidence.
+- [ ] Read final exact-remediation deep result after saved-code submission; label evidence freshness and leave findings active.
+- [x] Baseline 04:51 one Critical/four Warnings reviewed; two overlapping referral entries, superseded mailing evidence and intentional recovery tracked; checkout absence is not integration proof.
+- [x] Confirm/fix administrator-reminder name injection; Unicode bounds/escaping and link escaping, two new tests plus 16 affected regressions pass, deployed sender only without sending. Total retained coverage 157; full prior 155 run retained.
 - [ ] Signed Stripe sandbox browser-close/refund/dispute/access checks await independent test project and test credentials; real inbox journeys await owner-controlled inbox authorization.
 - [ ] Publication remains held for explicit approval; campaign remains open, records/rewards/storage unchanged.
 

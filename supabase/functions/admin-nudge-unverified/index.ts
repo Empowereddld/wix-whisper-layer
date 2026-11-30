@@ -5,6 +5,8 @@
 // Admin-only: requires a valid admin JWT.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { escapeHtml } from "../_shared/html.ts";
+import { emailPersonText } from "../_shared/publicEmailSafety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +16,9 @@ const corsHeaders = {
 const SITE = "https://empowereddld.com";
 const BRAND = "#5B2D8E";
 
-function buildHtml(firstName: string, verifyLink: string) {
+export function buildHtml(name: string, link: string) {
+  const firstName = escapeHtml(emailPersonText(name));
+  const verifyLink = escapeHtml(link);
   return `<!doctype html><html><body style="margin:0;background:#F4EEFB;font-family:'Nunito',Arial,sans-serif;color:#2A2438;">
   <div style="max-width:600px;margin:0 auto;padding:24px;">
     <div style="background:#fff;border-radius:14px;padding:32px;box-shadow:0 4px 14px rgba(91,45,142,0.08);">
@@ -42,7 +46,7 @@ function buildHtml(firstName: string, verifyLink: string) {
   </div></body></html>`;
 }
 
-Deno.serve(async (req) => {
+if (import.meta.main) Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {

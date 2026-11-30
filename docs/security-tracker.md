@@ -1,7 +1,7 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 04:48 UTC. Atomic resend/referral protections and uniform authorized-role checks are live; website remains at approved 03:20:52 publication. No finding dismissed. The current summary below takes precedence over timestamped historical notes.
+Last updated: 2026-11-30 04:52 UTC. Atomic resend/referral protections, uniform authorized-role checks and escaped administrator-reminder names are live; website remains at approved 03:20:52 publication. No finding dismissed. The current summary below takes precedence over timestamped historical notes.
 
 ## Current maintenance summary
 
@@ -25,6 +25,17 @@ Last updated: 2026-11-30 04:48 UTC. Atomic resend/referral protections and unifo
 **Historical logs:** official Lovable documentation shows relative ranges up to five days, plus arbitrary absolute dates; this does not establish retention. Edge-function/access-log retention and staff retrieval beyond visible logs are not documented. Email analytics 7/30/90-day ranges do not prove individual access-log retention. Older staff recovery is **unverified**, not impossible or confirmed. Staff would need to confirm retention and recoverability for the requested email-queue access dates. No ticket/contact initiated. Sources: https://docs.lovable.dev/features/logs , https://docs.lovable.dev/features/edge-functions , https://docs.lovable.dev/features/custom-emails . Existing send rows are not evidence of who accessed the queue.
 
 **Boundaries:** no private-file migration, new feature, major upgrade, design change, purchase adjustment, historical member/reward adjustment, campaign closure, participant contact, real payment, bulk send or website publication.
+
+## Baseline completion and final-remediation submission, 04:52 UTC
+
+- Requested baseline **cd33ddb7** completed **04:51:01 UTC**, code analysis `up_to_date: false`: **one Critical / four Warnings**. It predates the atomic resend/referral and normalized role changes in **48547732**, so it cannot confirm those repairs. Database timestamp 04:49:26 is current; supply-chain 03:51:44 is stale versus the explicit 04:47 advisory check.
+- **Critical mailing-list subscription:** retains superseded recent-footer-form authorization evidence; current signed-consent handler and no-provider tests contradict that described path. Keep finding active pending independently refreshed evidence and controlled inbox tests.
+- **Warnings, referral clicks (two entries):** handler-based chosen-member points and database-based fake-click reward access describe overlapping intentional public earning. Newly added atomic network gates address race/fail-open bypass, not multi-network automation or proof of a real visitor. No point/reward change or risk acceptance. Both entries remain tracked, not dismissed.
+- **Warning, dashboard recovery:** intentional public inbox recovery remains bounded by atomic shared limits and neutral replies. Actual controlled inbox delivery remains outstanding.
+- **Warning, administrator verification reminder HTML injection:** **confirmed current code gap**, distinct from the already-escaped scheduled reminders. The admin-only nudge built HTML from an unescaped stored first name. Narrow fix escapes a Unicode-bounded/control-stripped name and the generated link, leaving reminder copy, stored names, recipient selection and sending schedules unchanged. Two new security tests pass; nine existing email-safety and seven request-protection tests also rerun (18 passing). Deployed **admin-nudge-unverified only**, source `f011b0b009dfc6c7bea0a0753210f9cf4f863ead3160895656c582ba2bd61026`. No administrator nudge, bulk send, new token or participant contact triggered.
+- **Checkout Critical is absent in this baseline**, not agent-dismissed and not proof of signed Stripe integration. Isolated browser-close/refund/dispute/access tests remain publication-readiness blockers.
+- Total retained coverage now **157** (88 website + 65 isolated functions + four live download denials), with two new reminder tests and 16 affected existing tests rerun in this completion follow-up; not a new full 157-test rerun. Preview build OK.
+- Final requested scan must target the saved remediation including this reminder fix, prior atomic resend/referral fixes, normalized role checks and original email protections. Submission/result revision will be recorded on completion; no publication or finding management authorized.
 
 ## Open scanner findings
 
