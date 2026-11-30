@@ -1,5 +1,12 @@
 # Roadmap
 
+## Approved reward-message correction and closure preparation (2026-11-30 04:00)
+- [x] Correct only Tier 4 obsolete first-50/merch sentence; audit 21 named template branches/other senders and public referral source/live page; no other first-50 physical promise found, 11 targeted tests passed without sending.
+- [x] Deploy send-waitlist-email correction only (source hash recorded); owner markers, both accounts, points, rewards, schedules and records unchanged; real inbox verification not performed.
+- [x] Expand existing review-only implementation plan and unsent announcement for Nov 30, Dec 7 activity cutoff and Dec 14 verification grace; exact UTC boundaries and separate tentative mid-January beta.
+- [x] Update existing tracker with completed two-Critical/two-Warning scan and evidence limitations; no further security changes, dismissals or website publication.
+- [ ] Closure activation, announcement/send/publication and professional-review/slot-ranking exception rules await owner approval; no dates or communications scheduled.
+
 ## Consolidation requested (2026-11-30 03:45)
 - [x] Submit deep scan against saved email-protection revision 853f6fed and label outdated evidence; no dismissals.
 - [x] Reconcile complete secondary npm record to all 772 tested Bun versions/integrities; npm dry-run validation and 82 website tests pass; remaining three advisories documented, no major upgrades.

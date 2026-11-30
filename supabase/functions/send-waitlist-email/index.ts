@@ -602,7 +602,7 @@ function renderEmailTemplate(
                 <p style="${baseStyles}"><strong>What's next: Tier 5 (250 pts), Founder Pricing for life</strong></p>
 
                 <p style="${baseStyles}">
-                  Reach 250 points and you lock in <strong>$7.99/month or $9.99/family for life</strong>, even after public pricing goes up. From Tier 5 on, your referral points also start <strong>doubling</strong>, putting Tier 6 (Founder Package: signed book + merch for the first 50) within reach.
+                  Reach 250 points and you lock in <strong>$7.99/month or $9.99/family for life</strong>, even after public pricing goes up. From Tier 5 on, your referral points also start <strong>doubling</strong>, putting Tier 6 (500 points) within reach. The first 20 qualifying members to reach Tier 6 receive a signed Dan &amp; Daria book with a handwritten note. Later qualifiers receive 100 Story Coins instead.
                 </p>
 
                 <p style="${baseStyles}">You're <strong>${pointsToNext} points away</strong>.</p>

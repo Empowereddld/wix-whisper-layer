@@ -22,7 +22,7 @@ Private workbook includes every active record with points, verification, current
 
 ## Where outdated first-50 promises remained
 
-1. `supabase/functions/send-waitlist-email/index.ts:607`, template `email5_tier4`, still says "Founder Package: signed book + merch for the first 50". This is participant-facing when mailed, not ordinary public page copy. It is documented, not silently corrected or resent.
+1. At the original snapshot, template `email5_tier4` said "Founder Package: signed book + merch for the first 50". November 30 04:00 owner explicitly authorized correcting this obsolete sentence to first 20 qualifying members, signed Dan and Daria book with handwritten note, later qualifiers 100 Story Coins. This changes no earning rules, historical commitments or schedules and does not authorize resending prior emails.
 2. Live `https://www.empowereddld.com/storypros` inspected in Chromium: first 20 at 500 points, 100 bonus coins after those slots. No first-50 book promise found in rendered page text; no page errors.
 3. Current dashboard/reward constants, admin guide, tier dispatcher and claim cap say 20. Existing unrelated 50-point professional rewards and coin-pack costs are not book limits.
 4. Earlier locked email memories and pre-May-11 chat contain first-50/merch promises. Those historical references are superseded as current rules, retained as commitment evidence. No complete archive of prior public deployments or participant inboxes was available, so historical visibility across every earlier website version cannot be certified.
@@ -40,3 +40,11 @@ No proven real earlier first-50 qualifier found. This is not proof that no outst
 ## Fair handling before closure
 
 Keep the current snapshot and all balances/rewards. Obtain original delivered first-50 promises and credible qualification dates for any claimant. Assess a documented pre-revision qualification separately from merely receiving an invitation to earn a reward. Honour established earlier commitments only through explicit owner approval; never automatically award, revoke, top up or rank book slots from present points/signup order. Refresh the read-only report at approved closure, with immutable final eligibility evidence and exception review.
+
+## November 30 correction audit and individual-review exceptions
+
+- Source audit found one obsolete first-50 physical reward statement in active automated templates, the Tier 4 sentence. Welcome/points summary, Tier 5, Tier 6 founder/legend, founder scarcity, claim confirmations and public referral reward surfaces use 20 or contain no physical-slot count. Other 50 values are professional bonus points, catalogue limits, styling or tool counts, not book rewards; preserve them.
+- Danielle (May 26 Tier 4 marker), Kate Makepeace (May 28) and Amy Thorpe (July 4) remain candidates for checking the exact previously delivered promise, not automatic book eligibility. Review only, no participant contacted.
+- Any person with credible evidence of earlier qualification or a specific first-50/merch promise requires individual owner review. Current balances and markers alone cannot prove historical maxima or delivered copy. Earlier documented commitments are not cancelled by correcting current wording.
+- Jinean/Camesha administrative backfills and all synthetic/deleted records remain unchanged and are not interpreted as reward claims.
+- Pre-cutoff activity verified during proposed grace, professional approvals delayed by staff, missing ledgers and limited-slot ties require policy/evidence review before final closure. No award, removal, top-up, slot assignment or account edit performed.
