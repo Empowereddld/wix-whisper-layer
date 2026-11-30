@@ -1,11 +1,21 @@
 # Roadmap
 
+## Approved targeted containment preparation (2026-11-30 03:01)
+- [x] Conditional approval 03:04: independent content/consent services deployed after tests. Counts unchanged; anonymous denied, owner-admin UI works, real emails not sent.
+- [x] Confirm live paid-template/admin-guide exposure. Old public files remain exposed until website publication; backend cannot revoke static assets.
+- [x] Prepare server-enforced paid templates/admin guide and verified-consent subscriptions; 124 tests pass, no website publication.
+- [x] Review Stripe official guidance; add simultaneous fulfilment harness test and document isolated environment requirements without live credential changes.
+- [ ] Actual isolated Stripe environment blocked: Shopify-connected project cannot remix. Alternative: new blank private Cloud project with only selected checkout handlers and synthetic data; owner creates project, then separately configures test Stripe secrets. No Shopify disconnect.
+- [x] Reconcile scanner counts, warnings, test counts and historical reward markers; update single tracker. Active outdated tier email still scheduled, no copy change/contact.
+- [ ] Combined publication awaits approval: content protections, neutral signup receipts, Router/Lodash/ws updates. Then retest old files and ordinary purchaser access.
+- [x] Run tests and refresh database/dependency scans; deep saved-revision analysis requested, findings/campaign held.
+
 ## Confirmed campaign terms and participant review (2026-11-30)
 - [x] Record owner-confirmed May revision: Tier 6 at 500, first 20 signed books, later qualifiers 100 Story Coins; proposed December 7, 11:59 p.m. Eastern remains inactive.
 - [x] Locate remaining outdated public/email promises and examine earlier qualification without altering balances. Tier 4 email still says first 50 plus merch; three non-owner exposure candidates; owner high-tier markers explained by requested backfill. No evidenced real book qualifier; historical archive limits documented.
 - [x] Deliver all-participant reward report with historical exceptions and privacy-preserving internal summary. Private workbook: 179 active members, 93 verified Tier 2+ earners, all 60 deleted rows reviewed, no current Tier 6 qualifiers or claims.
 - [x] Rerun approved protection tests; 71 web and 28 isolated function tests pass. No publication or participant contact.
-- [ ] Fresh deep scan of saved 74d69ec5 pending; new Critical findings remain unmodified pending evidence and owner-approved scope.
+- [x] Read completed 02:56 scan: 5 Critical/5 warnings, including overlapping mailing/recovery findings; current containment follows explicit approval.
 
 ## Approved final security checks (2026-11-30)
 - [x] Deduplicate newsletter welcomes across all send paths; atomic live claim, 3 known sends backfilled, isolated first-time/concurrency/failure tests pass. Real inbox check deliberately not sent.

@@ -137,3 +137,12 @@ Deno.test("no duplicates: a second payment for an owned resource adds no new acc
   assertEquals(db.purchases.filter((p: Row) => p.status === "completed").length, 1);
   assertEquals(db.purchases.filter((p: Row) => p.status === "duplicate_payment").length, 1);
 });
+
+Deno.test("simultaneous return and webhook fulfilment create exactly one entitlement", async () => {
+  const db = fakeDb([product]);
+  const s = session();
+  const results = await Promise.all([fulfillCheckout(db, s), fulfillCheckout(db, s)]);
+  assert(results.every(r => r.kind === "ok"));
+  assertEquals(results.filter(r => r.kind === "ok" && r.recordedNow).length, 1);
+  assertEquals(db.purchases.length, 1);
+});

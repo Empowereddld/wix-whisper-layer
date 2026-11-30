@@ -1,7 +1,7 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 02:55 UTC. Approved three-gap remediation is saved in revision 21911360; fresh scan started against saved revision 74d69ec5.
+Last updated: 2026-11-30 03:13 UTC. Independent server containment deployed; website content removal held for combined-publication approval.
 
 ## Open scanner findings
 
@@ -14,6 +14,10 @@ Last updated: 2026-11-30 02:55 UTC. Approved three-gap remediation is saved in r
 | 5 | Newsletter action reads waitlist records | Warning | Low | Safeguarded | Rate-limited, uniform reply | Accept |
 | 6 | Member can download paid resource during open dispute (two scan entries) | Warning | Yes | Fixed in live service, independent scan pending | Exact member/resource lookup now requires completed + active; 3 lookup regression tests, restoration policy tested; no purchase rows changed | Isolated dispute integration test, fresh saved-revision scan |
 | 7 | Story Pros signup reveals whether an email registered | Warning | Yes | Fixed in live service; website receipt copy unpublished | Same HTTP 200/body before membership work; common validation/network limit; background errors cannot alter reply; no count, token, points or referral code returned; 2 non-blocking receipt tests and simulated browser test | Actual new/existing inbox journey and statistical timing test in isolated environment; fresh saved-revision scan |
+| 8 | Paid goal templates in public browser assets | Critical | Yes, live | Protected server source deployed; public asset removal unpublished | Direct old JavaScript request HTTP 200 with paid text; new handler anonymous 401, four previews for non-buyers, 50 for active buyer/admin; owner-admin UI verified | Combined publication approval, old URL retest, ordinary buyer E2E |
+| 9 | Internal administrator guide in public browser assets | Critical | Yes, live | Administrator-only server source deployed; public asset removal unpublished | Old JavaScript HTTP 200 with internal guide; new handler anonymous 401, non-admin 403 in isolated test, owner-admin UI sections work | Combined publication approval and old URL retest |
+| 10 | Subscribe recent contacts / footer addresses (two Critical entries) | Critical | Yes | Independent consent containment deployed | Public form row no longer authorizes marketing; signed confirmation or verified ownership+yes; 18 access/consent tests pass; live nonexistent-address requests neutral and no mail | Controlled inbox first confirmation/repeat delivery; fresh deep confirmation |
+| 11 | Recovery email trigger (three warnings across signup and recovery handler) | Warning | Intentional recovery with residual abuse/timing risk | Neutral replies and existing rate limits; not dismissed | Two entries duplicate the recovery handler; another is repeat signup. No token is returned publicly; sends only to stored inbox | Isolated timing/global-cap review; preserve recovery feature |
 
 ## Resolved (confirmed absent in deep scan of current code)
 - Story Pros self-claimed professional bonus: admin verification + ledger, live; no balances changed.
@@ -29,7 +33,7 @@ Last updated: 2026-11-30 02:55 UTC. Approved three-gap remediation is saved in r
 - Listing public resource files and thumbnails (2): already public assets.
 
 ## Dependencies
-- Updated, unpublished: react-router-dom 6.30.6, lodash 4.18.1 (override), ws 8.23.1 (override). Latest full suite: 71 website tests + 32 function tests pass. No further package upgrades made.
+- Updated, unpublished: react-router-dom 6.30.6, lodash 4.18.1 (override), ws 8.23.1 (override). Current complete run: 73 website + 29 shared function + 18 new access/consent + 4 live denial tests = 124 passed. No further package upgrades made.
 - Remaining: zod 3.25.76 high (fix needs Zod 4, deferred by owner; server-side inputs are size-bounded). React Router 2 moderate (fix only in v7; SSR not used; return paths allowlisted).
 
 ## Accepted risks / limits
@@ -52,3 +56,14 @@ Stripe webhook active; one test-mode or real purchase closing browser after payi
 - Instructions and blockers: `docs/manual-security-verification.md`. Campaign proposal: `docs/storypros-campaign-closure-proposal.md`; historical promise review: `docs/storypros-reward-review.md`. May first-20 revision confirmed from owner and original May 11 chat; no campaign closure implemented.
 - November 30 follow-up: quick scan 02:49:57 UTC adds no actionable database findings; connected-provider check remains skipped. Fresh deep scan started against saved 74d69ec5, containing the three deployed protections, not the pre-fix baseline. Result pending; no findings dismissed.
 - Tests rerun: 71 website tests and 28 isolated function tests passed. Newsletter database claims deny anonymous/member execution; three known historical welcomes remain sent. Function tests cover identical signup receipts, first-time/concurrent welcome claims, suspended access refusal, unrelated entitlement preservation, restoration and checkout ownership/product/replay checks. These are isolated tests, not completed real signup/inbox/payment/dispute journeys. No live purchase rows, membership status, email messages or storage permissions changed in this follow-up.
+
+## November 30 03:01 approved containment follow-up
+
+- 02:56 deep analysis completed with 5 Critical / 5 Warning entries, representing 4 Critical families: the additional recent-contact variant shares `emailoctopus-subscribe` with the footer variant. Dashboard snapshot with 4 Critical preceded that additional entry. All remain visible, none dismissed.
+- Signup disclosure and disputed-download findings absent from that analysis. Newsletter trigger retained pre-fix dispatch evidence; current consent checks now block unverified and repeat welcome/subscription paths. Do not call independent confirmation complete until fresh analysis evaluates current checks.
+- Live plaintext exposures confirmed on the two published JavaScript files. Backend-only changes cannot remove them. Conditional approval allows independent server deployment; combined frontend publication remains approval-gated and would also include held Router/Lodash/ws updates and neutral Story Pros signup receipt.
+- Server deployments succeeded for goal templates, admin guide, subscription, newsletter confirmation and welcome sender. Existing owner administrator accesses guide and all 50 goals in preview, zero page errors. A buyer-only session has not been independently exercised; buyer/suspended/non-admin checks use fake records. Public unauthenticated new endpoints deny access.
+- Four live denial tests rerun successfully. Earlier 103 = 71 website + 28 shared + 4 live denial. Earlier 101 = 71 website + 28 shared + 2 terms tests, with live tests omitted. Current 124 includes 73 website, 29 shared (new concurrency test), 18 content/consent and all 4 live denial tests. No tests deleted; earlier totals covered different selections.
+- Read-only counts unchanged: 14 completed purchases, 254 profiles, 239 waitlist rows. Test .invalid address has zero send-log entries; no real newsletter or customer messages sent.
+- Stripe official fulfilment guidance explicitly recommends landing-page fulfilment in addition to signed webhooks. Critical remains open pending isolated provider integration; original preview shares production, and Shopify blocks remix; use a new blank private Stripe-only Cloud project and separate test credentials. No live Stripe settings changed.
+- Full evidence, warning reconciliation, historical markers, active outdated email schedule and publication checklist: `docs/security-containment-readiness.md`. Participant reports remain private. Fresh saved-revision scan requested after commit; database/dependency timestamps must be reported independently.

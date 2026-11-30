@@ -1,7 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { usePurchases } from "@/hooks/usePurchases";
+import { supabase } from "@/integrations/supabase/client";
 import HubLayout from "@/components/hub/HubLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,73 +40,9 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 interface Goal {
-  id: number;
-  cat: string;
-  sub: string | null;
-  preview: string;
-  tpl: string;
-  fields: string[];
+  id: number; cat: string; sub: string | null; preview: string;
+  tpl: string; fields: string[];
 }
-
-// ─── Goal data (50 goals) ─────────────────────────────────────────────────────
-const GOALS: Goal[] = [
-  // Vocabulary
-  { id:1, cat:"Vocabulary", sub:null, preview:"Use strategies to determine meaning of unfamiliar words", tpl:"By {date}, {name} will use strategies (e.g., context clues, visual supports, looking up definitions/synonyms, asking for clarification) to determine the meaning of unfamiliar words independently or with no more than {prompts} prompt(s) per item when reading/listening to {material} in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","material","correct","total","sessions","measure"] },
-  { id:2, cat:"Vocabulary", sub:null, preview:"Use graphic organizers for Tier 2 vocabulary word relationships", tpl:"By {date}, {name} will use graphic organizers to visually represent word relationships of _ [number] targeted Tier 2 vocabulary words independently or with no more than {prompts} prompt(s) per word across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","sessions","measure"] },
-  { id:3, cat:"Vocabulary", sub:null, preview:"Describe features of vocabulary using a semantic feature organizer", tpl:"By {date}, {name} will describe at least {features} features of targeted vocabulary using a semantic feature organizer independently or with visual supports only or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","features","prompts","correct","total","sessions","measure"] },
-  { id:4, cat:"Vocabulary", sub:null, preview:"Group vocabulary into categories and explain relationships", tpl:"By {date}, {name} will group vocabulary into categories and explain relationships independently or with no more than {prompts} prompt(s) per task in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:5, cat:"Vocabulary", sub:null, preview:"Infer word meanings using context clues", tpl:"By {date}, {name} will infer word meanings of at least {wordCount} target words per session using context clues independently or with no more than {prompts} reminder(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","wordCount","prompts","sessions","measure"] },
-  { id:6, cat:"Vocabulary", sub:null, preview:"Identify unknown words and use a repair strategy", tpl:"By {date}, {name} will identify when they do not understand a word and use a strategy to repair understanding in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  // Grammar
-  { id:7, cat:"Grammar", sub:null, preview:"Produce sentences with adverbial clauses", tpl:"By {date}, {name} will produce sentences containing adverbial clauses independently or with no more than {prompts} prompt(s) per sentence in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:8, cat:"Grammar", sub:null, preview:"Use correct past tense verb forms", tpl:"By {date}, {name} will use correct past tense verb forms independently or with visual supports only or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:9, cat:"Grammar", sub:null, preview:"Combine sentences using conjunctions", tpl:"By {date}, {name} will combine sentences using conjunctions in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:10, cat:"Grammar", sub:null, preview:"Combine simple sentences into complex sentences", tpl:"By {date}, {name} will combine simple sentences into more complex sentences independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:11, cat:"Grammar", sub:null, preview:"Expand utterances with prepositional phrases, adjectives, or adverbs", tpl:"By {date}, {name} will expand utterances by including {expansionType} [prepositional phrases/ _ adjectives/adverbs etc] in spoken or written sentences independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","expansionType","prompts","correct","total","sessions","measure"] },
-  { id:12, cat:"Grammar", sub:null, preview:"Use comparatives and superlatives accurately", tpl:"By {date}, {name} will use comparatives and superlatives accurately when producing complete sentences independently or with no more than {prompts} reminder(s) per task in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  // Narrative
-  { id:13, cat:"Narrative", sub:null, preview:"Retell a story with key elements", tpl:"By {date}, {name} will retell a story including key elements (character, setting, problem, solution) independently or with visual supports only or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:14, cat:"Narrative", sub:null, preview:"Sequence events using temporal language", tpl:"By {date}, {name} will sequence events using temporal language in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:15, cat:"Narrative", sub:null, preview:"Identify and explain problem and solution using a graphic organizer", tpl:"By {date}, {name} will identify and explain the problem and solution using a graphic organizer independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:16, cat:"Narrative", sub:null, preview:"Generate a story with required story elements", tpl:"By {date}, {name} will generate a story including at least {storyElements} story elements when provided with a graphic organizer independently or with visual supports only or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","storyElements","prompts","correct","total","sessions","measure"] },
-  { id:17, cat:"Narrative", sub:null, preview:"Identify characters' thoughts and feelings using text evidence", tpl:"By {date}, {name} will identify characters' thoughts and feelings using cues from the text as supporting evidence independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:18, cat:"Narrative", sub:null, preview:"Use causal and temporal language (because, so, then)", tpl:"By {date}, {name} will use causal and temporal language (because, so, then) at least {instances} times per session/when writing sentences independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  // Reading
-  { id:19, cat:"Reading", sub:null, preview:"Use comprehension strategies during structured reading tasks", tpl:"By {date}, {name} will use comprehension strategies (predicting, questioning, summarizing) during structured reading tasks independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:20, cat:"Reading", sub:null, preview:"Answer factual comprehension questions correctly", tpl:"By {date}, {name} will answer factual comprehension questions correctly in {correct} out of {total} opportunities independently or with no more than {prompts} prompt(s) per question set when engaged in {activity} across {sessions} sessions as measured by {measure}.", fields:["date","name","correct","total","prompts","activity","sessions","measure"] },
-  { id:21, cat:"Reading", sub:null, preview:"Answer inference questions using text evidence", tpl:"By {date}, {name} will answer inference questions using text evidence independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:22, cat:"Reading", sub:null, preview:"Identify main idea and supporting details", tpl:"By {date}, {name} will identify the main idea and supporting details independently or with visual supports only and/or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:23, cat:"Reading", sub:null, preview:"Identify when text does not make sense and use a repair strategy", tpl:"By {date}, {name} will identify when a text does not make sense and use a strategy in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:24, cat:"Reading", sub:null, preview:"Summarize a passage using a structured framework", tpl:"By {date}, {name} will summarize a passage using a structured framework and a graphic organizer independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  // Writing
-  { id:25, cat:"Writing", sub:null, preview:"Use a graphic organizer to plan writing", tpl:"By {date}, {name} will use a graphic organizer to plan writing independently or with visual supports only or no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:26, cat:"Writing", sub:null, preview:"Write a paragraph with topic sentence and supporting details", tpl:"By {date}, {name} will use a step-by-step written plan to write a paragraph including a topic sentence and at least {details} supporting details independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","details","prompts","correct","total","sessions","measure"] },
-  { id:27, cat:"Writing", sub:null, preview:"Combine sentences to improve complexity", tpl:"By {date}, {name} will combine sentences to improve complexity in {instances} instances per task independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:28, cat:"Writing", sub:null, preview:"Revise written work using a checklist", tpl:"By {date}, {name} will revise written work using a checklist independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:29, cat:"Writing", sub:null, preview:"Use transition words in writing tasks", tpl:"By {date}, {name} will use transition words at least {instances} times per writing task independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:30, cat:"Writing", sub:null, preview:"Use self-monitoring strategies in writing", tpl:"By {date}, {name} will use self-monitoring strategies (e.g., re-reading, checking clarity) independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  // Executive Function
-  { id:31, cat:"Executive Function", sub:"Planning and Organization", preview:"Use a checklist or plan to organize tasks", tpl:"By {date}, {name} will use a checklist or plan to organize tasks independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:32, cat:"Executive Function", sub:"Planning and Organization", preview:"Break down tasks into smaller steps", tpl:"By {date}, {name} will break down tasks into smaller steps independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:33, cat:"Executive Function", sub:"Planning and Organization", preview:"Organize ideas using a graphic organizer", tpl:"By {date}, {name} will organize ideas using a graphic organizer including all required components independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:34, cat:"Executive Function", sub:"Planning and Organization", preview:"Gather materials needed for tasks", tpl:"By {date}, {name} will gather materials needed for tasks independently or with no more than {prompts} reminder(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:35, cat:"Executive Function", sub:"Working Memory", preview:"Use visuals and checklists to follow multi-step directions", tpl:"By {date}, {name} will use strategies such as visuals, checklists etc to follow multi-step directions independently or with no more than {prompts} repetition(s) or prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:36, cat:"Executive Function", sub:"Working Memory", preview:"Use memory strategies (repeating, visualizing)", tpl:"By {date}, {name} will use memory strategies (e.g., repeating, visualizing) independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","sessions","measure"] },
-  { id:37, cat:"Executive Function", sub:"Working Memory", preview:"Use strategies to complete tasks requiring recall", tpl:"By {date}, {name} will use strategies such as {strategy} to complete tasks requiring recall of information independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","strategy","prompts","correct","total","sessions","measure"] },
-  { id:38, cat:"Executive Function", sub:"Self-Monitoring", preview:"Identify when they do not understand", tpl:"By {date}, {name} will identify when they do not understand {topic} in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","topic","instances","prompts","sessions","measure"] },
-  { id:39, cat:"Executive Function", sub:"Self-Monitoring", preview:"Use self-monitoring strategies", tpl:"By {date}, {name} will use self-monitoring strategies and will be rated as {rating} independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","rating","prompts","sessions","measure"] },
-  { id:40, cat:"Executive Function", sub:"Self-Monitoring", preview:"Use a checklist to accurately review work", tpl:"By {date}, {name} will use a checklist to accurately review work independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:41, cat:"Executive Function", sub:"Self-Monitoring", preview:"Identify one strength and one area for improvement", tpl:"By {date}, {name} will identify one strength and one area for improvement independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:42, cat:"Executive Function", sub:"Cognitive Flexibility", preview:"Generate multiple solutions to a problem", tpl:"By {date}, {name} will generate at least {solutions} solutions to a problem independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","solutions","prompts","correct","total","sessions","measure"] },
-  { id:43, cat:"Executive Function", sub:"Cognitive Flexibility", preview:"Adjust strategies when needed", tpl:"By {date}, {name} will adjust strategies when needed in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-  { id:44, cat:"Executive Function", sub:"Cognitive Flexibility", preview:"Use alternative strategies when tasks are challenging", tpl:"By {date}, {name} will use alternative strategies when tasks are challenging independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:45, cat:"Executive Function", sub:"Attention and Persistence", preview:"Demonstrate goal-directed persistence", tpl:"By {date}, {name} will demonstrate goal-directed persistence by continuing on when a task is challenging rather than giving up independently or with no more than {redirections} redirection(s) when engaged in structured language activities across {sessions} sessions as measured by {measure}.", fields:["date","name","redirections","sessions","measure"] },
-  { id:46, cat:"Executive Function", sub:"Attention and Persistence", preview:"Return to a task after distraction", tpl:"By {date}, {name} will return to a task after distraction independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:47, cat:"Executive Function", sub:"Attention and Persistence", preview:"Complete all steps of a task without skipping", tpl:"By {date}, {name} will complete all steps of a task without skipping steps independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:48, cat:"Executive Function", sub:"Initiation and Self-Advocacy", preview:"Initiate tasks or request appropriate support", tpl:"By {date}, {name} will initiate tasks by starting independently or requesting an appropriate support (e.g. sentence stem, graphic organizer etc) within {time} seconds/minutes independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","time","prompts","correct","total","sessions","measure"] },
-  { id:49, cat:"Executive Function", sub:"Initiation and Self-Advocacy", preview:"Self-advocate by sharing needs with a classmate or peer", tpl:"By {date}, {name} will self-advocate by sharing what they need with a classmate or peer (e.g. repetition, a visual support etc) independently or with no more than {prompts} prompt(s) in {correct} out of {total} opportunities across {sessions} sessions as measured by {measure}.", fields:["date","name","prompts","correct","total","sessions","measure"] },
-  { id:50, cat:"Executive Function", sub:"Initiation and Self-Advocacy", preview:"Seek clarification by asking for rephrasing or other support", tpl:"By {date}, {name} will seek clarification by asking an adult/peer to rephrase the information or provide other forms of clarification in {instances} instances per session independently or with no more than {prompts} prompt(s) across {sessions} sessions as measured by {measure}.", fields:["date","name","instances","prompts","sessions","measure"] },
-];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function buildGoalText(goal: Goal, values: Record<string, string>) {
@@ -219,8 +155,22 @@ function GoalCard({ goal, isOpen, onToggle, fieldValues, onFieldChange, locked }
 const IEPGoalBuilder = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { purchasedResourceIds, loading } = usePurchases(user?.id);
-  const hasPurchased = purchasedResourceIds.has(IEP_RESOURCE_ID);
+  const [goals, setGoals] = useState<Goal[]>([]);
+  const [hasPurchased, setHasPurchased] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    setGoals([]); setHasPurchased(false); setLoading(true); setFailed(false);
+    supabase.functions.invoke("get-goal-templates", { body: {} }).then(({ data, error }) => {
+      if (cancelled) return;
+      if (error || !Array.isArray(data?.goals)) setFailed(true);
+      else { setGoals(data.goals); setHasPurchased(data.hasPurchased === true); }
+      setLoading(false);
+    }).catch(() => { if (!cancelled) { setFailed(true); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [user?.id, attempt]);
 
   const [search, setSearch] = useState("");
   const [catFilter, setCatFilter] = useState("");
@@ -229,12 +179,12 @@ const IEPGoalBuilder = () => {
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
-    return GOALS.filter((g) => {
+    return goals.filter((g) => {
       const matchQ = !q || g.preview.toLowerCase().includes(q) || g.cat.toLowerCase().includes(q) || (g.sub && g.sub.toLowerCase().includes(q));
       const matchC = !catFilter || g.cat === catFilter;
       return matchQ && matchC;
     });
-  }, [search, catFilter]);
+  }, [search, catFilter, goals]);
 
   const grouped = useMemo(() => {
     const result: Array<{ type: "cat"; cat: string } | { type: "sub"; label: string } | { type: "goal"; goal: Goal; index: number }> = [];
@@ -252,6 +202,11 @@ const IEPGoalBuilder = () => {
   if (loading) {
     return <HubLayout><div className="max-w-4xl mx-auto px-4 py-12 text-center text-muted-foreground">Loading...</div></HubLayout>;
   }
+
+  if (failed) return <HubLayout><div className="max-w-4xl mx-auto px-4 py-12 text-center">
+    <p className="text-muted-foreground mb-4">Goals could not be loaded.</p>
+    <Button onClick={() => setAttempt(n => n + 1)}>Try again</Button>
+  </div></HubLayout>;
 
   return (
     <HubLayout>
@@ -293,7 +248,7 @@ const IEPGoalBuilder = () => {
           </select>
         </div>
 
-        <p className="text-xs text-muted-foreground mb-3">Showing {filtered.length} of {GOALS.length} goals</p>
+        <p className="text-xs text-muted-foreground mb-3">Showing {filtered.length} of {goals.length} goals</p>
 
         {/* Unlock CTA for non-purchasers */}
         {!hasPurchased && (
@@ -329,7 +284,7 @@ const IEPGoalBuilder = () => {
               );
             }
             const g = item.goal;
-            const isLocked = !hasPurchased && item.index >= PREVIEW_LIMIT;
+            const isLocked = !g.tpl;
             return (
               <GoalCard
                 key={g.id}

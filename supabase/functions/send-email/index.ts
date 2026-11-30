@@ -19,6 +19,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
 import { unsubscribeUrl } from "../_shared/unsubscribeToken.ts";
+import { verifiedNewsletterConsent } from "../_shared/verifiedConsent.ts";
 import { claimNewsletterWelcome, newsletterWelcomeKey } from "../_shared/newsletterWelcome.ts";
 
 const SUBMISSION_WINDOW_MIN = 15;
@@ -456,6 +457,7 @@ Deno.serve(async (req) => {
     if (payload.template === "newsletter_welcome") {
       welcomeAdmin = createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "");
       welcomeEmail = recipients[0];
+      if (!await verifiedNewsletterConsent(welcomeAdmin, welcomeEmail)) return publicReply();
       if (!await claimNewsletterWelcome(welcomeAdmin, welcomeEmail)) return publicReply();
       welcomeKey = await newsletterWelcomeKey(welcomeEmail);
     }

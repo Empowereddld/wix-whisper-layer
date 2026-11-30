@@ -6,6 +6,8 @@
 //   { action: "confirm", token }  -> verifies the link, records consent, tags, welcome
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { issueProgramConfirmation, verifyProgramConfirmation } from "../_shared/programConfirmation.ts";
+import { verifiedNewsletterConsent } from "../_shared/verifiedConsent.ts";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
 
 const SITE = "https://www.empowereddld.com";
@@ -86,12 +88,15 @@ Deno.serve(async (req) => {
     await wel.text();
   }
 
-  async function sendConfirmation(email: string) {
-    const link = `${SITE}/newsletter/confirm?token=${encodeURIComponent(await issue(email))}`;
+  async function sendConfirmation(email: string, source = "footer") {
+    const program = ["workshop", "educational-app"].includes(source);
+    const token = program ? await issueProgramConfirmation(email, source) : await issue(email);
+    const link = `${SITE}/newsletter/confirm?token=${encodeURIComponent(token)}`;
+    const label = source === "workshop" ? "parent workshop updates" : source === "educational-app" ? "educational program updates" : "Empowered DLD newsletter";
     const html = `<!doctype html><html><body style="margin:0;background:#ffffff;font-family:Arial,sans-serif;color:#333;">
       <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
         <p style="font-size:15px;line-height:1.6;">Hi,</p>
-        <p style="font-size:15px;line-height:1.6;">Someone asked to subscribe this email address to the Empowered DLD newsletter. Please confirm it was you.</p>
+        <p style="font-size:15px;line-height:1.6;">Someone asked to subscribe this email address to ${label}. Please confirm it was you.</p>
         <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;background:#5B2D8E;color:#ffffff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">Confirm my subscription</a></p>
         <p style="font-size:13px;line-height:1.6;color:#666;">This link expires in 7 days. If you didn't request this, you can ignore this email and nothing will change.</p>
         <p style="font-size:13px;color:#666;">Empowered DLD</p>
@@ -114,21 +119,44 @@ Deno.serve(async (req) => {
     const ok = await allow(admin, [
       { bucket: "nl-confirm:ip", id: clientIp(req), max: 5, windowMin: 60 },
       { bucket: "nl-confirm:email", id: email, max: 3, windowMin: 60 * 24 },
+      { bucket: "nl-confirm:cooldown", id: email, max: 1, windowMin: 15 },
     ]);
     if (!ok) return json({ error: "Too many requests. Please try again later." }, 429);
 
     if (await isSuppressed(email)) return neutral();
+    const source = typeof body.source === "string" ? body.source : "footer";
+    if (!["footer", "workshop", "educational-app"].includes(source)) return neutral();
     const { data: rows } = await admin.from("waitlist").select("id, notes, created_at").ilike("email", esc(email)).limit(1);
     const row = rows?.[0];
     if (!row) return neutral();
 
-    const { data: consents } = await admin.from("newsletter_consents").select("id, source").eq("email", email).eq("consented", true).limit(20);
-    if (consents?.length) { await tagAndWelcome(email, false); return neutral(); }
-    await sendConfirmation(email);
+    if (source !== "footer") {
+      const expected = source === "workshop" ? "Parent Workshop waitlist" : "Educational App waitlist";
+      if (row.notes !== expected) return neutral();
+      const { data: confirmed } = await admin.from("newsletter_consents").select("id").eq("email", email).eq("source", `${source}-confirmed`).eq("consented", true).limit(1);
+      if (confirmed?.length) return neutral();
+    } else if (await verifiedNewsletterConsent(admin, email)) return neutral();
+    await sendConfirmation(email, source);
     return neutral();
   }
 
   if (body.action === "confirm") {
+    if (typeof body.token === "string" && body.token.startsWith("p1.")) {
+      const v = await verifyProgramConfirmation(body.token);
+      if (!v) return json({ error: "invalid_token" }, 400);
+      if (await isSuppressed(v.email)) return json({ success: true });
+      const { error: consentError } = await admin.from("newsletter_consents").insert({
+        email: v.email, consented: true, source: `${v.source}-confirmed`, wording_version: "program-confirm-v1",
+        checkbox_text: "Requested program updates and confirmed inbox ownership through the emailed link.",
+      });
+      if (consentError) return json({ error: "Could not save" }, 500);
+      const r = await fetch(`${url}/functions/v1/emailoctopus-subscribe`, {
+        method: "POST", headers: svc,
+        body: JSON.stringify({ email: v.email, tags: [v.source], confirmation_token: body.token }),
+      });
+      await r.text();
+      return r.ok ? json({ success: true }) : json({ error: "Could not subscribe" }, 502);
+    }
     const v = await verify(body.token);
     if ("error" in v) return json({ error: v.error }, 400);
     const email = v.email;
