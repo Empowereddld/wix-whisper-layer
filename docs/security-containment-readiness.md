@@ -65,3 +65,7 @@ Needed: combined-publication approval; post-publication old-URL rejection; real 
 ### New-project setup request
 
 Create a new blank Lovable project, not a remix, and paste: "Create a private Empowered DLD Security Test project with independent Lovable Cloud. No Shopify, live customer data, live email delivery or live Stripe credentials. Reuse only the selected checkout security handlers from Empowered DLD Parenting after verifying isolation. Use synthetic users/products/files and an intercepted email sink. Do not enable live payments. Hold provider calls until test Stripe configuration is confirmed." Share the project back here; its own agent can provision it. No production integration changes are necessary.
+
+## Latest scan submission limitation
+
+The deep scan started after commit d2cd82e1, but its returned task identifier names older revision 67fac838. It therefore cannot yet be treated as independent confirmation of this containment revision. No repeat scan loop or finding dismissal was performed. Quick database check refreshed at 03:13:47 UTC with no new actionable findings; connected-provider check skipped. Dependency check refreshed: Zod 3.25.76 high (requires owner-deferred Zod 4.6.6), Router 6.30.6 two moderate advisories (v7-only patches); no Lodash/ws advisory.

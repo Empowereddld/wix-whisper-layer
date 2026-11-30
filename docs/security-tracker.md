@@ -67,3 +67,7 @@ Stripe webhook active; one test-mode or real purchase closing browser after payi
 - Read-only counts unchanged: 14 completed purchases, 254 profiles, 239 waitlist rows. Test .invalid address has zero send-log entries; no real newsletter or customer messages sent.
 - Stripe official fulfilment guidance explicitly recommends landing-page fulfilment in addition to signed webhooks. Critical remains open pending isolated provider integration; original preview shares production, and Shopify blocks remix; use a new blank private Stripe-only Cloud project and separate test credentials. No live Stripe settings changed.
 - Full evidence, warning reconciliation, historical markers, active outdated email schedule and publication checklist: `docs/security-containment-readiness.md`. Participant reports remain private. Fresh saved-revision scan requested after commit; database/dependency timestamps must be reported independently.
+
+## Latest scan submission limitation
+
+The deep scan started after commit d2cd82e1, but its returned task identifier names older revision 67fac838. It therefore cannot yet be treated as independent confirmation of this containment revision. No repeat scan loop or finding dismissal was performed. Quick database check refreshed at 03:13:47 UTC with no new actionable findings; connected-provider check skipped. Dependency check refreshed: Zod 3.25.76 high (requires owner-deferred Zod 4.6.6), Router 6.30.6 two moderate advisories (v7-only patches); no Lodash/ws advisory.
