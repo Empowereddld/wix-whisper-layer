@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { allow, clientIp } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/rateLimit.ts";
+import { claimPublicEmailLimits } from "../_shared/publicEmailSafety.ts";
 import { verifyDashboardToken } from "../_shared/dashboardToken.ts";
 
 const corsHeaders = {
@@ -12,7 +13,7 @@ const RATE_LIMIT_MINUTES = 2;
 // stranger cannot repeatedly email someone else's address.
 const EMAIL_MODE_COOLDOWN_MINUTES = 15;
 
-Deno.serve(async (req) => {
+export async function handler(req: Request, dependencies: { admin?: any; send?: typeof fetch } = {}) {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -54,11 +55,11 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    const supabase = dependencies.admin ?? createClient(supabaseUrl, serviceKey);
 
-    const allowed = await allow(supabase, [
+    const allowed = await claimPublicEmailLimits(supabase, [
       { bucket: "resend-verification:ip", id: clientIp(req), max: 10, windowMin: 60 },
       { bucket: "resend-verification:target", id: memberId || emailInput || "", max: 3, windowMin: 60 * 24 },
     ]);
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
     if (memberId) {
       query = query.eq("id", memberId);
     } else if (emailInput) {
-      query = query.ilike("email", emailInput);
+      query = query.ilike("email", emailInput.replace(/[\\%_]/g, c => `\\${c}`));
     }
 
     const { data: user, error } = await query.maybeSingle();
@@ -97,18 +98,6 @@ Deno.serve(async (req) => {
       });
     }
 
-    // One shared daily cap per member, whichever way the resend was requested.
-    const memberOk = await allow(supabase, [
-      { bucket: "resend-verification:member", id: user.id, max: 4, windowMin: 60 * 24 },
-    ]);
-    if (!memberOk) {
-      if (!memberId) return generic();
-      return new Response(JSON.stringify({ error: "Too many requests. Please try again later." }), {
-        status: 429,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     if (user.verification_sent_at) {
       const sentAt = new Date(user.verification_sent_at).getTime();
       const ageMin = (Date.now() - sentAt) / 60000;
@@ -124,21 +113,42 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Claim the shared member allowance and cooldown together. Parallel requests
+    // cannot race the sent-at lookup or exceed the daily cap, even across modes.
+    const memberOk = await claimPublicEmailLimits(supabase, [
+      { bucket: "resend-verification:member", id: user.id, max: 4, windowMin: 1440 },
+      { bucket: "resend-verification:cooldown", id: user.id, max: 1, windowMin: memberId ? RATE_LIMIT_MINUTES : EMAIL_MODE_COOLDOWN_MINUTES },
+    ]);
+    if (!memberOk) {
+      if (!memberId) return generic();
+      return new Response(JSON.stringify({ error: "Too many requests. Please try again later." }), {
+        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const verificationToken = crypto.randomUUID();
-    await supabase
+    const { error: tokenError } = await supabase
       .from("waitlist_verification_tokens")
       .insert({ waitlist_id: user.id, token: verificationToken });
-    await supabase
+    if (tokenError) {
+      if (!memberId) return generic();
+      return new Response(JSON.stringify({ error: "Please try again later." }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { error: updateError } = await supabase
       .from("storybuilders_waitlist")
       .update({
         verification_token: verificationToken,
         verification_sent_at: new Date().toISOString(),
       })
       .eq("id", user.id);
+    if (updateError) {
+      if (!memberId) return generic();
+      return new Response(JSON.stringify({ error: "Please try again later." }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
 
     const verificationLink = `https://empowereddld.com/storypros/verify?token=${verificationToken}`;
 
-    await fetch(`${supabaseUrl}/functions/v1/send-waitlist-email`, {
+    await (dependencies.send ?? fetch)(`${supabaseUrl}/functions/v1/send-waitlist-email`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${serviceKey}`,
@@ -165,4 +175,6 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}
+
+if (import.meta.main) Deno.serve(req => handler(req));

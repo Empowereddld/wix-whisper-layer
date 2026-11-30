@@ -120,6 +120,13 @@
       "when": 1796009727560,
       "tag": "0016_atomic_public_email_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796013907345,
+      "tag": "0017_normalize_authorized_role_checks",
+      "breakpoints": true
     }
   ]
 }

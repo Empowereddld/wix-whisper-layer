@@ -1,5 +1,14 @@
 # Roadmap
 
+## Scoped security maintenance (2026-11-30 04:40)
+- [x] Repair resend/referral concurrency/fail-open gaps using existing atomic claims; normalize unauthorized role checks after test exposed null/false disclosure. Deployed, no points/records changed.
+- [x] 155 tests pass (88 website/63 isolated/four live download denial); live invalid probes and actual owner repeat PNG downloads/admin guide/signed-out denial pass; dependencies/design preserved.
+- [x] Update existing tracker with current and historical/dismissed findings, severity/impact, tests/live status/risks; official docs do not confirm older staff log recovery.
+- [x] Basic scan post-fix 04:47:53 no new actionable issues; dependency scan retains three advisories. Running deep baseline targets cd33ddb7, predates this maintenance, no dismissals.
+- [ ] Final exact-remediation deep scan waits for running pre-maintenance task to complete and saved remediation revision; do not treat baseline completion as final evidence.
+- [ ] Signed Stripe sandbox browser-close/refund/dispute/access checks await independent test project and test credentials; real inbox journeys await owner-controlled inbox authorization.
+- [ ] Publication remains held for explicit approval; campaign remains open, records/rewards/storage unchanged.
+
 ## Approved reward-message correction and closure preparation (2026-11-30 04:00)
 - [x] Correct only Tier 4 obsolete first-50/merch sentence; audit 21 named template branches/other senders and public referral source/live page; no other first-50 physical promise found, 11 targeted tests passed without sending.
 - [x] Deploy send-waitlist-email correction only (source hash recorded); owner markers, both accounts, points, rewards, schedules and records unchanged; real inbox verification not performed.

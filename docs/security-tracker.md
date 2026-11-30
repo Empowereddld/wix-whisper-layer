@@ -1,7 +1,30 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 03:41 UTC. Targeted email safety deployed independently after tests; website remains at approved 03:20:52 publication. No finding dismissed.
+Last updated: 2026-11-30 04:48 UTC. Atomic resend/referral protections and uniform authorized-role checks are live; website remains at approved 03:20:52 publication. No finding dismissed. The current summary below takes precedence over timestamped historical notes.
+
+## Current maintenance summary
+
+| Area | Severity / potential impact | Remediation and current evidence | Live status | Outstanding action / risk decision |
+|---|---|---|---|---|
+| Verification resends | Warning, unwanted messages and race-driven over-sending | Replaced fail-open read/insert limits with existing atomic service-only claims; four/member/day across both modes; typed-address 15-minute and dashboard two-minute cooldowns; token-write failures do not send; escaped wildcard lookup | Deployed 04:43, source `8c15b71518a148e71feeb11b5f65af340313f4beb18e72af09fc493739811d2f` | Seven new isolated request tests include resend concurrency/failure; controlled inbox and dashboard-mode delivery still required. No arbitrary global feature redesign |
+| Administrator lookup | Security disclosure, different null/false responses could reveal another account's role | Confirmed by failing isolated test; current SQL returns false for every unauthorized lookup and narrows missing-claims fallback to trusted database identities; member/self, administrator and service behavior retained | Migration 0017 applied and definition read back; four role tests pass; real owner administrator guide still opens | Ordinary non-admin UI test still manual; no roles/accounts modified |
+| Referral clicks | Warning, automated reward inflation | All three network gates are now one atomic fail-closed claim; one member/network/day, three members/network/day and 20 requests/hour retained; service-only earning RPC retains three points/click and 15 base points/day | Deployed 04:43, source `7c2d5fd83476adfeeaaadd69975bcf66992dc1ae4143afafaa7c2442d052cc8e` | Multi-network automation remains residual risk of intentional public clicks; not newly accepted or dismissed. Existing points, multipliers, rewards and historical records untouched |
+| Checkout / signed notification | Critical scanner entry, unpaid/incorrect/duplicate entitlement if provider integration fails | Existing signed raw-body verification rejects live malformed signatures with 400; both paths re-fetch Stripe and use shared paid/product/ownership checks; eight checkout tests and refund/dispute/access tests pass | Existing implementation unchanged; invalid return session 400 | Real signed sandbox checkout, browser-close, replay/concurrency, refunds/disputes and UI access read-back blocked on independent project/test credentials; no real charges |
+| Welcome / form privacy | Historical Critical/Warning entries, unwanted marketing or submission disclosure | Anonymous requests never call mailing provider in intercepted test; signed ownership/consent, atomic welcome deduplication and neutral signup tests pass; live nonexistent contact and newsletter template probes both return 200 `{"success":true}` without sending | Existing consent/privacy services live; no email source changed this request | Controlled first opt-in, single welcome, repeated/suppressed addresses and actual inbox journeys remain unverified. Live neutral probes do not measure matched-record timing |
+| Dependencies | Zod high and Router two moderate advisories | Installer parity retained; all three parity tests pass; latest advisory check still reports Zod 3.25.76 and Router 6.30.6; no affected collection/SSR input identified, navigation allowlist tested | Prior Router/Lodash/ws updates remain published; npm lock reconciliation saved, not a runtime feature | Major fixes Zod 4/Router 7 require separate approval. Reachability assessment is mitigation, not advisory clearance or a new owner risk acceptance |
+
+**Tests:** 88 website + 63 isolated functions + four live private-download denials = **155 passing**. Seven new request tests and six website tests were added. Live malformed probes additionally return resend 401, click 400, signed webhook 400, raw sender 403, confirmation 400 and payment return 400. No email dispatch or charge was triggered.
+
+**Real member flow:** owner session reached Resource Library and selected French Word Finding Strategies (`10ff43d4-5181-4b67-9d12-059fba417205`); two original PNG downloads each 2,103,076 bytes with identical SHA-256. Administrator guide still renders; signed-out guide redirects to `/hub/login`. Zero observed page errors. This verifies existing session access, not fresh password/OAuth login or email confirmation.
+
+**Publication readiness: not yet certified.** No frontend functional change or design change this request; new functions and role check are independently live. Saved migrations/tests/docs are not a website publication. Signed sandbox integration, controlled inbox checks and completed latest-remediation scan are gates before readiness approval.
+
+**Scan freshness:** initial requested quick check 04:41:45 and post-fix quick check 04:47:53 have no new actionable findings; six owner-dismissed intentional public entries remain recorded below, untouched. Connected-provider checks are skipped (`connector_not_configured`). The deep task started before edits targets saved **cd33ddb7f709fb19b997e58b33986796697758b6**, including prior email protections/reward correction but **not this request's new resend/referral/role changes**. It is a pre-maintenance baseline, not final-remediation confirmation. Do not launch or poll a parallel scan loop; after this task completes, submit the committed remediation revision for the final requested check. Prior 03:53 mailing-list evidence remains demonstrably superseded; checkout/recovery/referral descriptions retain the qualifications below. No finding marked fixed/ignored.
+
+**Historical logs:** official Lovable documentation shows relative ranges up to five days, plus arbitrary absolute dates; this does not establish retention. Edge-function/access-log retention and staff retrieval beyond visible logs are not documented. Email analytics 7/30/90-day ranges do not prove individual access-log retention. Older staff recovery is **unverified**, not impossible or confirmed. Staff would need to confirm retention and recoverability for the requested email-queue access dates. No ticket/contact initiated. Sources: https://docs.lovable.dev/features/logs , https://docs.lovable.dev/features/edge-functions , https://docs.lovable.dev/features/custom-emails . Existing send rows are not evidence of who accessed the queue.
+
+**Boundaries:** no private-file migration, new feature, major upgrade, design change, purchase adjustment, historical member/reward adjustment, campaign closure, participant contact, real payment, bulk send or website publication.
 
 ## Open scanner findings
 
@@ -39,11 +62,11 @@ Last updated: 2026-11-30 03:41 UTC. Targeted email safety deployed independently
 - Fresh dependency scan: Zod 3.25.76 high, fixed 4.6.6; Router 6.30.6 two moderate, fixes in react-router 7.18.0. No affected application Zod collection input or Router SSR hydration identified; return allowlist tests pass. Residual advisories remain, reassess if new collection/SSR/navigation paths are introduced; no major upgrade approved. Production-dependency scan excludes dev-only tooling, so it is not an all-dependency clean bill.
 
 ## Accepted risks / limits
-- Backend logs only cover a few days with no export; older email-queue access cannot be reviewed. Records look clean.
+- Older email-queue access remains an evidence gap: visible ranges do not establish retention, and older staff recovery is unverified; do not infer no historical abuse from available records.
 - Private-file migration deferred by owner.
 
 ## Manual checks outstanding
-Stripe webhook active; one test-mode or real purchase closing browser after paying; real signup + verification; password reset; Google/Apple sign-in on live site.
+Confirm Stripe destination status read-only; isolated test-mode checkout closing browser after payment, signed event and entitlement read-back; controlled signup/verification, password reset and Google/Apple return; newsletter/Story Pros inbox/cooldown; ordinary non-admin denial and physical iPhone saving. No real charges authorized.
 
 ## Latest verification and limitations
 

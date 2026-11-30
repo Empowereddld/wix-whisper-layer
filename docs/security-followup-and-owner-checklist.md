@@ -2,6 +2,17 @@
 
 November 30, 2026. Targeted email protections deployed independently; no website publication, participant contact, campaign closure or finding dismissal.
 
+## Current update, 04:48 UTC
+
+- **155 tests pass:** 88 website, 63 isolated functions and four live private-download denials. Resend/referral network limits now use atomic fail-closed claims; administrator-role denials are uniformly false. Original reward values and historical records remain intact.
+- Real owner-session Library access, two identical original French PNG downloads and administrator guide access pass; signed-out guide redirects to login. New password/email/OAuth/provider journeys are not claimed verified.
+- The running deep scan targets pre-maintenance `cd33ddb7`, not these latest changes. A final committed-remediation scan is still needed after that task completes; the 04:47:53 basic check has no new actionable findings, with connected-provider check skipped.
+- Separate Stripe project/test secrets and permission for an owner-controlled inbox remain unanswered prerequisites. No real email or charge sent. No publication readiness certification until provider/inbox/latest-scan gates are met.
+- Older log retrieval by Lovable staff is not confirmed by official documentation. Absolute date selectors and 90-day email analytics do not prove historical queue-access retention; no staff contact was made.
+- The obsolete Tier 4 reward line was already corrected and deployed at 04:03 under separate approval. Older sections below describe the state at their recorded time, not an outstanding copy request. Campaign closure/announcement remain inactive drafts.
+
+The single authoritative evidence inventory is `docs/security-tracker.md`.
+
 ## Results
 
 **Confirmed and fixed**

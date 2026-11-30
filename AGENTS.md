@@ -42,4 +42,4 @@
 - Security pins for transitive packages (lodash, ws) live in package.json `overrides` within their existing major versions; React Router stays on patched 6.30.x until a planned v7 migration, so fixes never force framework upgrades.
 - Email-queue RPCs run only as service_role; `increment_download_count` counts only signed-in callers once per resource/hour (`download_count_ledger`); `send-email` templates send only to the verified recipient with one uniform public reply, so queues, counts and form presence cannot be abused.
 - `has_role` answers others' roles only for service_role/DB/admins; verification resends share a per-member daily cap; referral clicks credit at most 3 members per network daily (points unchanged).
-- Public email safety uses shared atomic limits and Unicode-safe text bounds, preventing racing sends and header injection.
+- Email/resend/referral-click limits use atomic, fail-closed claims; Unicode-safe email text bounds prevent races and injection.

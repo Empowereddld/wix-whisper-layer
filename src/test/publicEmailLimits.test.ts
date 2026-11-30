@@ -33,3 +33,15 @@ it("malformed limits cannot create unbounded dispatch allowances", async () => {
   expect(await claim([limit("test:bad",0)])).toBe(false);
   expect(await claim([{...limit("test:bad",1),key_hash:"raw email"}])).toBe(false);
 });
+it("verification modes share a four-resend daily member cap", async () => {
+  const l = [limit("resend-verification:member", 4)];
+  expect(await Promise.all(Array.from({ length: 6 }, () => claim(l)))).toEqual([true,true,true,true,false,false]);
+});
+it("referral network claims admit at most three different members daily", async () => {
+  const results = await Promise.all(Array.from({ length: 8 }, (_, i) => claim([
+    limit("referral-click:ip", 20, 60),
+    { ...limit("referral-click:ip-code", 1), key_hash: i.toString(16).padStart(64,"0") },
+    limit("referral-click:ip-members", 3),
+  ])));
+  expect(results.filter(Boolean).length).toBe(3);
+});

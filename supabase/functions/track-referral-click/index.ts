@@ -1,4 +1,5 @@
-import { allow, clientIp } from "../_shared/rateLimit.ts";
+import { clientIp } from "../_shared/rateLimit.ts";
+import { claimPublicEmailLimits } from "../_shared/publicEmailSafety.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
@@ -10,7 +11,7 @@ const corsHeaders = {
 const POINTS_PER_CLICK = 3;
 const DAILY_CAP_POINTS = 15;
 
-Deno.serve(async (req) => {
+export async function handler(req: Request, admin?: any) {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -25,9 +26,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
+    const supabase = admin ?? createClient(
+      Deno.env.get("SUPABASE_URL") || "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""
     );
 
     // Same trusted, edge-set address helper used by all rate limits.
@@ -35,24 +36,18 @@ Deno.serve(async (req) => {
 
     // One network may credit only a few different members per day, and only a
     // bounded number of clicks per hour. Point values and caps are unchanged.
-    const networkOk = await allow(supabase, [
+    // All network gates are one atomic claim; failed or concurrent requests
+    // cannot bypass any cap. The earning RPC and original point values stay intact.
+    const networkOk = await claimPublicEmailLimits(supabase, [
       { bucket: "referral-click:ip", id: ipAddress, max: 20, windowMin: 60 },
       { bucket: "referral-click:ip-code", id: `${ipAddress}|${referral_code.toLowerCase()}`, max: 1, windowMin: 60 * 24 },
+      { bucket: "referral-click:ip-members", id: ipAddress, max: 3, windowMin: 60 * 24 },
     ]);
     if (!networkOk) {
       return new Response(JSON.stringify({ success: true, awarded: false, reason: "Already counted" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const spreadOk = await allow(supabase, [
-      { bucket: "referral-click:ip-members", id: ipAddress, max: 3, windowMin: 60 * 24 },
-    ]);
-    if (!spreadOk) {
-      return new Response(JSON.stringify({ success: true, awarded: false, reason: "Network limit reached" }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
     const { data, error } = await supabase.rpc("record_referral_click", {
       p_referral_code: referral_code,
       p_ip_address: ipAddress,
@@ -84,4 +79,6 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
-});
+}
+
+if (import.meta.main) Deno.serve(req => handler(req));
