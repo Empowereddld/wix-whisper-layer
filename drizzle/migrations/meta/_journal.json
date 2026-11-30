@@ -113,6 +113,13 @@
       "when": 1796006391316,
       "tag": "0015_newsletter_welcome_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796009727560,
+      "tag": "0016_atomic_public_email_limits",
+      "breakpoints": true
     }
   ]
 }

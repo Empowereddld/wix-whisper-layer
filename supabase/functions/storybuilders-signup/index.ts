@@ -7,6 +7,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml as escHtml } from "../_shared/html.ts";
 import { issueDashboardToken } from "../_shared/dashboardToken.ts";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
+import { claimPublicEmailLimits, recoveryLimits } from "../_shared/publicEmailSafety.ts";
 
 // Repeat signup with an existing email: never reveal the referral code or
 // points on screen. Email a dashboard link to the address on file instead.
@@ -15,10 +16,7 @@ async function neutralExistingResponse(
   row: { id: string; name?: string | null; email?: string | null },
 ) {
   try {
-    const ok = await allow(supabase, [
-      { bucket: "signup-existing:ip", id: clientIp(req), max: 5, windowMin: 60 },
-      { bucket: "signup-existing:email", id: row.email || row.id, max: 3, windowMin: 60 * 24 },
-    ]);
+    const ok = row.email && await claimPublicEmailLimits(supabase, recoveryLimits(req, row.email));
     if (ok && row.email) {
       const link = `https://www.empowereddld.com/storypros/dashboard?dt=${encodeURIComponent(await issueDashboardToken(row.id))}`;
       await fetch(`${supabaseUrl}/functions/v1/send-waitlist-email`, {

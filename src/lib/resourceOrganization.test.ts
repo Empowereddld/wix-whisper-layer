@@ -36,4 +36,15 @@ describe("selected resource return", () => {
   it("rejects external or unrelated destinations", () => {
     for (const value of ["https://evil.example", "//evil.example", "/admin", "/hub/login", "/hub/resource/a#token", "/hub/resource/a/../../admin"]) expect(safeResourceReturn(value)).toBeNull();
   });
+  it("rejects Router backslash redirect paths after query decoding and in stored returns", () => {
+    for (const value of ["/\\evil.example", "\\\\evil.example", "/hub\\evil.example", "/hub/resource/a\\evil.example", "/%5cevil.example", "/hub\n/evil.example"]) {
+      clearResourceReturn();
+      expect(safeResourceReturn(value)).toBeNull();
+      expect(getResourceReturn(`?next=${encodeURIComponent(value)}`)).toBe("/hub");
+      sessionStorage.setItem("resource-library-return", value);
+      expect(getResourceReturn("")).toBe("/hub");
+    }
+    clearResourceReturn();
+    expect(safeResourceReturn("/hub?language=French")).toBe("/hub?language=French");
+  });
 });

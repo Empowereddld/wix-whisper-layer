@@ -1,7 +1,7 @@
 # Security remediation tracker (internal)
 
 Single running tracker. Update it after every fix or scan; do not start a new document per scan.
-Last updated: 2026-11-30 03:25 UTC. Approved combined website published at 03:20:52 UTC; old content files return 404 on all three live domains. No finding dismissed.
+Last updated: 2026-11-30 03:41 UTC. Targeted email safety deployed independently after tests; website remains at approved 03:20:52 publication. No finding dismissed.
 
 ## Open scanner findings
 
@@ -17,7 +17,7 @@ Last updated: 2026-11-30 03:25 UTC. Approved combined website published at 03:20
 | 8 | Paid goal templates in public browser assets | Critical | Confirmed prior exposure | Published removal verified; scanner finding unchanged | Old chunk 404 across www/apex/Lovable domains, normal and cache-busting requests; 177 current scripts contain none of the 46 protected templates; live owner-admin fifth goal works | Ordinary buyer E2E in isolated project; fresh scan confirmation; prior downloads/caches cannot be recalled |
 | 9 | Internal administrator guide in public browser assets | Critical | Confirmed prior exposure | Published removal verified; scanner finding unchanged | Old chunk 404 across all three domains; current scripts omit guide markers; live administrator guide and sections work; signed-out route requires login | Fresh scan confirmation; non-admin isolation test passed, real non-admin session still manual |
 | 10 | Subscribe recent contacts / footer addresses (two Critical entries) | Critical | Yes | Independent consent containment deployed | Public form row no longer authorizes marketing; signed confirmation or verified ownership+yes; 18 access/consent tests pass; live nonexistent-address requests neutral and no mail | Controlled inbox first confirmation/repeat delivery; fresh deep confirmation |
-| 11 | Recovery email trigger (three warnings across signup and recovery handler) | Warning | Intentional recovery with residual abuse/timing risk | Neutral replies and existing rate limits; not dismissed | Two entries duplicate the recovery handler; another is repeat signup. No token is returned publicly; sends only to stored inbox | Isolated timing/global-cap review; preserve recovery feature |
+| 11 | Recovery email trigger (three warnings across signup and recovery handler) | Warning | Necessary recovery; timing/cross-path allowance gaps confirmed | Background neutral replies and shared atomic limits live; not dismissed | Both recovery entry paths share 3/day and 15-minute recipient cooldown; failure denies sending; stored-inbox intercepted test passes | Owner-controlled inbox check and isolated statistical timing review |
 
 ## Resolved (confirmed absent in deep scan of current code)
 - Story Pros self-claimed professional bonus: admin verification + ledger, live; no balances changed.
@@ -93,3 +93,15 @@ The deep scan started after commit d2cd82e1, but its returned task identifier na
 - Warnings: public newsletter confirmation trigger; referral-notification emails carrying chosen member names (new); dashboard recovery endpoint trigger; signup-triggered recovery email; private recovery lookup (overlaps recovery trigger); referral-click points (intended, capped). New referral-email warning needs bounds/escaping/rate-limit investigation; not yet confirmed exploitation. Earlier reminder-HTML warning absent, not silently dismissed by the agent.
 - Database scan at 03:26:20 is current and has no active findings. Supply-chain result in this deep output is stale at 01:19:34; use the separately refreshed dependency scan (Zod high, two Router moderate), not its empty list.
 - No code, permissions, records, campaign settings or finding statuses changed in this completion follow-up. Published deployment remains verified; all subsequent edits are internal evidence only.
+
+## Current-code email investigation and fixes, 03:41 UTC
+
+- Current subscription handler does not authorize marketing from recent public form rows; source/verified consent and suppression protections tested. Remaining Critical mailing finding retains pre-fix snippet; do not dismiss automatically.
+- Confirmed recovery response timing gap, independent per-path allowances and read-then-insert/fail-open public email limit behavior. Added service-only atomic claim RPC on existing hashed limit history; newsletter/recovery use it and fail closed. Signup/recovery share 3 recipient requests/day, 15-minute cooldown, 5 network/hour. No global points or campaign throttle added.
+- Recovery now replies before private lookup/send and uses stored inbox only. Invalid live recovery gets generic 200; unauthorized waitlist sender 403; invalid newsletter signature 400. No participant inbox tested, real email sent or existing record edited.
+- Referral/reminder names were already HTML-escaped; common 255-Unicode-character bound and control/header stripping now applied at sender rendering without changing stored names. International text tests pass. Reminder content remains unchanged. Added missing legacy weekly-digest subject exposed by imported renderer tests, not campaign copy.
+- Deployed `find-storypros-dashboard`, `storybuilders-signup`, `newsletter-confirm`, `send-waitlist-email`; service-only RPC privileges read back correctly. No website publication needed for these server fixes; frontend functional code unchanged.
+- **139 total passing:** 79 website, 56 isolated functions, four live download-denial checks. Actual intercepted recovery creates signed stored-inbox link; this is not real provider delivery. Build OK. No finding status changed. Fresh quick/deep checks will be submitted from the saved remediation revision; independent confirmation remains pending.
+- Dependency source investigation: no Zod collection schema, no Router SSR hydration, narrow return destinations pass added raw/encoded backslash and stored-path tests. Advisories remain, no major update. Secondary npm lock differs from tested Bun/installed versions (Router 6.30.1, lodash 4.17.21, ws 8.19.0); do not certify exports/npm installs patched until lock-only reconciliation, no package changes made here.
+- Campaign plan continues only: backfilled owner markers are not reward evidence, obsolete Tier 4 first-50/merch email remains active and unchanged. Proposed replacement documented for explicit copy approval; regular waitlist, eligibility, beta information and all balances preserved. Late verification/approval rules require owner decision.
+- Consolidated beginner setup prompt, costs, owner-versus-agent checklist, dependency evidence and campaign clarification: `docs/security-followup-and-owner-checklist.md`. No production integrations connected to a test environment; owner creation/test keys still required.

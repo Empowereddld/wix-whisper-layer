@@ -1,102 +1,35 @@
-// Recovery flow: user enters their email; if it matches an active row in
-// storybuilders_waitlist we send them an email with a link back to their
-// dashboard.
-//
-// SECURITY: This endpoint MUST NOT leak which emails are on the waitlist.
-// It always returns the same generic shape regardless of match, and rate-limits
-// by IP so attackers can't grind it for enumeration.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { allow, clientIp } from "../_shared/rateLimit.ts";
+// Public inbox recovery must not reveal membership through response body or delivery timing.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { issueDashboardToken } from "../_shared/dashboardToken.ts";
+import { claimPublicEmailLimits, recoveryLimits, recoveryReceipt, schedulePrivateEmail } from "../_shared/publicEmailSafety.ts";
+declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void };
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+export async function recoverDashboard(req: Request, admin: any, send: typeof fetch = fetch) {
+  const body = await req.json();
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+  if (!await claimPublicEmailLimits(admin, recoveryLimits(req, email))) return;
+  const { data: user, error } = await admin.from("storybuilders_waitlist")
+    .select("id,name,email,referral_code").eq("email", email).is("deleted_at", null).maybeSingle();
+  if (error || !user?.email || !user.referral_code) return;
+  const link = `https://www.empowereddld.com/storypros/dashboard?dt=${encodeURIComponent(await issueDashboardToken(user.id))}`;
+  const r = await send(`${Deno.env.get("SUPABASE_URL")}/functions/v1/send-waitlist-email`, {
+    method: "POST", headers: { Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ template: "dashboard_recovery", to: user.email,
+      data: { name: (user.name || "").split(" ")[0] || "there", dashboard_link: link } }),
+  });
+  await r.text();
+  if (!r.ok) console.error("Recovery email unavailable", { status: r.status });
+}
 
-const SITE_BASE = "https://www.empowereddld.com";
-const RATE_LIMIT_MAX = 5; // attempts per IP
-const RATE_LIMIT_WINDOW_MIN = 60; // per hour
+export function handler(req: Request, schedule: (task: Promise<unknown>) => void, work: (req: Request) => Promise<unknown>) {
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+  schedulePrivateEmail(schedule, () => work(req));
+  return reply(recoveryReceipt());
+}
 
-const GENERIC_OK = {
-  ok: true,
-  // Kept for backwards compatibility with the existing client (it checks `found`)
-  // but ALWAYS true so the response shape never leaks membership.
-  found: true,
-  message: "If that email is on our waitlist, we just sent you a link.",
-};
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  // Always return 200 with the generic shape on any expected outcome.
-  // Only truly unexpected runtime errors get a 500.
-  const okResponse = () =>
-    new Response(JSON.stringify(GENERIC_OK), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-
-  try {
-    const body = await req.json().catch(() => ({}));
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-
-    // Validate format silently — bad input still returns generic OK so we
-    // don't help attackers distinguish "invalid email" from "not on list".
-    const emailLooksValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
-
-    // Rate limit by hashed IP and hashed email (no raw identifiers stored).
-    const allowed = await allow(supabase, [
-      { bucket: "find-dashboard:ip", id: clientIp(req), max: RATE_LIMIT_MAX, windowMin: RATE_LIMIT_WINDOW_MIN },
-      { bucket: "find-dashboard:email", id: email || "none", max: 3, windowMin: 60 * 24 },
-    ]);
-    // Same response either way so abusive scripts get no signal.
-    if (!allowed) return okResponse();
-
-    if (!emailLooksValid) return okResponse();
-
-    const { data: user } = await supabase
-      .from("storybuilders_waitlist")
-      .select("id, name, email, referral_code, deleted_at")
-      .eq("email", email)
-      .is("deleted_at", null)
-      .maybeSingle();
-
-    if (!user || !user.referral_code) {
-      // Not on the list (or has no referral code yet). Silently succeed.
-      return okResponse();
-    }
-
-    const dashboardLink = `${SITE_BASE}/storypros/dashboard?dt=${encodeURIComponent(await issueDashboardToken(user.id))}`;
-    const firstName = (user.name || "").split(" ")[0] || "there";
-
-    await fetch(`${supabaseUrl}/functions/v1/send-waitlist-email`, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${serviceKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        template: "dashboard_recovery",
-        to: user.email,
-        data: {
-          name: firstName,
-          dashboard_link: dashboardLink,
-        },
-      }),
-    });
-
-    return okResponse();
-  } catch (err) {
-    console.error("find-storypros-dashboard error:", err);
-    return new Response(JSON.stringify({ error: "Internal error" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-});
+if (import.meta.main) Deno.serve(req => handler(req, task => EdgeRuntime.waitUntil(task), request =>
+  recoverDashboard(request, createClient(Deno.env.get("SUPABASE_URL") || "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""))));

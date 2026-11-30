@@ -2,11 +2,9 @@ import { maskEmail } from "../_shared/logRedact.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml as escHtml } from "../_shared/html.ts";
 import { unsubscribeUrl as signUnsubUrl } from "../_shared/unsubscribeToken.ts";
+import { emailPersonText } from "../_shared/publicEmailSafety.ts";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 interface EmailData {
   template: string;
@@ -39,7 +37,7 @@ const DEFAULT_GUIDE = `${SITE_BASE}/hub/resource/d9836a63-003e-44bc-9da4-a27d6d4
 const LOGO_URL = `${SITE_BASE}/email-assets/logo-storypros.png`;
 
 // Subjects are plain text: undo the HTML escaping applied to person-supplied fields.
-function getEmailTemplate(
+export function getEmailTemplate(
   template: string,
   data: EmailData["data"] = {},
   recipientEmail: string = "",
@@ -49,7 +47,7 @@ function getEmailTemplate(
   const subject = r.subject
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'").replace(/&amp;/g, "&");
-  return { ...r, subject };
+  return { ...r, subject: subject.replace(/[\r\n\u0000-\u001f\u007f]/g, " ").slice(0, 998) };
 }
 
 function renderEmailTemplate(
@@ -62,7 +60,7 @@ function renderEmailTemplate(
   data = { ...data };
   for (const k of ["name", "first_name", "referred_name", "claimant_email", "role_label", "referral_code", "claimed_at"] as const) {
     const d = data as Record<string, unknown>;
-    if (typeof d[k] === "string") d[k] = escHtml(d[k]);
+    if (typeof d[k] === "string") d[k] = escHtml(emailPersonText(d[k]));
   }
   const brandColor = "#5B2D8E";
   const brandColorDeep = "#3F1B6B";
@@ -1055,6 +1053,7 @@ function renderEmailTemplate(
 
     case "weekly_digest": {
       return {
+        subject: "Your Weekly Digest",
         html: `
           <div style="${containerStyles}">
             <div style="${cardStyles}">
@@ -1268,7 +1267,7 @@ async function isPrivilegedWaitlistCall(req: Request): Promise<boolean> {
   }
 }
 
-Deno.serve(async (req) => {
+if (import.meta.main) Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }

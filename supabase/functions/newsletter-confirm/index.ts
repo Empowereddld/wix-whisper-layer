@@ -9,6 +9,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { issueProgramConfirmation, verifyProgramConfirmation } from "../_shared/programConfirmation.ts";
 import { verifiedNewsletterConsent } from "../_shared/verifiedConsent.ts";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
+import { claimPublicEmailLimits } from "../_shared/publicEmailSafety.ts";
 
 const SITE = "https://www.empowereddld.com";
 const TTL_S = 7 * 24 * 60 * 60;
@@ -35,12 +36,12 @@ async function mac(payload: string): Promise<string> {
   return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-async function issue(email: string) {
+export async function issue(email: string) {
   const payload = `n1.${b64u(email)}.${Math.floor(Date.now() / 1000) + TTL_S}`;
   return `${payload}.${await mac(payload)}`;
 }
 
-async function verify(raw: unknown): Promise<{ email: string } | { error: string }> {
+export async function verify(raw: unknown): Promise<{ email: string } | { error: string }> {
   if (typeof raw !== "string" || raw.length > 600) return { error: "invalid_token" };
   const p = raw.split(".");
   if (p.length !== 4 || p[0] !== "n1" || !/^\d{9,11}$/.test(p[2])) return { error: "invalid_token" };
@@ -53,7 +54,7 @@ async function verify(raw: unknown): Promise<{ email: string } | { error: string
   try { return { email: unb64u(p[1]) }; } catch { return { error: "invalid_token" }; }
 }
 
-Deno.serve(async (req) => {
+if (import.meta.main) Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
   if (body.action === "subscribe" || body.action === "request") {
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!EMAIL_RE.test(email) || email.length > 254) return json({ error: "A valid email address is required" }, 400);
-    const ok = await allow(admin, [
+    const ok = await claimPublicEmailLimits(admin, [
       { bucket: "nl-confirm:ip", id: clientIp(req), max: 5, windowMin: 60 },
       { bucket: "nl-confirm:email", id: email, max: 3, windowMin: 60 * 24 },
       { bucket: "nl-confirm:cooldown", id: email, max: 1, windowMin: 15 },
@@ -141,6 +142,9 @@ Deno.serve(async (req) => {
   }
 
   if (body.action === "confirm") {
+    if (!await claimPublicEmailLimits(admin, [{ bucket: "nl-confirm:verify:ip", id: clientIp(req), max: 30, windowMin: 60 }])) {
+      return json({ error: "Too many requests. Please try again later." }, 429);
+    }
     if (typeof body.token === "string" && body.token.startsWith("p1.")) {
       const v = await verifyProgramConfirmation(body.token);
       if (!v) return json({ error: "invalid_token" }, 400);

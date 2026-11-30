@@ -28,4 +28,6 @@ Read-only database snapshot November 30: 179 active registrations (169 verified)
 
 ## Safeguards
 
+Current-code follow-up: `docs/security-followup-and-owner-checklist.md` consolidates owner/agent tests and a proposed, not deployed replacement for the active outdated Tier 4 reward line. Requested historical owner email-marker backfills do not prove Tier 6 qualification. Preserve the prior evidence report and refresh eligibility only at an approved final snapshot. Late verification/professional approval policy remains undecided; no closure state or email schedule has changed.
+
 No historical deletions, balance resets, altered eligibility, automatic benefit revocation, or participant communication. No private-file migration, storage permission changes or payment changes. Implementation and publication wait for owner review and confirmation of the original terms and date.

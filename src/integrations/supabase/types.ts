@@ -1647,6 +1647,7 @@ export type Database = {
         }[]
       }
       claim_newsletter_welcome: { Args: { p_email: string }; Returns: boolean }
+      claim_public_email_limits: { Args: { p_limits: Json }; Returns: boolean }
       claim_social_follow: {
         Args: { p_platform: string; p_points: number; p_referral_code: string }
         Returns: {

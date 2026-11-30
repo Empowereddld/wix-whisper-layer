@@ -1,5 +1,12 @@
 # Roadmap
 
+## Approved current-code security follow-up (2026-11-30 03:33)
+- [x] Investigate email/recovery warnings; deploy timing, shared atomic limit and bounded international-text fixes; 139 tests pass, no real emails.
+- [x] Assess dependency reachability: no affected collection/SSR/untrusted return identified; secondary npm lock discrepancy documented without major upgrades.
+- [x] Consolidate beginner Stripe prompt, costs, campaign-marker/email clarification and owner-versus-agent checklist.
+- [x] Update tracker with tests/deployed status; no website publication, dismissal, campaign closure or participant contact.
+- [ ] Independent Stripe/inbox/provider checks wait for owner-created isolated project, test keys and controlled inbox approval. Campaign late-award policy and obsolete email correction require owner approval.
+
 ## Approved combined publication and isolated Stripe plan (2026-11-30 03:17)
 - [x] Confirm only reviewed content protections, neutral signup receipt, dependency updates and supporting security records are included; rerun 124 tests and preview member/admin/Shopify checks.
 - [x] Publish approved website; verify old chunks 404 on all three domains, no paid-template/guide plaintext in 177 current scripts, live member/admin/Shopify/language/mobile checks pass. Prior caches cannot be recalled.
