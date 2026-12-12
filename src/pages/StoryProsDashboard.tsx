@@ -3,7 +3,7 @@ import { Navigate, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { StoryProsNewsletterPrompt } from "@/components/NewsletterPrompt";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
 import {
   Copy,
   Check,
@@ -241,7 +241,7 @@ const StoryProsDashboard = () => {
     if (v === "1") {
       toast.success("Email verified! Bonus points added.");
       try {
-        confetti({ particleCount: 120, spread: 80, origin: { y: 0.3 } });
+        confetti({ disableForReducedMotion: true, particleCount: 120, spread: 80, origin: { y: 0.3 } });
       } catch {}
       setTimeout(() => wl.refreshStats(), 400);
     } else if (v === "already") {
@@ -268,7 +268,7 @@ const StoryProsDashboard = () => {
         { duration: 6000 }
       );
       try {
-        confetti({ particleCount: 80, spread: 70, origin: { y: 0.4 } });
+        confetti({ disableForReducedMotion: true, particleCount: 80, spread: 70, origin: { y: 0.4 } });
       } catch {}
     };
     window.addEventListener("sp:referral-converted", handler);
@@ -499,7 +499,8 @@ const StoryProsDashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-white">
+    <MotionConfig reducedMotion="user">
+    <div className="launch-dashboard min-h-screen bg-white">
       <SEOHead
         title="Your Story Pros Dashboard | Empowered DLD"
         description="Track your Story Pros waitlist tier, points, referrals, and rewards."
@@ -1325,6 +1326,7 @@ const StoryProsDashboard = () => {
       />
     )}
     </div>
+    </MotionConfig>
   );
 };
 
@@ -1348,7 +1350,8 @@ const UnverifiedDashboardView = ({
   const headline = hasName ? `You're almost there, ${rawFirst}!` : "You're almost there!";
   const hasEmail = !!(wl.email && wl.email.trim().length > 0);
   return (
-    <div className="min-h-screen bg-white">
+    <MotionConfig reducedMotion="user">
+    <div className="launch-dashboard min-h-screen bg-white">
       <SEOHead
         title="Verify your email | Story Pros"
         description="Verify your email to unlock your Story Pros referral link and rewards."
@@ -1470,6 +1473,7 @@ const UnverifiedDashboardView = ({
         </p>
       </div>
     </div>
+    </MotionConfig>
   );
 };
 

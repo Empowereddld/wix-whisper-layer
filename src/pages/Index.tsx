@@ -40,7 +40,7 @@ const Index = () => {
       />
       <SongPromoPopup />
       <Header />
-      <main>
+      <main className="dld-home">
         <HeroSection />
         <StatBand />
         <ChoosePathSection />

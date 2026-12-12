@@ -5,7 +5,6 @@ import MerchHero from "@/components/merch/MerchHero";
 import MerchMissionStrip from "@/components/merch/MerchMissionStrip";
 import MerchProductGrid from "@/components/merch/MerchProductGrid";
 import MerchFaq from "@/components/merch/MerchFaq";
-import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
 import MerchCartButton from "@/components/merch/MerchCartButton";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
 
@@ -26,7 +25,6 @@ const ShopMerch = () => {
         <ChoosePathCTA />
       </main>
       <Footer />
-      <MerchCartDrawer />
       <MerchCartButton />
     </div>
   );

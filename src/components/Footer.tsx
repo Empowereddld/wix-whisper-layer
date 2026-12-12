@@ -99,7 +99,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="bg-deep-purple text-deep-purple-foreground pt-12 md:pt-14 pb-10">
+    <footer className="dld-footer bg-deep-purple text-deep-purple-foreground pt-12 md:pt-14 pb-10">
       <div className="container px-6 md:px-8">
         {/* Row 1 – 4-column grid */}
         <div className="grid grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] gap-8 sm:gap-10 mb-8 items-start">
@@ -187,7 +187,7 @@ const Footer = () => {
             <input
               type="email"
               required
-              placeholder="Email"
+              placeholder="Email" aria-label="Email" autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="h-10 w-full lg:w-[420px] xl:w-[500px] bg-transparent border border-primary-foreground/30 rounded-sm px-3 text-[13px] text-primary-foreground placeholder:text-primary-foreground/30 focus:outline-none focus:border-primary-foreground/60 transition-colors"
@@ -196,7 +196,7 @@ const Footer = () => {
               <input
                 type="text"
                 required
-                placeholder="Name"
+                placeholder="Name" aria-label="Name" autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-10 flex-1 bg-transparent border border-primary-foreground/30 rounded-sm px-3 text-[13px] text-primary-foreground placeholder:text-primary-foreground/30 focus:outline-none focus:border-primary-foreground/60 transition-colors"

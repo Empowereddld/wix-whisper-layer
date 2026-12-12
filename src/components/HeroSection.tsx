@@ -1,77 +1,86 @@
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import heroImage from "@/assets/hero-girls.webp";
-import hallwayBg from "@/assets/school-hallway-bg.webp";
 
-
-const HeroSection = () => {
-  return (
-    <section className="relative overflow-hidden md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)]">
-      {/* Layer 1: Blurred school hallway background */}
-      <div
-        className="absolute inset-0 bg-cover bg-center blur-[2px] scale-105"
-        style={{ backgroundImage: `url(${hallwayBg})` }}
-      />
-
-      {/* Layer 2: White-lavender overlay — slightly more transparent to show hallway */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[hsl(270_55%_98%/0.78)] via-[hsl(264_48%_96%/0.72)] via-[60%] to-[hsl(258_42%_94%/0.66)]" />
-
-      {/* Layer 3: Content */}
-        <div className="relative z-10 md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)]">
-        <div className="relative w-full grid grid-cols-1 md:grid-cols-[44%_56%] items-center md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)]">
-          {/* Girls image — hidden on mobile (shown below text instead), grid column on desktop */}
-          <div className="hidden md:flex md:relative md:w-auto z-0 items-end justify-start md:h-[calc(100vh-70px)] lg:h-[calc(100vh-80px)] overflow-hidden">
-            <img
-              src={heroImage}
-              alt="Two smiling girls representing children with Developmental Language Disorder"
-              width={1620}
-              height={1364}
-              className="h-full w-auto max-w-none object-cover object-top scale-[0.60] lg:scale-[0.82] xl:scale-[0.94] origin-bottom-left -translate-x-[14%] lg:-translate-x-[12%] xl:-translate-x-[10%]"
-              loading="eager"
-              {...({ fetchpriority: "high" } as any)}
-              decoding="async"
-            />
-          </div>
-
-          {/* Text */}
-          <div className="z-10 pt-10 pb-4 md:py-0 px-6 sm:px-7 md:px-10 lg:px-14 xl:px-20 text-left flex flex-col justify-start md:justify-center md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)]">
-            <p className="text-[12px] sm:text-[13px] font-bold uppercase tracking-[0.18em] text-primary mb-3 md:mb-5">
-              SUPPORTING CHILDREN WITH DLD
-            </p>
-            <h1 className="text-[42px] sm:text-[48px] md:text-[52px] xl:text-[74px] leading-[1.05] font-black text-foreground mb-4 md:mb-6 max-w-[500px] tracking-[-0.025em]">
-              Every child with DLD deserves to feel seen.
-            </h1>
-            <p className="text-[15px] sm:text-[16px] md:text-[17px] leading-[1.6] text-foreground/75 mb-5 md:mb-9 max-w-[340px] sm:max-w-[420px]">
-              We partner with families, educators, clinicians, and organizations to bring clear, practical resources about Developmental Language Disorder into homes, schools, and communities.
-            </p>
-            <div>
-              <a href="/who-we-serve">
-                <Button
-                  size="lg"
-                  className="h-[40px] sm:h-[48px] md:h-[54px] px-6 sm:px-10 md:px-14 rounded-sm text-[10px] sm:text-[12px] font-bold uppercase tracking-[0.14em] bg-deep-purple text-deep-purple-foreground hover:bg-deep-purple/90 shadow-[0_1px_3px_hsl(262_49%_30%/0.12)] hover:shadow-[0_2px_6px_hsl(262_49%_30%/0.16)] transition-all duration-300"
-                >
-                  CHOOSE YOUR PATH
-                </Button>
-              </a>
-            </div>
-          </div>
-
-          {/* Girls image — mobile only, below text */}
-          <div className="md:hidden flex justify-end -mr-4 -mt-14 -mb-1">
-            <img
-              src={heroImage}
-              alt="Two smiling girls representing children with Developmental Language Disorder"
-              width={1620}
-              height={1364}
-              className="w-[55%] h-auto object-contain"
-              loading="eager"
-              {...({ fetchpriority: "high" } as any)}
-              decoding="async"
-            />
-          </div>
-        </div>
+const HeroSection = () => (
+  <section className="dld-hero">
+    <div className="dld-spread">
+      <div className="dld-lead">
+        <p className="dld-kicker">SUPPORTING CHILDREN WITH DLD</p>
+        <h1>
+          Every child with DLD deserves to{" "}
+          <span className="ink-mark">
+            feel seen.
+            <svg aria-hidden="true" viewBox="0 0 310 28" fill="none">
+              <path
+                pathLength="1"
+                strokeWidth="8"
+                strokeLinecap="round"
+                d="M6 19 Q121 -1 302 10 Q214 12 127 22"
+              />
+            </svg>
+          </span>
+        </h1>
+        <p className="dld-deck">
+          We partner with families, educators, clinicians, and organizations to bring clear, practical resources
+          about Developmental Language Disorder into homes, schools, and communities.
+        </p>
+        <Link to="/who-we-serve" className="dld-action">
+          CHOOSE YOUR PATH <ArrowRight size={20} aria-hidden="true" />
+        </Link>
       </div>
-    </section>
-  );
-};
+      <div className="dld-portrait">
+        <svg className="dld-bubble" viewBox="0 0 700 600" aria-hidden="true">
+          <defs>
+            <linearGradient id="bubble-light" x2="0" y2="1">
+              <stop stopColor="#d5c2fc" />
+              <stop offset="1" stopColor="#a485e3" />
+            </linearGradient>
+            <pattern id="bubble-print" patternUnits="userSpaceOnUse" width="15" height="15">
+              <circle cx="3" cy="3" r="2" fill="#fff" opacity=".38" />
+            </pattern>
+          </defs>
+          <path
+            d="M82 443C-98 146 310 -12 526 66C761 151 695 481 461 543C368 568 265 551 193 510L44 547Z"
+            fill="url(#bubble-light)"
+          />
+          <path d="M447 58C533 50 642 122 668 215L555 282Z" fill="url(#bubble-print)" />
+          <path
+            d="M36 306C71 22 590 -65 671 191"
+            fill="none"
+            stroke="#8058bb"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeDasharray="3 10"
+          />
+        </svg>
+        <img
+          src={heroImage}
+          alt="Two smiling girls representing children with Developmental Language Disorder"
+          width={1620}
+          height={1364}
+          loading="eager"
+          decoding="async"
+        />
+        <svg className="dld-rays" viewBox="0 0 120 120" aria-hidden="true" fill="none">
+          <path
+            d="M58 84 111 80 M42 59 77 17 M15 49 18 8"
+            stroke="#ffba28"
+            strokeWidth="12"
+            strokeLinecap="round"
+          />
+        </svg>
+        <svg className="dld-star" viewBox="0 0 100 100" aria-hidden="true">
+          <path
+            d="M50 1Q53 45 96 50Q54 54 50 99Q45 56 3 50Q45 44 50 1Z"
+            fill="#ffce48"
+            stroke="#fff"
+            strokeWidth="3"
+          />
+        </svg>
+      </div>
+    </div>
+  </section>
+);
 
 export default HeroSection;

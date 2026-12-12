@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 
 const ResourcesHero = () => {
   return (
-    <section className="bg-deep-purple py-20 md:py-28 lg:py-32">
+    <section className="dld-banner bg-deep-purple py-20 md:py-28 lg:py-32">
       <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-6">
         <p className="text-[11px] md:text-[12px] font-bold uppercase tracking-[0.22em] text-white/60">
           RESOURCES

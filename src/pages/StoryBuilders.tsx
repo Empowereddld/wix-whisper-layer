@@ -288,6 +288,10 @@ const WhatIsStoryBuildersSection = () => {
   }, []);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setProgress(1);
+      return;
+    }
     window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
@@ -475,7 +479,7 @@ const StoryBuilders = () => {
   const [copied, setCopied] = useState(false);
   const wl = useStorybuildersWaitlist();
 
-  const scrollToForm = () => formRef.current?.scrollIntoView({ behavior: "smooth" });
+  const scrollToForm = () => formRef.current?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -523,7 +527,7 @@ const StoryBuilders = () => {
     if (v === "1") {
       toast.success("Email verified! +5 bonus points added.");
       try {
-        confetti({
+        confetti({ disableForReducedMotion: true,
           particleCount: 120,
           spread: 80,
           origin: { y: 0.3 },
@@ -549,7 +553,7 @@ const StoryBuilders = () => {
     const tryScroll = () => {
       const el = document.getElementById("dashboard");
       if (el) {
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        el.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
         return;
       }
       attempts += 1;
@@ -566,7 +570,7 @@ const StoryBuilders = () => {
   const collectivePct = Math.min(100, (wl.totalCount / COLLECTIVE_GOAL) * 100);
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans antialiased">
+    <div className="launch-page min-h-screen bg-background text-foreground font-sans antialiased">
       <SEOHead
         title="Story Pros — The Storytelling App for Kids with DLD | Empowered DLD"
         description="Built by an SLP and an elementary school teacher. Join the Story Pros founding waitlist and help bring an interactive storytelling app to children with Developmental Language Disorder."
@@ -576,32 +580,31 @@ const StoryBuilders = () => {
       <Header />
 
       {/* ─── S1: HERO ─── */}
-      <section className="relative overflow-hidden min-h-[600px] md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)]">
-        <img
-          src={storybuildersHero}
-          alt="Mother and son laughing together while using a tablet"
-          className="absolute inset-0 w-full h-full object-cover object-[82%_20%] md:object-[50%_30%] lg:object-[50%_40%]"
-          loading="eager"
-        />
-        <div className="absolute inset-0 bg-deep-purple/70 md:bg-transparent md:bg-gradient-to-r md:from-deep-purple/90 md:via-deep-purple/70 md:to-deep-purple/40" />
-
-        <div className="relative z-10 container px-6 md:px-8 min-h-[600px] md:min-h-[calc(100vh-70px)] lg:min-h-[calc(100vh-80px)] flex flex-col justify-center items-start text-left gap-5 max-w-none">
-          <div className="max-w-[560px]">
-              <p className="text-[11px] md:text-[12px] font-bold uppercase tracking-[0.22em] text-white/60">
-                FOR FAMILIES, EDUCATORS &amp; PROFESSIONALS
-              </p>
-              <h1 className="text-[32px] md:text-[44px] lg:text-[50px] font-black text-white leading-[1.1] mt-4 [text-shadow:0_1px_8px_rgba(0,0,0,0.5)]">
-                The First App Built<br className="hidden md:inline lg:hidden" /> For Kids With DLD
-              </h1>
-              <p className="text-[14px] md:text-[16px] text-white/90 leading-[1.7] mt-4 [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]">
-                Join the Story Pros Launch Team and help us bring daily 20-minute story sessions that build vocabulary, comprehension, and confidence to children with DLD worldwide.
-              </p>
+      <section className="launch-hero">
+        <div className="launch-grid">
+          <div className="launch-copy">
+            <p className="dld-kicker">FOR FAMILIES, EDUCATORS &amp; PROFESSIONALS</p>
+            <h1>The First App Built <span>For Kids With DLD</span></h1>
+            <p className="dld-deck">
+              Join the Story Pros Launch Team and help us bring daily 20-minute story sessions that build vocabulary, comprehension, and confidence to children with DLD worldwide.
+            </p>
+            <div className="launch-photo">
+              <img src={storybuildersHero}
+                alt="Mother and son laughing together while using a tablet"
+                width={1536} height={1024} loading="eager" />
+              <img className="launch-device" src={storybuildersAppMockup} alt="" width={1920} height={1080} />
+              <svg viewBox="0 0 112 96" fill="none" aria-hidden="true">
+                <path d="M12 55 20 10 M40 65 78 24 M55 87 104 79" stroke="#ffb929" strokeWidth="11" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div className={wl.joined ? "launch-panel joined" : "launch-panel"}>
               {!wl.joined ? (
                 <>
                   <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full max-w-[520px] mt-5">
                     <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full">
                       <Input
-                        placeholder="Name"
+                        placeholder="Name" aria-label="Name" autoComplete="name"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
@@ -609,7 +612,7 @@ const StoryBuilders = () => {
                       />
                       <Input
                         type="email"
-                        placeholder="Email"
+                        placeholder="Email" aria-label="Email" autoComplete="email"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
@@ -617,7 +620,7 @@ const StoryBuilders = () => {
                       />
                     </div>
                     <Select value={role} onValueChange={setRole}>
-                      <SelectTrigger className="h-12 bg-white/10 border-white/20 text-white rounded-md focus:ring-primary data-[placeholder]:text-white/50">
+                      <SelectTrigger aria-label="I am a..." className="h-12 bg-white/10 border-white/20 text-white rounded-md focus:ring-primary data-[placeholder]:text-white/50">
                         <SelectValue placeholder="I am a..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -628,7 +631,7 @@ const StoryBuilders = () => {
                     </Select>
                     {role === "other" && (
                       <Input
-                        placeholder="Tell us a bit more (e.g. grandparent, researcher)"
+                        placeholder="Tell us a bit more (e.g. grandparent, researcher)" aria-label="Tell us a bit more (e.g. grandparent, researcher)"
                         value={roleOther}
                         onChange={(e) => setRoleOther(e.target.value.slice(0, ROLE_OTHER_MAX_LENGTH))}
                         maxLength={ROLE_OTHER_MAX_LENGTH}
@@ -659,7 +662,7 @@ const StoryBuilders = () => {
                     <span className="font-semibold text-white/80">Not just stories.</span> A guided way to build language step by step
                   </p>
                   <div className="mt-3">
-                    <FindMyDashboardLink />
+                    <FindMyDashboardLink className="launch-recover" />
                   </div>
                 </>
               ) : !wl.emailVerified ? (
@@ -702,7 +705,7 @@ const StoryBuilders = () => {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-10 items-start">
                 {/* Left column — text */}
                 <div className="flex flex-col gap-6">
-                  <h2 className="text-[28px] md:text-[34px] lg:text-[38px] font-bold tracking-tight text-foreground leading-[1.15] whitespace-nowrap">
+                  <h2 className="text-[28px] md:text-[34px] lg:text-[38px] font-bold tracking-tight text-foreground leading-[1.15]">
                     What is Story Pros?
                   </h2>
                   <p className="text-base md:text-lg text-muted-foreground leading-relaxed max-w-[500px]">
@@ -832,7 +835,7 @@ const StoryBuilders = () => {
           <FadeSection delay={100}>
             <div className="grid grid-cols-1 md:grid-cols-[1.2fr_1fr] gap-4 min-h-[560px]">
               {/* Left tall card */}
-              <div className="relative overflow-hidden rounded-xl group cursor-pointer min-h-[300px] md:min-h-0">
+              <div className="launch-story relative overflow-hidden rounded-xl group min-h-[300px] md:min-h-0">
                 <img src={storybuildersUnderstood} alt="Be a part of the movement" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent transition-all duration-300 group-hover:from-black/80" />
                 <div className="absolute bottom-0 left-0 p-6 md:p-8">
@@ -846,7 +849,7 @@ const StoryBuilders = () => {
               {/* Right stacked cards */}
               <div className="grid grid-rows-2 gap-4">
                 {/* Top right */}
-                <div className="relative overflow-hidden rounded-xl group cursor-pointer min-h-[200px] md:min-h-0">
+                <div className="launch-story relative overflow-hidden rounded-xl group min-h-[200px] md:min-h-0">
                   <img src={storybuildersAwareness} alt="Spread awareness of DLD" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent transition-all duration-300 group-hover:from-black/80" />
                     <div className="absolute bottom-0 left-0 p-6">
@@ -858,7 +861,7 @@ const StoryBuilders = () => {
                 </div>
 
                 {/* Bottom right */}
-                <div className="relative overflow-hidden rounded-xl group cursor-pointer min-h-[200px] md:min-h-0">
+                <div className="launch-story relative overflow-hidden rounded-xl group min-h-[200px] md:min-h-0">
                   <img src={storybuildersMovement} alt="Help more children feel understood" className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent transition-all duration-300 group-hover:from-black/80" />
                     <div className="absolute bottom-0 left-0 p-6">
@@ -985,9 +988,9 @@ const StoryBuilders = () => {
                 const x = (rect.right - 4) / window.innerWidth;
                 const y = (rect.top + rect.height / 2) / window.innerHeight;
                 const colors = ["#7E5BEF", "#B794F6", "#DDD6FE", "#EDE9FE"];
-                confetti({ particleCount: 60, spread: 45, origin: { x, y }, colors, gravity: 1.2, scalar: 0.9, ticks: 80 });
+                confetti({ disableForReducedMotion: true, particleCount: 60, spread: 45, origin: { x, y }, colors, gravity: 1.2, scalar: 0.9, ticks: 80 });
                 setTimeout(() => {
-                  confetti({ particleCount: 40, spread: 35, origin: { x: x - 0.02, y: y - 0.02 }, colors, gravity: 1, scalar: 0.7, ticks: 60 });
+                  confetti({ disableForReducedMotion: true, particleCount: 40, spread: 35, origin: { x: x - 0.02, y: y - 0.02 }, colors, gravity: 1, scalar: 0.7, ticks: 60 });
                 }, 150);
               }, []);
 
@@ -1125,18 +1128,18 @@ const StoryBuilders = () => {
       <div className="w-16 h-px bg-border mx-auto" />
 
       {/* ─── S9: CLOSING CTA + FORM ─── */}
-      <section ref={formRef} className="bg-deep-purple py-20 md:py-28 lg:py-32">
+      <section ref={formRef} className="launch-close bg-deep-purple py-20 md:py-28 lg:py-32">
         <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-6">
           <h2 className="text-[28px] md:text-[42px] lg:text-[48px] font-black text-white leading-[1.1] max-w-[800px]">
             Be Part of Something That Could Change How Children Experience Communication
           </h2>
 
           {!(wl.joined && wl.emailVerified && wl.referralLink) ? (
-            <div className="w-full max-w-[520px]">
+            <div className="launch-panel">
               <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full mt-4">
                 <div className="flex flex-col sm:flex-row gap-3 w-full">
                   <Input
-                    placeholder="Name"
+                    placeholder="Name" aria-label="Name" autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     required
@@ -1144,7 +1147,7 @@ const StoryBuilders = () => {
                   />
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder="Email" aria-label="Email" autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
@@ -1152,7 +1155,7 @@ const StoryBuilders = () => {
                   />
                 </div>
                 <Select value={role} onValueChange={setRole}>
-                  <SelectTrigger className="h-12 bg-white/10 border-white/20 text-white rounded-md focus:ring-primary data-[placeholder]:text-white/50">
+                  <SelectTrigger aria-label="I am a..." className="h-12 bg-white/10 border-white/20 text-white rounded-md focus:ring-primary data-[placeholder]:text-white/50">
                     <SelectValue placeholder="I am a..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -1163,7 +1166,7 @@ const StoryBuilders = () => {
                 </Select>
                 {role === "other" && (
                   <Input
-                    placeholder="Tell us a bit more (e.g. grandparent, researcher)"
+                    placeholder="Tell us a bit more (e.g. grandparent, researcher)" aria-label="Tell us a bit more (e.g. grandparent, researcher)"
                     value={roleOther}
                     onChange={(e) => setRoleOther(e.target.value.slice(0, ROLE_OTHER_MAX_LENGTH))}
                     maxLength={ROLE_OTHER_MAX_LENGTH}
@@ -1191,7 +1194,7 @@ const StoryBuilders = () => {
                 </Button>
               </form>
               <div className="mt-3 text-center sm:text-left">
-                <FindMyDashboardLink />
+                <FindMyDashboardLink className="launch-recover" />
               </div>
             </div>
           ) : (

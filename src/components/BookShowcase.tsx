@@ -20,7 +20,7 @@ const BookShowcase = () => {
           Our Books
         </p>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[44%_56%] gap-6 md:gap-8 lg:gap-12 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-[44fr_56fr] gap-6 md:gap-8 lg:gap-12 items-stretch">
           {/* Text + large image */}
           <div className="flex flex-col">
             <h2 className="text-[26px] md:text-[30px] font-bold text-foreground mb-3.5 leading-[1.1]">
@@ -32,11 +32,11 @@ const BookShowcase = () => {
             <p className="text-muted-foreground text-[14px] mb-6 leading-[1.65] max-w-[380px]">
               Four characters impacted by DLD in different ways who learn to understand DLD, what supports work for them, and how to self-advocate with confidence.
             </p>
-            <a href="https://mybook.to/nwINcA" target="_blank" rel="noopener noreferrer">
-              <Button className="w-fit h-[46px] px-7 rounded-lg text-[11px] font-bold uppercase tracking-[0.14em] shadow-[0_2px_8px_hsl(258_50%_50%/0.2)] hover:shadow-[0_4px_14px_hsl(258_50%_50%/0.25)] hover:brightness-[0.96] transition-all duration-300">
+            <Button asChild className="w-fit h-[46px] px-7 rounded-lg text-[11px] font-bold uppercase tracking-[0.14em] shadow-[0_2px_8px_hsl(258_50%_50%/0.2)] hover:shadow-[0_4px_14px_hsl(258_50%_50%/0.25)] hover:brightness-[0.96] transition-all duration-300">
+              <a href="https://mybook.to/nwINcA" target="_blank" rel="noopener noreferrer">
                 SHOP ALL
-              </Button>
-            </a>
+              </a>
+            </Button>
 
             <div className="mt-8 rounded-2xl overflow-hidden flex-1 min-h-[200px] max-h-[300px] md:max-h-[280px] lg:max-h-none shadow-[0_2px_8px_hsl(258_50%_50%/0.06)]">
               <img

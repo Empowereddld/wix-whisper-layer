@@ -13,11 +13,17 @@ export function useScrollFadeIn({ threshold = 0.15, delay = 0 }: UseScrollFadeIn
     const el = ref.current;
     if (!el) return;
 
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setIsVisible(true);
+      return;
+    }
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           if (delay > 0) {
-            setTimeout(() => setIsVisible(true), delay);
+            timer = setTimeout(() => setIsVisible(true), delay);
           } else {
             setIsVisible(true);
           }
@@ -28,7 +34,10 @@ export function useScrollFadeIn({ threshold = 0.15, delay = 0 }: UseScrollFadeIn
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+    };
   }, [threshold, delay]);
 
   const className = isVisible ? "fade-in-section is-visible" : "fade-in-section";

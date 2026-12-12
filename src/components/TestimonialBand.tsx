@@ -22,8 +22,11 @@ const testimonials = [
 ];
 
 const TestimonialBand = () => {
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
-    Autoplay({ delay: 6000, stopOnInteraction: true }),
+  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true, breakpoints: { "(prefers-reduced-motion: reduce)": { duration: 0 } } }, [
+    Autoplay({
+      delay: 6000, stopOnInteraction: true, stopOnMouseEnter: true,
+      breakpoints: { "(prefers-reduced-motion: reduce)": { active: false } },
+    }),
   ]);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
@@ -38,7 +41,7 @@ const TestimonialBand = () => {
   }, [emblaApi]);
 
   return (
-    <section className="bg-deep-purple text-deep-purple-foreground py-14 md:py-28">
+    <section className="dld-testimonials bg-deep-purple text-deep-purple-foreground py-14 md:py-28">
       <div className="container max-w-[900px] text-center relative px-10 md:px-8">
         <Quote className="w-10 h-10 md:w-16 md:h-16 text-primary-foreground/12 mx-auto mb-4 md:mb-6 rotate-180 stroke-[1]" />
 
@@ -79,6 +82,7 @@ const TestimonialBand = () => {
                 i === selectedIndex ? "bg-primary-foreground w-4" : "bg-primary-foreground/20"
               }`}
               onClick={() => emblaApi?.scrollTo(i)}
+              aria-pressed={i === selectedIndex}
               aria-label={`Go to testimonial ${i + 1}`}
             />
           ))}

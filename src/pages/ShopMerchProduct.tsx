@@ -4,7 +4,6 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import MerchProductDetail from "@/components/merch/MerchProductDetail";
-import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
 import MerchCartButton from "@/components/merch/MerchCartButton";
 import { useShopifyProduct } from "@/hooks/useShopifyProduct";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
@@ -41,7 +40,6 @@ const ShopMerchProduct = () => {
         <MerchProductDetail product={product} />
       </main>
       <Footer />
-      <MerchCartDrawer />
       <MerchCartButton />
     </div>
   );
