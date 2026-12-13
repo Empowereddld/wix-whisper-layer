@@ -1,5 +1,13 @@
 # Roadmap
 
+## Mixam automatic Dan & Daria printing (2026-12-13)
+- [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
+- [x] Add server-written, administrator-readable print-order tracking without touching existing purchases.
+- [x] Prepare protected Print Orders portal and configuration handler; 94 website tests pass, actual administrator desktop/mobile/refresh and signed-out redirect pass; live status/empty-ledger checks pass, invalid caller 401 and submit action 400.
+- [ ] Retrieve official OpenAPI specification independently; direct fetch and Chromium documentation page both return 403; .com/.co.uk docs also blocked; indexed official docs and published developer repositories do not expose the required contract.
+- [ ] Activate automatic physical-book fulfillment only after verified API contract, selected editions, print-ready cover/interior files, print specifications, shipping/checkout decisions and safe test-order verification. Existing Amazon and digital sales remain unchanged.
+- [ ] Publication and paid printing remain held for explicit approval.
+
 ## Scoped security maintenance (2026-11-30 04:40)
 - [x] Repair resend/referral concurrency/fail-open gaps using existing atomic claims; normalize unauthorized role checks after test exposed null/false disclosure. Deployed, no points/records changed.
 - [x] 155 tests pass (88 website/63 isolated/four live download denial); live invalid probes and actual owner repeat PNG downloads/admin guide/signed-out denial pass; dependencies/design preserved.

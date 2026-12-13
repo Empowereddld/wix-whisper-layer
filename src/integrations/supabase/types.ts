@@ -664,6 +664,43 @@ export type Database = {
         }
         Relationships: []
       }
+      print_orders: {
+        Row: {
+          created_at: string
+          id: string
+          mode: string
+          product_label: string
+          provider_order_id: string | null
+          source_order_id: string
+          source_system: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          mode?: string
+          product_label: string
+          provider_order_id?: string | null
+          source_order_id: string
+          source_system: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mode?: string
+          product_label?: string
+          provider_order_id?: string | null
+          source_order_id?: string
+          source_system?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           created_at: string
