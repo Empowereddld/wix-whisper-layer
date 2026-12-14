@@ -764,37 +764,85 @@ export type Database = {
       }
       print_orders: {
         Row: {
+          artwork: Json | null
+          callback_key_hash: string | null
+          copies: number | null
           created_at: string
+          created_by: string | null
+          delivery_address: Json | null
+          failure_category: string | null
           id: string
           mode: string
           product_label: string
+          provider_checked_at: string | null
+          provider_issues: Json | null
           provider_order_id: string | null
+          provider_order_number: string | null
+          provider_status: string | null
+          provider_status_reason: string | null
+          reviewed_by: string | null
           source_order_id: string
           source_system: string
           status: string
+          sub_product_id: number
+          submitted_at: string | null
+          tracking: Json | null
+          universal_key: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          artwork?: Json | null
+          callback_key_hash?: string | null
+          copies?: number | null
           created_at?: string
+          created_by?: string | null
+          delivery_address?: Json | null
+          failure_category?: string | null
           id?: string
           mode?: string
           product_label: string
+          provider_checked_at?: string | null
+          provider_issues?: Json | null
           provider_order_id?: string | null
+          provider_order_number?: string | null
+          provider_status?: string | null
+          provider_status_reason?: string | null
+          reviewed_by?: string | null
           source_order_id: string
           source_system: string
           status?: string
+          sub_product_id?: number
+          submitted_at?: string | null
+          tracking?: Json | null
+          universal_key?: string | null
           updated_at?: string
         }
         Update: {
+          artwork?: Json | null
+          callback_key_hash?: string | null
+          copies?: number | null
           created_at?: string
+          created_by?: string | null
+          delivery_address?: Json | null
+          failure_category?: string | null
           id?: string
           mode?: string
           product_label?: string
+          provider_checked_at?: string | null
+          provider_issues?: Json | null
           provider_order_id?: string | null
+          provider_order_number?: string | null
+          provider_status?: string | null
+          provider_status_reason?: string | null
+          reviewed_by?: string | null
           source_order_id?: string
           source_system?: string
           status?: string
+          sub_product_id?: number
+          submitted_at?: string | null
+          tracking?: Json | null
+          universal_key?: string | null
           updated_at?: string
         }
         Relationships: []

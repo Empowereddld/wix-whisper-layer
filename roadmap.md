@@ -4,8 +4,11 @@
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
 - [x] Add server-written, administrator-readable print-order tracking without touching existing purchases.
 - [x] Prepare protected Print Orders portal and configuration handler; 94 website tests pass, actual administrator desktop/mobile/refresh and signed-out redirect pass; live status/empty-ledger checks pass, invalid caller 401 and submit action 400.
-- [ ] Retrieve official OpenAPI specification independently; direct fetch and Chromium documentation page both return 403; .com/.co.uk docs also blocked; indexed official docs and published developer repositories do not expose the required contract.
-- [ ] Activate automatic physical-book fulfillment only after verified API contract, selected editions, print-ready cover/interior files, print specifications, shipping/checkout decisions and safe test-order verification. Existing Amazon and digital sales remain unchanged.
+- [x] Retrieve official OpenAPI specification (mixam.ca `/v3/api-docs/public`, saved in Files 2026-12-14).
+- [x] Order submission with administrator review, test-only sending, status updates and Mixam notifications (2026-12-14); 18 tests pass, administrator desktop/phone check passes.
+- [ ] Save Mixam account email and password (one-hour token was not accepted), then send and verify one test order end to end.
+- [ ] Owner decision: paid printing off, card saved at Mixam, or Mixam credit account (question open; test-only in use).
+- [ ] Customer-facing physical-book checkout feeding this review queue: needs editions, print files, prices and shipping decisions. Existing Amazon and digital sales remain unchanged.
 - [ ] Publication and paid printing remain held for explicit approval.
 
 ## Scoped security maintenance (2026-11-30 04:40)
