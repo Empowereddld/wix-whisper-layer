@@ -91,6 +91,7 @@ const AdminBlog = lazy(() => import("./pages/admin/AdminBlog"));
 const AdminPurchases = lazy(() => import("./pages/admin/AdminPurchases"));
 const AdminMerchOrders = lazy(() => import("./pages/admin/AdminMerchOrders"));
 const AdminPrintOrders = lazy(() => import("./pages/admin/AdminPrintOrders"));
+const AdminGelato = lazy(() => import("./pages/admin/AdminGelato"));
 const AdminDiscounts = lazy(() => import("./pages/admin/AdminDiscounts"));
 const AdminEmails = lazy(() => import("./pages/admin/AdminEmails"));
 const AdminNewsletter = lazy(() => import("./pages/admin/AdminNewsletter"));
@@ -211,6 +212,7 @@ const App = () => (
               <Route path="/admin/purchases" element={<AdminProtectedRoute><AdminPurchases /></AdminProtectedRoute>} />
               <Route path="/admin/merch-orders" element={<AdminProtectedRoute><AdminMerchOrders /></AdminProtectedRoute>} />
               <Route path="/admin/print-orders" element={<AdminProtectedRoute><AdminPrintOrders /></AdminProtectedRoute>} />
+              <Route path="/admin/gelato" element={<AdminProtectedRoute><AdminGelato /></AdminProtectedRoute>} />
               <Route path="/admin/discounts" element={<AdminProtectedRoute><AdminDiscounts /></AdminProtectedRoute>} />
               <Route path="/admin/products" element={<AdminProtectedRoute><AdminProducts /></AdminProtectedRoute>} />
               <Route path="/admin/waitlist" element={<AdminProtectedRoute><AdminWaitlist /></AdminProtectedRoute>} />

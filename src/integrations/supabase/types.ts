@@ -489,6 +489,104 @@ export type Database = {
         }
         Relationships: []
       }
+      gelato_products: {
+        Row: {
+          created_at: string
+          description: string | null
+          gelato_updated_at: string | null
+          handle: string | null
+          id: string
+          image_url: string | null
+          is_ready_to_publish: boolean
+          last_synced_at: string
+          published_at: string | null
+          removed_at: string | null
+          shop_product_id: string | null
+          status: string | null
+          store_id: string
+          tags: string[]
+          thumbnail_url: string | null
+          title: string
+          variant_options: NonNullable<Json>
+          variants: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          gelato_updated_at?: string | null
+          handle?: string | null
+          id: string
+          image_url?: string | null
+          is_ready_to_publish?: boolean
+          last_synced_at?: string
+          published_at?: string | null
+          removed_at?: string | null
+          shop_product_id?: string | null
+          status?: string | null
+          store_id: string
+          tags?: string[]
+          thumbnail_url?: string | null
+          title: string
+          variant_options?: NonNullable<Json>
+          variants?: NonNullable<Json>
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          gelato_updated_at?: string | null
+          handle?: string | null
+          id?: string
+          image_url?: string | null
+          is_ready_to_publish?: boolean
+          last_synced_at?: string
+          published_at?: string | null
+          removed_at?: string | null
+          shop_product_id?: string | null
+          status?: string | null
+          store_id?: string
+          tags?: string[]
+          thumbnail_url?: string | null
+          title?: string
+          variant_options?: NonNullable<Json>
+          variants?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      gelato_sync_runs: {
+        Row: {
+          error_category: string | null
+          finished_at: string | null
+          id: string
+          product_count: number | null
+          removed_count: number | null
+          started_at: string
+          status: string
+          trigger_source: string
+        }
+        ComputedFields: never
+        Insert: {
+          error_category?: string | null
+          finished_at?: string | null
+          id?: string
+          product_count?: number | null
+          removed_count?: number | null
+          started_at?: string
+          status?: string
+          trigger_source: string
+        }
+        Update: {
+          error_category?: string | null
+          finished_at?: string | null
+          id?: string
+          product_count?: number | null
+          removed_count?: number | null
+          started_at?: string
+          status?: string
+          trigger_source?: string
+        }
+        Relationships: []
+      }
       lead_captures: {
         Row: {
           created_at: string

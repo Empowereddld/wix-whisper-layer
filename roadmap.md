@@ -270,3 +270,8 @@
 ## Security maintenance (Nov 30, awaiting owner review, not published)
 - Done: react-router-dom 6.30.6, lodash 4.18.1, ws 8.23.1; tests and browser regression passed.
 - Open: new deep-scan findings (email queue functions callable by anyone; send-email recipient issues; download-count function) await owner decision.
+
+## Gelato catalogue (2026-12-14)
+- [x] Saved Gelato catalogue, weekly automatic sync, admin "Sync from Gelato" button and Gelato Products admin page
+- [ ] Confirm the first weekly automatic sync appears in Recent syncs (runs Monday 04:26 UTC)
+- [ ] Checkout choice for Gelato products: waiting on owner (existing shop checkout stays in use meanwhile)
