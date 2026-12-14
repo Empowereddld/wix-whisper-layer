@@ -4,6 +4,8 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fulfillCheckout, accessAfterCharge } from "../_shared/fulfillCheckout.ts";
+import { fulfilMerchSession } from "../_shared/merchRules.ts";
+import { merchFulfilDeps } from "../_shared/merchBackend.ts";
 
 const ok = (body: unknown = { received: true }, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -36,6 +38,12 @@ Deno.serve(async (req) => {
         const s = event.data.object as Stripe.Checkout.Session;
         // Re-fetch from Stripe so we act on current state, not the event copy.
         const session = await stripe.checkout.sessions.retrieve(s.id, { expand: ["line_items"] });
+        // Merch orders are printed and shipped, so they take their own path and never grant a download.
+        if (session.metadata?.kind === "merch") {
+          const merch = await fulfilMerchSession(merchFulfilDeps(admin), session);
+          console.log("webhook merch", { event: event.id, type: event.type, result: merch.kind });
+          break;
+        }
         const r = await fulfillCheckout(admin, session);
         console.log("webhook fulfill", { event: event.id, type: event.type, result: r.kind });
         // A server error makes Stripe retry later; invalid/pending are final for this event.

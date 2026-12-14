@@ -1,12 +1,12 @@
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
-import { useShopifyProducts } from "@/hooks/useShopifyProducts";
-import { formatShopifyPrice, getFirstImage, shopifyImageUrl } from "@/lib/shopify";
+import { useMerchProducts } from "@/hooks/useMerchProducts";
+import { formatMerchPrice, getFirstImage, merchImageUrl } from "@/lib/merch";
 import { MerchProductTitle, getMerchCategory } from "./MerchProductTitle";
 import { PRODUCT_DESCRIPTION_OVERRIDES } from "./MerchProductDetail";
 
 const MerchProductGrid = () => {
-  const { data: products, isLoading, error, refetch } = useShopifyProducts();
+  const { data: products, isLoading, error, refetch } = useMerchProducts();
 
   return (
     <section id="shop" className="py-16 md:py-24 bg-background">
@@ -47,7 +47,7 @@ const MerchProductGrid = () => {
               No products found
             </p>
             <p className="text-[14px] md:text-[15px] text-muted-foreground max-w-md mx-auto">
-              Your Shopify store is connected, but it does not have any products yet. Tell me what you want to sell first — for example, the Empowered DLD tee, mug, or tote — and I will add it to your store.
+              Our merch is being restocked. Please check back soon.
             </p>
           </div>
         )}
@@ -66,7 +66,7 @@ const MerchProductGrid = () => {
                   <div className="relative aspect-square overflow-hidden bg-white">
                     {image ? (
                       <img
-                        src={shopifyImageUrl(image, 700)}
+                        src={merchImageUrl(image, 700)}
                         alt={node.title}
                         loading="lazy"
                         width={700}
@@ -90,7 +90,7 @@ const MerchProductGrid = () => {
                       {(PRODUCT_DESCRIPTION_OVERRIDES[node.handle] || node.description || "Shop DLD awareness merch.").replace(/\s+/g, ' ').trim()}
                     </p>
                     <p className="text-[16px] md:text-[17px] font-bold text-foreground">
-                      {formatShopifyPrice(
+                      {formatMerchPrice(
                         node.priceRange.minVariantPrice.amount,
                         node.priceRange.minVariantPrice.currencyCode
                       )}

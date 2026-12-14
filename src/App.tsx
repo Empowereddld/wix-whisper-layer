@@ -8,20 +8,14 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import ScrollToTop from "./components/ScrollToTop";
 import AnnouncementBar from "./components/AnnouncementBar";
 import AnalyticsPrivacy from "./components/AnalyticsPrivacy";
-import { useCartSync } from "@/hooks/useCartSync";
 import { useRegionStore } from "@/stores/regionStore";
-import { detectBuyerCountry } from "@/lib/shopify";
-
-function CartSync() {
-  useCartSync();
-  return null;
-}
+import { detectBuyerCountry } from "@/lib/merch";
 
 function RegionDetect() {
   useEffect(() => {
     const { hasUserChosen, detectAndSetCountry } = useRegionStore.getState();
     if (hasUserChosen) return;
-    detectBuyerCountry().then((code) => detectAndSetCountry(code));
+    detectAndSetCountry(detectBuyerCountry());
   }, []);
   return null;
 }
@@ -43,6 +37,8 @@ const Shop = lazy(() => import("./pages/Shop"));
 const Books = lazy(() => import("./pages/Books"));
 const ParentGuidebook = lazy(() => import("./pages/ParentGuidebook"));
 const ShopPaymentSuccess = lazy(() => import("./pages/ShopPaymentSuccess"));
+const ShopMerchCheckout = lazy(() => import("./pages/ShopMerchCheckout"));
+const ShopMerchOrderConfirmed = lazy(() => import("./pages/ShopMerchOrderConfirmed"));
 const GuidebookAccess = lazy(() => import("./pages/GuidebookAccess"));
 const BulkOrders = lazy(() => import("./pages/BulkOrders"));
 const ShopAll = lazy(() => import("./pages/ShopAll"));
@@ -137,7 +133,6 @@ const App = () => (
         <AuthProvider>
           <ScrollToTop />
           <AnalyticsPrivacy />
-          <CartSync />
           <RegionDetect />
           <AnnouncementBar />
 
@@ -167,6 +162,8 @@ const App = () => (
               <Route path="/shop/guidebook-access" element={<GuidebookAccess />} />
               <Route path="/shop/bulk-orders" element={<BulkOrders />} />
               <Route path="/shop/merch" element={<ShopMerch />} />
+              <Route path="/shop/merch/checkout" element={<ShopMerchCheckout />} />
+              <Route path="/shop/merch/order-confirmed" element={<ShopMerchOrderConfirmed />} />
               <Route path="/shop/merch/:handle" element={<ShopMerchProduct />} />
               <Route path="/shop/educational-app" element={<EducationalApp />} />
               <Route path="/work-with-us" element={<WorkWithUs />} />

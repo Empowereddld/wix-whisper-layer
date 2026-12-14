@@ -34,8 +34,8 @@ export const useRegionStore = create<RegionStore>()(
         const prev = get().countryCode;
         set({ countryCode: code, hasUserChosen: true });
         if (code === prev) return;
-        // Clear the merch cart when currency changes — Shopify carts are locked
-        // to a single currency, so we start fresh in the new region.
+        // Clear the merch cart when the region changes: prices and delivery are set
+        // per region, so we start fresh in the new one.
         // Lazy import to avoid circular dependency at module load.
         import("./merchCartStore").then(({ useMerchCartStore }) => {
           const { items, clearCart } = useMerchCartStore.getState();

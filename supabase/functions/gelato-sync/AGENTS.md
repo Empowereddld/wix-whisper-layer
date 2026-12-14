@@ -5,4 +5,4 @@
 - A failed or empty provider answer leaves the saved catalogue untouched; products missing from a successful answer are marked removed, not deleted.
 - Record only allowlisted error categories, never provider messages or bodies.
 - Save only lasting image links (the shop CDN ones); Gelato's own preview links expire within a day.
-- This function caches the catalogue only. It does not take payments or submit orders; the existing shop checkout forwards paid orders to Gelato.
+- This function caches the catalogue only. It does not take payments or submit orders; `merch-checkout` does that from the site's own merch catalogue.

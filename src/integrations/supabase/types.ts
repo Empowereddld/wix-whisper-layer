@@ -620,46 +620,224 @@ export type Database = {
       }
       merch_orders: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           currency: string | null
           customer_email: string | null
           customer_name: string | null
+          failure_category: string | null
           financial_status: string | null
+          gelato_checked_at: string | null
+          gelato_order_id: string | null
+          gelato_order_type: string | null
+          gelato_status: string | null
           id: string
           items: NonNullable<Json>
           order_name: string | null
           ordered_at: string | null
-          shopify_order_id: string
+          paid_at: string | null
+          region: string | null
+          shipment_method_uid: string | null
+          shipping_address: Json | null
+          shipping_amount: number | null
+          shopify_order_id: string | null
+          source: string
+          status: string
+          stripe_payment_intent_id: string | null
+          stripe_session_id: string | null
+          subtotal_amount: number | null
+          total_amount: number | null
           total_price: number | null
+          tracking: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency?: string | null
+          customer_email?: string | null
+          customer_name?: string | null
+          failure_category?: string | null
+          financial_status?: string | null
+          gelato_checked_at?: string | null
+          gelato_order_id?: string | null
+          gelato_order_type?: string | null
+          gelato_status?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          order_name?: string | null
+          ordered_at?: string | null
+          paid_at?: string | null
+          region?: string | null
+          shipment_method_uid?: string | null
+          shipping_address?: Json | null
+          shipping_amount?: number | null
+          shopify_order_id?: string | null
+          source?: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          subtotal_amount?: number | null
+          total_amount?: number | null
+          total_price?: number | null
+          tracking?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          currency?: string | null
+          customer_email?: string | null
+          customer_name?: string | null
+          failure_category?: string | null
+          financial_status?: string | null
+          gelato_checked_at?: string | null
+          gelato_order_id?: string | null
+          gelato_order_type?: string | null
+          gelato_status?: string | null
+          id?: string
+          items?: NonNullable<Json>
+          order_name?: string | null
+          ordered_at?: string | null
+          paid_at?: string | null
+          region?: string | null
+          shipment_method_uid?: string | null
+          shipping_address?: Json | null
+          shipping_amount?: number | null
+          shopify_order_id?: string | null
+          source?: string
+          status?: string
+          stripe_payment_intent_id?: string | null
+          stripe_session_id?: string | null
+          subtotal_amount?: number | null
+          total_amount?: number | null
+          total_price?: number | null
+          tracking?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      merch_products: {
+        Row: {
+          created_at: string
+          description: string | null
+          handle: string
+          id: string
+          images: NonNullable<Json>
+          is_active: boolean
+          options: NonNullable<Json>
+          sort_order: number
+          title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
-          currency?: string | null
-          customer_email?: string | null
-          customer_name?: string | null
-          financial_status?: string | null
-          id?: string
-          items?: NonNullable<Json>
-          order_name?: string | null
-          ordered_at?: string | null
-          shopify_order_id: string
-          total_price?: number | null
+          description?: string | null
+          handle: string
+          id: string
+          images?: NonNullable<Json>
+          is_active?: boolean
+          options?: NonNullable<Json>
+          sort_order?: number
+          title: string
+          updated_at?: string
         }
         Update: {
           created_at?: string
-          currency?: string | null
-          customer_email?: string | null
-          customer_name?: string | null
-          financial_status?: string | null
+          description?: string | null
+          handle?: string
           id?: string
-          items?: NonNullable<Json>
-          order_name?: string | null
-          ordered_at?: string | null
-          shopify_order_id?: string
-          total_price?: number | null
+          images?: NonNullable<Json>
+          is_active?: boolean
+          options?: NonNullable<Json>
+          sort_order?: number
+          title?: string
+          updated_at?: string
         }
         Relationships: []
+      }
+      merch_variant_files: {
+        Row: {
+          files: NonNullable<Json>
+          updated_at: string
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          files: NonNullable<Json>
+          updated_at?: string
+          variant_id: string
+        }
+        Update: {
+          files?: NonNullable<Json>
+          updated_at?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merch_variant_files_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: true
+            referencedRelation: "merch_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merch_variants: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          legacy_shop_variant_id: string | null
+          prices: NonNullable<Json>
+          print_ready: boolean
+          product_id: string
+          product_uid: string
+          selected_options: NonNullable<Json>
+          sort_order: number
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          is_active?: boolean
+          legacy_shop_variant_id?: string | null
+          prices?: NonNullable<Json>
+          print_ready?: boolean
+          product_id: string
+          product_uid: string
+          selected_options?: NonNullable<Json>
+          sort_order?: number
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          legacy_shop_variant_id?: string | null
+          prices?: NonNullable<Json>
+          print_ready?: boolean
+          product_id?: string
+          product_uid?: string
+          selected_options?: NonNullable<Json>
+          sort_order?: number
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merch_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "merch_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       newsletter_consents: {
         Row: {

@@ -1,34 +1,31 @@
-import { useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Minus, Plus, Trash2, ShoppingBag, ExternalLink, Loader2 } from "lucide-react";
+import { Minus, Plus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useMerchCartStore } from "@/stores/merchCartStore";
-import { formatShopifyPrice, getFirstImage } from "@/lib/shopify";
+import { formatMerchPrice, getFirstImage, legacyCheckoutUrl, merchImageUrl } from "@/lib/merch";
 import { getMerchDisplayTitle } from "./MerchProductTitle";
 
 const MerchCartDrawer = () => {
   const isOpen = useMerchCartStore((state) => state.isOpen);
   const closeCart = useMerchCartStore((state) => state.closeCart);
   const items = useMerchCartStore((state) => state.items);
-  const isLoading = useMerchCartStore((state) => state.isLoading);
-  const isSyncing = useMerchCartStore((state) => state.isSyncing);
   const updateQuantity = useMerchCartStore((state) => state.updateQuantity);
   const removeItem = useMerchCartStore((state) => state.removeItem);
-  const syncCart = useMerchCartStore((state) => state.syncCart);
-  const getCheckoutUrl = useMerchCartStore((state) => state.getCheckoutUrl);
   const subtotal = useMerchCartStore((state) => state.getSubtotal());
   const currencyCode = items[0]?.price.currencyCode || "CAD";
-
-  useEffect(() => {
-    if (isOpen) syncCart();
-  }, [isOpen, syncCart]);
+  const navigate = useNavigate();
 
   const handleCheckout = () => {
-    const checkoutUrl = getCheckoutUrl();
-    if (checkoutUrl) {
-      window.open(checkoutUrl, "_blank");
-      closeCart();
-    }
+    const variants = items.map((item) => ({
+      quantity: item.quantity,
+      ...(item.product.node.variants.edges.find((v) => v.node.id === item.variantId)?.node ?? { printReady: false, legacyShopVariantId: null }),
+    }));
+    closeCart();
+    // Items whose print artwork is not saved yet still go through the previous shop checkout.
+    const legacy = variants.every((v) => v.printReady) ? null : legacyCheckoutUrl(variants);
+    if (legacy) window.open(legacy, "_blank");
+    else navigate("/shop/merch/checkout");
   };
 
   return (
@@ -56,7 +53,7 @@ const MerchCartDrawer = () => {
                   className="flex gap-3 p-3 rounded-lg bg-muted/50"
                 >
                   <img
-                    src={getFirstImage(item.product.node) || "/placeholder.svg"}
+                    src={merchImageUrl(getFirstImage(item.product.node), 200) || "/placeholder.svg"}
                     alt={getMerchDisplayTitle(item.product.node.handle, item.product.node.title)}
                     className="h-20 w-20 rounded-md object-cover flex-shrink-0 bg-white"
                   />
@@ -86,7 +83,7 @@ const MerchCartDrawer = () => {
                         </button>
                       </div>
                       <p className="text-[14px] font-bold text-foreground">
-                        {formatShopifyPrice(
+                        {formatMerchPrice(
                           (parseFloat(item.price.amount) * item.quantity).toFixed(2),
                           item.price.currencyCode
                         )}
@@ -108,21 +105,17 @@ const MerchCartDrawer = () => {
               <div className="flex items-center justify-between">
                 <span className="text-[14px] text-muted-foreground">Subtotal</span>
                 <span className="text-[18px] font-bold text-foreground">
-                  {formatShopifyPrice(subtotal.toFixed(2), currencyCode)}
+                  {formatMerchPrice(subtotal.toFixed(2), currencyCode)}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground">Shipping and taxes calculated at checkout.</p>
+              <p className="text-[11px] text-muted-foreground">Shipping is calculated at checkout.</p>
               <Button
                 onClick={handleCheckout}
-                disabled={items.length === 0 || isLoading || isSyncing}
+                disabled={items.length === 0}
                 className="w-full h-12 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold text-[14px]"
               >
-                {isLoading || isSyncing ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                ) : (
-                  <ExternalLink className="h-4 w-4 mr-2" />
-                )}
-                Checkout with Shopify
+                <Lock className="h-4 w-4 mr-2" />
+                Checkout
               </Button>
             </div>
           </>

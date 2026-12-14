@@ -1,12 +1,15 @@
 # Roadmap
 
 ## Merch checkout on this site with direct Gelato orders (2026-12-14)
-- [ ] Confirm with a live Gelato check: draft order by store product variant, shipping quote by country.
-- [ ] Own catalogue (prices per region saved from the shop, images copied to site storage), cart on the site.
-- [ ] Stripe checkout for merch, order recorded once (webhook and return page), sent to Gelato as draft until approved.
-- [ ] Merch Orders admin: approve/send, retry, status and tracking.
+- [x] Live Gelato check 03:40 UTC: quotes need a full address; store-variant orders come out not connected (no artwork); product code plus print file gives a priced draft; same order reference returns the same order; all practice drafts deleted.
+- [x] Own catalogue (prices per region saved from the shop, photos copied onto the site), cart on the site.
+- [x] Stripe checkout for merch, order recorded once (webhook and return page), sent to Gelato automatically; 12 tests pass; browser check on desktop and phone reached the Stripe payment page with CA$25.99 + CA$8.37 shipping. No real payment made.
+- [x] Merch Orders admin: send again, status and tracking (not yet seen with a real order).
+- [ ] After artwork: save files privately, mark options print-ready, place one real paid order end to end, then remove the fallback.
+- [ ] New Gelato products need a regional price and photos before they can be sold on the site (no admin screen for this yet).
 - [ ] Disconnect Shopify (store connection, order webhook, code, secret) only after the new checkout is verified.
-- [ ] Owner answers pending: shipping charge (in use: Gelato's cost), printing (in use: wait for approval).
+- [x] Owner decisions 04:03 UTC: customers pay Gelato's shipping cost; paid orders are sent to Gelato automatically (no approval step).
+- [ ] Owner uploads print artwork for tee, bottle and tote; until saved, checkout falls back to the existing shop checkout.
 
 ## Mixam automatic Dan & Daria printing (2026-12-13)
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.

@@ -10,11 +10,11 @@ import {
 } from "@/components/ui/accordion";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import {
-  formatShopifyPrice,
+  formatMerchPrice,
   getProductImages,
-  shopifyImageUrl,
-  type ShopifyProduct,
-} from "@/lib/shopify";
+  merchImageUrl,
+  type MerchProduct,
+} from "@/lib/merch";
 import { toast } from "sonner";
 import {
   getMerchCategory,
@@ -23,11 +23,11 @@ import {
 } from "./MerchProductTitle";
 
 interface Props {
-  product: ShopifyProduct["node"];
+  product: MerchProduct["node"];
 }
 
 /**
- * Split a raw Shopify product description into intro copy plus optional
+ * Split a raw product description into intro copy plus optional
  * Size Guide / Care Instructions sections. Falls back to putting everything
  * in `intro` when no matching headings are found.
  */
@@ -124,8 +124,8 @@ function FormattedText({ text }: { text: string }) {
 }
 
 /**
- * Per-product visible main description overrides, keyed by Shopify product handle.
- * Use this when the Shopify description contains extra sections (size chart,
+ * Per-product visible main description overrides, keyed by product handle.
+ * Use this when the saved description contains extra sections (size chart,
  * care instructions) that we want to hide from the main copy area and only
  * surface via the collapsible accordions below.
  */
@@ -187,7 +187,7 @@ const MerchProductDetail = ({ product }: Props) => {
   const navigate = useNavigate();
   const addItem = useMerchCartStore((state) => state.addItem);
   const openCart = useMerchCartStore((state) => state.openCart);
-  const isLoading = useMerchCartStore((state) => state.isLoading);
+  const isLoading = false;
 
   const options = product.options || [];
   const variants = useMemo(
@@ -271,7 +271,7 @@ const MerchProductDetail = ({ product }: Props) => {
             <div className="relative rounded-2xl overflow-hidden bg-muted aspect-[4/5] group">
               {activeImage ? (
                 <img
-                  src={shopifyImageUrl(activeImage.url, 900)}
+                  src={merchImageUrl(activeImage.url, 900)}
                   alt={activeImage.altText || product.title}
                   className="w-full h-full object-cover"
                   width={900}
@@ -328,7 +328,7 @@ const MerchProductDetail = ({ product }: Props) => {
                       }`}
                     >
                       <img
-                        src={shopifyImageUrl(img.url, 200)}
+                        src={merchImageUrl(img.url, 200)}
                         alt={img.altText || `${product.title} thumbnail ${i + 1}`}
                         className="w-full h-full object-cover"
                         loading="lazy"
@@ -349,7 +349,7 @@ const MerchProductDetail = ({ product }: Props) => {
               <MerchProductTitle handle={product.handle} title={product.title} />
             </h1>
             <p className="text-[24px] md:text-[28px] font-bold text-foreground mb-7">
-              {formatShopifyPrice(
+              {formatMerchPrice(
                 selectedVariant?.price.amount || product.priceRange.minVariantPrice.amount,
                 selectedVariant?.price.currencyCode || product.priceRange.minVariantPrice.currencyCode
               )}

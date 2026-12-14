@@ -99,38 +99,26 @@ async function fetchBlogEntries(): Promise<SitemapEntry[]> {
 
 
 // Real published merch product URLs (never the dynamic /shop/merch/:handle placeholder).
-const SHOPIFY_STOREFRONT_URL =
-  "https://wix-whisper-layer-8yzs2.myshopify.com/api/2025-07/graphql.json";
-const SHOPIFY_STOREFRONT_TOKEN = "9a650bbe2ebffac0c2d96cacb8963043";
+const MERCH_CATALOGUE_URL =
+  "https://haafpznzuazanylcelse.supabase.co/rest/v1/merch_products?select=handle,updated_at&is_active=eq.true";
+const PUBLISHABLE_KEY = "sb_publishable_KjTavIF5UG8BXd9pACjTTQ_6SKfcbi7";
 
 async function fetchMerchEntries(): Promise<SitemapEntry[]> {
   try {
-    const res = await fetch(SHOPIFY_STOREFRONT_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Shopify-Storefront-Access-Token": SHOPIFY_STOREFRONT_TOKEN,
-      },
-      body: JSON.stringify({
-        query: `{ products(first: 100) { edges { node { handle updatedAt } } } }`,
-      }),
-    });
+    const res = await fetch(MERCH_CATALOGUE_URL, { headers: { apikey: PUBLISHABLE_KEY } });
     if (!res.ok) {
-      console.warn(`[sitemap] Shopify fetch failed: ${res.status}`);
+      console.warn(`[sitemap] Merch catalogue fetch failed: ${res.status}`);
       return [];
     }
-    const json = (await res.json()) as {
-      data?: { products?: { edges?: Array<{ node: { handle: string; updatedAt: string } }> } };
-    };
-    const edges = json.data?.products?.edges ?? [];
-    return edges.map((e) => ({
-      path: `/shop/merch/${e.node.handle}`,
-      lastmod: (e.node.updatedAt || "").split("T")[0] || undefined,
+    const rows = (await res.json()) as Array<{ handle: string; updated_at: string }>;
+    return rows.map((row) => ({
+      path: `/shop/merch/${row.handle}`,
+      lastmod: (row.updated_at || "").split("T")[0] || undefined,
       changefreq: "weekly" as const,
       priority: "0.6",
     }));
   } catch (err) {
-    console.warn(`[sitemap] Shopify fetch error: ${(err as Error).message}`);
+    console.warn(`[sitemap] Merch catalogue fetch error: ${(err as Error).message}`);
     return [];
   }
 }
