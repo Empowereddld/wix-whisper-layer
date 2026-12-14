@@ -15,11 +15,8 @@ import BooksGroupHeading from "@/components/books/BooksGroupHeading";
 import BooksFaqSection from "@/components/books/BooksFaqSection";
 import ContinueExploringSection from "@/components/books/ContinueExploringSection";
 import { BOOKS_FAQ } from "@/components/books/booksFaq";
-import coverDan from "@/assets/book-dan-paper-airplane.webp";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
-import coverFriends from "@/assets/book-dan-daria-make-friends.webp";
-import coverParty from "@/assets/book-birthday-party-cover.webp";
-import coverTheatre from "@/assets/book-theatre-exchange-cover.webp";
+import { BOOKS } from "@/lib/booksCatalogue";
 
 const PAGE_URL = `${BASE_URL}/shop/books`;
 const ORG_ID = `${BASE_URL}/#organization`;
@@ -43,21 +40,6 @@ const AUTHORS = [
   },
 ];
 const authorRefs = AUTHORS.map((a) => ({ "@id": a["@id"] }));
-
-const BOOKS = [
-  { id: "dan-and-the-paper-airplane", name: "Dan and the Paper Airplane", image: coverDan, position: 1,
-    description: "A picture book that helps children recognize language challenges and experience what it feels like to live with DLD.",
-    inLanguage: ["en", "fr", "es", "cs", "cy", "fa"] },
-  { id: "dan-and-daria-make-friends", name: "Dan & Daria Make Friends", image: coverFriends, position: 2,
-    description: "A story about friendship, self-advocacy, and being brave for children with Developmental Language Disorder.",
-    inLanguage: ["en", "fr", "cy"] },
-  { id: "dan-and-daria-birthday-party", name: "Dan and Daria Go to a Birthday Party", image: coverParty, position: 3,
-    description: "Explores what DLD looks like in social settings and helps children find their voice through the Pause Button strategy.",
-    inLanguage: "en" },
-  { id: "dan-and-daria-theatre-exchange", name: "Dan & Daria and the Theatre Exchange", image: coverTheatre, position: 4,
-    description: "A story about being brave when words are hard, exploring anxiety, self-advocacy, and finding people who understand DLD.",
-    inLanguage: "en" },
-];
 
 const bookEntity = (b: { id: string; name: string; image: string; description: string; inLanguage: string | string[] }, extra: Record<string, unknown> = {}) => ({
   "@type": "Book",

@@ -45,6 +45,7 @@ const ParentGuidebook = lazy(() => import("./pages/ParentGuidebook"));
 const ShopPaymentSuccess = lazy(() => import("./pages/ShopPaymentSuccess"));
 const GuidebookAccess = lazy(() => import("./pages/GuidebookAccess"));
 const BulkOrders = lazy(() => import("./pages/BulkOrders"));
+const ShopAll = lazy(() => import("./pages/ShopAll"));
 const ShopMerch = lazy(() => import("./pages/ShopMerch"));
 const ShopMerchProduct = lazy(() => import("./pages/ShopMerchProduct"));
 const WorkWithUs = lazy(() => import("./pages/WorkWithUs"));
@@ -159,6 +160,7 @@ const App = () => (
               <Route path="/blog/dld-vs-autism" element={<Navigate to="/resources/blog/autism-vs-dld-understand-the-difference" replace />} />
               <Route path="/resources/blog/dld-vs-autism" element={<Navigate to="/resources/blog/autism-vs-dld-understand-the-difference" replace />} />
               <Route path="/shop" element={<Shop />} />
+              <Route path="/shop/all" element={<ShopAll />} />
               <Route path="/shop/books" element={<Books />} />
               <Route path="/shop/parent-guidebook" element={<ParentGuidebook />} />
               <Route path="/shop/payment-success" element={<ShopPaymentSuccess />} />

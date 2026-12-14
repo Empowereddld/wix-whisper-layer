@@ -1,0 +1,118 @@
+import { Link } from "react-router-dom";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
+import SEOHead from "@/components/SEOHead";
+import ChoosePathCTA from "@/components/ChoosePathCTA";
+import MerchProductGrid from "@/components/merch/MerchProductGrid";
+import { BOOKS } from "@/lib/booksCatalogue";
+import coverGuide from "@/assets/book-parent-guidebook.webp";
+
+const AMAZON_URL = "https://mybook.to/nwINcA";
+const eyebrow = "text-[11px] md:text-[12px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-3";
+const heading = "text-[28px] md:text-[36px] lg:text-[42px] font-black text-foreground leading-[1.1]";
+const card = "flex flex-col bg-muted rounded-xl border border-border/40 overflow-hidden";
+const primaryButton = "inline-flex items-center justify-center min-h-11 px-6 bg-deep-purple text-deep-purple-foreground text-[13px] font-semibold rounded-md hover:bg-deep-purple/90 transition-colors duration-200";
+const textLink = "inline-flex items-center min-h-11 text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-primary/80";
+
+const ShopAll = () => {
+  return (
+    <div className="min-h-screen flex flex-col">
+      <SEOHead
+        title="Shop All DLD Books, Guides & Merch | Empowered DLD"
+        description="Browse everything in the Empowered DLD shop in one place: the Living Life with DLD storybooks, the Parent Guidebook, and DLD awareness merch."
+        path="/shop/all"
+        breadcrumbs={[
+          { name: "Home", path: "/" },
+          { name: "Shop", path: "/shop" },
+          { name: "Shop All", path: "/shop/all" },
+        ]}
+      />
+      <Header />
+      <main className="flex-1">
+        <section className="bg-deep-purple py-20 md:py-24">
+          <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-5">
+            <p className="text-[11px] md:text-[12px] font-bold uppercase tracking-[0.22em] text-white/60">SHOP ALL</p>
+            <h1 className="text-[32px] md:text-[48px] lg:text-[56px] font-black text-white leading-[1.1] max-w-[800px]">Everything in One Place</h1>
+            <p className="text-[14px] md:text-[16px] text-white/80 leading-[1.7] max-w-[620px]">
+              Storybooks, the Parent Guidebook, and awareness merch that help more people understand Developmental Language Disorder.
+            </p>
+            <nav aria-label="Shop sections" className="flex flex-wrap justify-center gap-3 mt-2">
+              {[["Books", "#books"], ["Parent Guidebook", "#guidebook"], ["Merch", "#shop"]].map(([label, href]) => (
+                <a key={href} href={href} className="inline-flex items-center justify-center min-h-11 px-5 rounded-md border border-white/40 text-white text-[13px] font-semibold hover:bg-white/10 transition-colors duration-200">{label}</a>
+              ))}
+            </nav>
+          </div>
+        </section>
+
+        <section id="books" className="py-16 md:py-24 bg-background scroll-mt-24">
+          <div className="max-w-[1300px] mx-auto px-6 md:px-8">
+            <div className="mb-10 md:mb-14 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className={eyebrow}>LIVING LIFE WITH DLD</p>
+                <h2 className={heading}>Storybooks</h2>
+              </div>
+              <Link to="/shop/books" className={textLink}>Read about each book</Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
+              {BOOKS.map((book) => (
+                <article key={book.id} className={card}>
+                  <div className="aspect-square bg-white flex items-center justify-center p-5">
+                    <img src={book.image} alt={`Cover of ${book.name}`} loading="lazy" className="w-full h-full object-contain" />
+                  </div>
+                  <div className="p-6 flex flex-col flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Book {book.position}</p>
+                    <h3 className="text-[18px] font-bold text-foreground leading-tight mb-2">{book.name}</h3>
+                    <p className="text-[13px] md:text-[14px] text-muted-foreground leading-relaxed mb-5 flex-1">{book.description}</p>
+                    <a href={AMAZON_URL} target="_blank" rel="noopener noreferrer" className={primaryButton} aria-label={`Buy ${book.name} on Amazon`}>Buy on Amazon</a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="guidebook" className="py-16 md:py-24 bg-primary/5 scroll-mt-24">
+          <div className="max-w-[1300px] mx-auto px-6 md:px-8">
+            <div className="mb-10 md:mb-14">
+              <p className={eyebrow}>FOR PARENTS</p>
+              <h2 className={heading}>Parent Guidebook</h2>
+            </div>
+            <article className="flex flex-col md:flex-row bg-background rounded-xl border border-border/40 overflow-hidden">
+              <div className="md:w-[320px] flex-shrink-0 bg-white flex items-center justify-center p-6">
+                <img src={coverGuide} alt="Cover of Dan and the Paper Airplane: Parent Guidebook" loading="lazy" className="max-h-[300px] w-auto object-contain rounded-md" />
+              </div>
+              <div className="p-6 md:p-10 flex flex-col justify-center">
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Digital guide</p>
+                <h3 className="text-[20px] md:text-[24px] font-bold text-foreground leading-tight mb-3">Dan and the Paper Airplane: Parent Guidebook</h3>
+                <p className="text-[14px] md:text-[15px] text-muted-foreground leading-relaxed max-w-[560px] mb-4">
+                  A practical companion for parents with conversation prompts, strategies, and confidence-building activities to use alongside Dan and the Paper Airplane.
+                </p>
+                <p className="text-[17px] font-bold text-foreground mb-5">$9.99 USD</p>
+                <div><Link to="/shop/parent-guidebook" className={primaryButton}>View the Parent Guidebook</Link></div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <MerchProductGrid />
+
+        <section className="pb-16 md:pb-24 bg-background">
+          <div className="max-w-[1300px] mx-auto px-6 md:px-8">
+            <div className="rounded-xl border border-border/40 bg-muted p-6 md:p-8 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-[18px] md:text-[20px] font-bold text-foreground mb-1">Ordering for a school, clinic, or organization?</h2>
+                <p className="text-[14px] text-muted-foreground">Ask about bulk orders of the Living Life with DLD books.</p>
+              </div>
+              <Link to="/shop/bulk-orders" className={primaryButton}>Explore Bulk Orders</Link>
+            </div>
+          </div>
+        </section>
+
+        <ChoosePathCTA />
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+export default ShopAll;

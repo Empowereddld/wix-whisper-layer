@@ -22,6 +22,7 @@ const resourcesLinks = [
 ];
 
 const shopLinks = [
+  { label: "Shop All", href: "/shop/all" },
   { label: "Books", href: "/shop/books" },
   { label: "Parent Guidebook", href: "/shop/parent-guidebook" },
   { label: "Bulk Orders", href: "/shop/bulk-orders" },
