@@ -22,7 +22,7 @@ type Order = {
 type Preview = { ready: boolean; message?: string; paymentMethod?: string; billingAddress?: Address;
   specification?: { product: string; copies: number | null; components: { type: string; pages: number | null; binding: string | null; lamination: string | null }[] } };
 
-class PrintError extends Error { fields?: Record<string, string>; }
+class PrintError extends Error { fields?: Record<string, string>; outcome?: string; }
 
 async function invoke<T>(body: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase.functions.invoke("mixam-print", { body });
@@ -32,6 +32,7 @@ async function invoke<T>(body: Record<string, unknown>): Promise<T> {
       const details = await error.context.json().catch(() => null);
       if (details?.error) failure.message = details.error;
       failure.fields = details?.fields;
+      if (details?.outcome === "failed" || details?.outcome === "needs_review") failure.outcome = details.outcome;
     }
     throw failure;
   }
@@ -86,13 +87,22 @@ export default function AdminPrintOrders() {
       product_label: form.product_label, specification: form.specification, copies: Number(form.copies), cover_url: form.cover_url, body_url: form.body_url, mode: form.mode,
       delivery: Object.fromEntries(DELIVERY.map(key => [key, form[key]])),
     } }),
-    onSuccess: async () => { setFormOpen(false); setForm(EMPTY); setFields({}); await reload(); toast.success("Print order saved. Review it before sending it to Mixam."); },
+    onSuccess: async () => {
+      window.__lovableEvents?.track?.("project.print_order_created", { mode: form.mode === "live" ? "live" : "test" });
+      setFormOpen(false); setForm(EMPTY); setFields({}); await reload(); toast.success("Print order saved. Review it before sending it to Mixam."); },
     onError: (error: PrintError) => { setFields(error.fields || {}); toast.error(error.message); },
   });
   const send = useMutation({
     mutationFn: (id: string) => invoke<{ outcome: string }>({ action: "send", id, confirmed: true }),
-    onSuccess: () => toast.success("Order sent to Mixam."),
-    onError: (error: PrintError) => toast.error(error.message),
+    onSuccess: () => {
+      window.__lovableEvents?.track?.("project.print_order_submitted", { mode: reviewing?.mode === "live" ? "live" : "test", outcome: "submitted" });
+      toast.success("Order sent to Mixam.");
+    },
+    onError: (error: PrintError) => {
+      // Counted only when Mixam was actually contacted; refusals before sending carry no outcome.
+      if (error.outcome) window.__lovableEvents?.track?.("project.print_order_submitted", { mode: reviewing?.mode === "live" ? "live" : "test", outcome: error.outcome });
+      toast.error(error.message);
+    },
     onSettled: async () => { setReviewId(null); await reload(); },
   });
   const cancel = useMutation({
@@ -102,7 +112,10 @@ export default function AdminPrintOrders() {
   });
   const refresh = useMutation({
     mutationFn: (id: string) => invoke<{ outcome: string; message?: string }>({ action: "refresh", id }),
-    onSuccess: result => toast.success(result.message || (result.outcome === "not_received" ? "Mixam has no record of this order. You can review and send it again." : "Status updated from Mixam.")),
+    onSuccess: result => {
+      if (["updated", "found", "waiting", "not_received"].includes(result.outcome)) window.__lovableEvents?.track?.("project.print_order_status_updated", { outcome: result.outcome });
+      toast.success(result.message || (result.outcome === "not_received" ? "Mixam has no record of this order. You can review and send it again." : "Status updated from Mixam."));
+    },
     onError: (error: PrintError) => toast.error(error.message), onSettled: reload,
   });
 
@@ -160,7 +173,10 @@ export default function AdminPrintOrders() {
             {order.tracking?.length ? <ul className="text-sm">{order.tracking.map((shipment, index) => <li key={index}>Shipped with {shipment.courier || "courier"}{shipment.number ? `, tracking ${shipment.number}` : ""}{shipment.url ? <> · <a className="text-primary underline" href={shipment.url} target="_blank" rel="noopener noreferrer">Track shipment</a></> : null}</li>)}</ul> : null}
             <div className="flex flex-wrap gap-2 pt-1">
               {["awaiting_review", "failed"].includes(order.status) && order.delivery_address ? <>
-                <Button size="sm" disabled={busy} onClick={() => { setConfirmed(false); setReviewId(order.id); }}>Review and send</Button>
+                <Button size="sm" disabled={busy} onClick={() => {
+                  window.__lovableEvents?.track?.("project.print_order_review_opened", { mode: order.mode === "live" ? "live" : "test", after_refusal: order.status === "failed" });
+                  setConfirmed(false); setReviewId(order.id);
+                }}>Review and send</Button>
                 <Button size="sm" variant="outline" disabled={busy} onClick={() => cancel.mutate(order.id)}>Cancel order</Button></> : null}
               {order.status === "submitted" ? <Button size="sm" variant="outline" disabled={busy} onClick={() => refresh.mutate(order.id)}>Update status</Button> : null}
               {["needs_review", "submitting"].includes(order.status) ? <Button size="sm" variant="outline" disabled={busy} onClick={() => refresh.mutate(order.id)}>Check with Mixam</Button> : null}

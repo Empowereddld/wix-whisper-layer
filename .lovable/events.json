@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.print_order_created": {
+      "event_schema_version": 1,
+      "description": "An administrator saved a new Mixam print order for review in Print Orders.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "test",
+              "live"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "type": "object"
+      }
+    },
+    "project.print_order_review_opened": {
+      "event_schema_version": 1,
+      "description": "An administrator opened the review step for a print order before sending it to Mixam.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "after_refusal": {
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "test",
+              "live"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "after_refusal"
+        ],
+        "type": "object"
+      }
+    },
+    "project.print_order_status_updated": {
+      "event_schema_version": 1,
+      "description": "An administrator refreshed a print order's status from Mixam; outcome is updated, found, waiting or not_received.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "updated",
+              "found",
+              "waiting",
+              "not_received"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      }
+    },
+    "project.print_order_submitted": {
+      "event_schema_version": 1,
+      "description": "An administrator confirmed and sent a print order to Mixam; outcome says whether Mixam accepted it, refused it, or gave no clear answer.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "test",
+              "live"
+            ],
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "submitted",
+              "failed",
+              "needs_review"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "outcome"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}
