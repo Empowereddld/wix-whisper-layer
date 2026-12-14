@@ -56,8 +56,8 @@ const ShopAll = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
               {BOOKS.map((book) => (
                 <article key={book.id} className={card}>
-                  <div className="aspect-square bg-white flex items-center justify-center p-5">
-                    <img src={book.image} alt={`Cover of ${book.name}`} loading="lazy" className="w-full h-full object-contain" />
+                  <div className="relative aspect-square bg-white overflow-hidden">
+                    <img src={book.image} alt={`Cover of ${book.name}`} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-5" />
                   </div>
                   <div className="p-6 flex flex-col flex-1">
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Book {book.position}</p>
