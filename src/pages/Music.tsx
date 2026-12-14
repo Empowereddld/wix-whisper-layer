@@ -84,7 +84,21 @@ const Music = () => (
         </div>
       </section>
 
-      <section className="pb-20 md:pb-[120px]">
+      <section className="bg-muted py-20 md:py-[100px]">
+        <div className="container px-6 md:px-8 mx-auto max-w-[760px] text-center space-y-5">
+          <h2 className="text-[28px] md:text-[36px] font-bold text-foreground leading-[1.15]">
+            Created with Lived Experience
+          </h2>
+          <p className={p}>
+            This is what happens when passionate advocates from Canada, the USA, the UK, Australia, and Korea come together! Our music is created in collaboration with individuals with DLD and other language disorders, as well as family members. A heartfelt thank you to Tammy McRae, Juliana Hirn, Sadie and Arden Lyons, Brandon Lee, Aiden Galano, Lydia Knight, Sarah Deveraux, and Joel Bouchard for helping us create meaningful, empowering songs grounded in lived experience.
+          </p>
+          <p className="text-[15px] md:text-[16px] font-bold text-primary tracking-[0.02em]">
+            #TogetherforDLD
+          </p>
+        </div>
+      </section>
+
+      <section className="py-20 md:py-[120px]">
         <div className="container px-6 md:px-8 grid gap-10 lg:grid-cols-2 lg:gap-16 items-center">
           <img src={whyCreated} alt="Girl listening to music on headphones in her bedroom" width={900} height={1125} loading="lazy" className="w-full max-w-[380px] mx-auto aspect-[4/5] object-cover object-top rounded-xl" />
           <div className="space-y-5">
