@@ -274,4 +274,4 @@
 ## Gelato catalogue (2026-12-14)
 - [x] Saved Gelato catalogue, weekly automatic sync, admin "Sync from Gelato" button and Gelato Products admin page
 - [ ] Confirm the first weekly automatic sync appears in Recent syncs (runs Monday 04:26 UTC)
-- [ ] Checkout choice for Gelato products: waiting on owner (existing shop checkout stays in use meanwhile)
+- [x] Checkout choice for Gelato products: owner chose to keep the existing shop checkout (2026-12-14)
