@@ -1,5 +1,13 @@
 # Roadmap
 
+## Merch checkout on this site with direct Gelato orders (2026-12-14)
+- [ ] Confirm with a live Gelato check: draft order by store product variant, shipping quote by country.
+- [ ] Own catalogue (prices per region saved from the shop, images copied to site storage), cart on the site.
+- [ ] Stripe checkout for merch, order recorded once (webhook and return page), sent to Gelato as draft until approved.
+- [ ] Merch Orders admin: approve/send, retry, status and tracking.
+- [ ] Disconnect Shopify (store connection, order webhook, code, secret) only after the new checkout is verified.
+- [ ] Owner answers pending: shipping charge (in use: Gelato's cost), printing (in use: wait for approval).
+
 ## Mixam automatic Dan & Daria printing (2026-12-13)
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
 - [x] Add server-written, administrator-readable print-order tracking without touching existing purchases.
