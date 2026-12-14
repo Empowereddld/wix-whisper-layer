@@ -6,8 +6,9 @@
 - [x] Prepare protected Print Orders portal and configuration handler; 94 website tests pass, actual administrator desktop/mobile/refresh and signed-out redirect pass; live status/empty-ledger checks pass, invalid caller 401 and submit action 400.
 - [x] Retrieve official OpenAPI specification (mixam.ca `/v3/api-docs/public`, saved in Files 2026-12-14).
 - [x] Order submission with administrator review, test-only sending, status updates and Mixam notifications (2026-12-14); 18 tests pass, administrator desktop/phone check passes.
-- [ ] Save Mixam account email and password (one-hour token was not accepted), then send and verify one test order end to end.
-- [ ] Owner decision: paid printing off, card saved at Mixam, or Mixam credit account (question open; test-only in use).
+- [x] Mixam account sign-in saved; live check 02:55 UTC: connected, billing address ready, specification lookup returns the reviewed copy count.
+- [ ] Owner sends one test order with real print files from Print Orders; verify Mixam's reply, status updates and proof.
+- [x] Owner decision 2026-12-14: test orders only for now; paid printing stays off until the owner switches it on.
 - [ ] Customer-facing physical-book checkout feeding this review queue: needs editions, print files, prices and shipping decisions. Existing Amazon and digital sales remain unchanged.
 - [ ] Publication and paid printing remain held for explicit approval.
 
