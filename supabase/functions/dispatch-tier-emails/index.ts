@@ -9,6 +9,7 @@
 //   Tier 6 = 500 pts  -> email7_tier6_founder (first 20) OR email7b_tier6_legend
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { issueRewardLinkToken } from "../_shared/rewardFile.ts";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -104,6 +105,13 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available) {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "campaign_status_unavailable" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     // Pull verified users at/above the lowest tier threshold who still have at least
     // one tier email pending. Cap batch to keep cron run short.
     const { data: candidates, error } = await supabase
@@ -145,12 +153,11 @@ Deno.serve(async (req) => {
               "assign_founder_slot",
               { p_user_id: u.id, p_cap: FOUNDER_SLOT_CAP }
             );
-            if (slotErr) {
-              console.error("assign_founder_slot failed:", slotErr);
-            } else {
-              const row = Array.isArray(slotRows) ? slotRows[0] : slotRows;
-              if (row?.slot_number) founderSlot = row.slot_number;
+            const row = Array.isArray(slotRows) ? slotRows[0] : slotRows;
+            if (slotErr || (!row?.slot_number && row?.cap_reached !== true)) {
+              throw new Error("Founder reward allocation could not be confirmed");
             }
+            founderSlot = row.slot_number;
           }
 
           if (founderSlot && founderSlot <= FOUNDER_SLOT_CAP) {
@@ -175,6 +182,7 @@ Deno.serve(async (req) => {
                 founder_slot_number: founderSlot ?? undefined,
                 referral_count: u.invite_count ?? 0,
                 claim_url: claimUrl,
+                campaign_closed: campaign.state?.closed === true,
               },
             },
           });
@@ -208,6 +216,7 @@ Deno.serve(async (req) => {
                 referral_link: referralLink,
                 points_to_next: t.pointsToNext,
                 guide_download_url: t.template === "email3_tier2" ? await efGuideUrl(u.id) : undefined,
+                campaign_closed: campaign.state?.closed === true,
               },
             },
           });

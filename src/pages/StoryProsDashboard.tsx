@@ -46,6 +46,7 @@ import CompleteProfileCard from "@/components/waitlist/CompleteProfileCard";
 import EditProfileDialog from "@/components/waitlist/EditProfileDialog";
 import SuggestionBox from "@/components/waitlist/SuggestionBox";
 import { useStorybuildersWaitlist } from "@/hooks/useStorybuildersWaitlist";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 import { useIsMobile } from "@/hooks/use-mobile";
 import {
   TIER_NAMES,
@@ -69,6 +70,10 @@ import shareCardImage from "@/assets/storypros-share-card.jpg";
 
 const StoryProsDashboard = () => {
   const wl = useStorybuildersWaitlist();
+  const campaignStatus = useStoryProsCampaign();
+  const campaignOfficiallyClosed = campaignStatus.available && campaignStatus.closed;
+  const campaignCanEarn = campaignStatus.available && !campaignStatus.closed;
+  const campaignPaused = !campaignCanEarn;
   const { user } = useAuth();
   const [copied, setCopied] = useState(false);
   const [resending, setResending] = useState(false);
@@ -100,6 +105,12 @@ const StoryProsDashboard = () => {
     if (roleDraft === "speech_pro" && wl.speechProfessionalVerified) {
       toast.info("You've already claimed your +50 Speech Professional bonus.");
       setRoleEditOpen(false);
+      return;
+    }
+    if (campaignPaused && roleDraft === "speech_pro" && !wl.isSpeechProfessional) {
+      toast.info(campaignOfficiallyClosed
+        ? "New founding-campaign point claims are closed. Contact us if you need help with an existing claim."
+        : "Campaign status is temporarily unavailable. Existing member details remain safe; please try again shortly.");
       return;
     }
     setSavingRole(true);
@@ -319,7 +330,7 @@ const StoryProsDashboard = () => {
       if (!sessionStorage.getItem(flagKey)) {
         sessionStorage.setItem(flagKey, "1");
         toast.error(
-          "This link is no longer valid. Try finding your dashboard again or sign up.",
+          "Request a fresh dashboard link using your founding member email.",
           { duration: 7000 }
         );
       }
@@ -335,7 +346,7 @@ const StoryProsDashboard = () => {
       const flagKey = "sp_dashboard_redirect_notified";
       if (!sessionStorage.getItem(flagKey)) {
         sessionStorage.setItem(flagKey, "1");
-        toast.info("Sign in or join the Story Pros waitlist to see your dashboard.", {
+        toast.info("Enter your founding member email to access your dashboard.", {
           duration: 6000,
         });
       }
@@ -371,7 +382,7 @@ const StoryProsDashboard = () => {
   // flip emailVerified once they click the verify link, and the full
   // dashboard will render automatically.
   if (!wl.emailVerified) {
-    return <UnverifiedDashboardView wl={wl} resending={resending} onResend={handleResendVerification} />;
+    return <UnverifiedDashboardView wl={wl} resending={resending} onResend={handleResendVerification} campaignStatus={campaignStatus} />;
   }
 
   const currentTier = wl.currentTier;
@@ -626,7 +637,9 @@ const StoryProsDashboard = () => {
                         <p className="text-[11px] text-muted-foreground mt-0.5">
                           {wl.speechProfessionalVerified
                             ? "Confirmed ✓ (+50 pts awarded)"
-                            : "+50 pts awarded on confirm"}
+                        : campaignOfficiallyClosed
+                          ? "Existing claims may be verified during the grace period"
+                          : campaignCanEarn ? "+50 pts awarded on confirm" : "Campaign status is being checked"}
                         </p>
                       )}
                     </div>
@@ -674,7 +687,11 @@ const StoryProsDashboard = () => {
                 </div>
               </div>
               <p className="text-xs sm:text-sm opacity-90 max-w-xs sm:max-w-sm leading-snug">
-                Refer friends to climb the list and unlock founder rewards faster.
+                {campaignOfficiallyClosed
+                  ? "Your founding member status is preserved."
+                  : campaignCanEarn
+                    ? "Refer friends to climb the list and unlock founder rewards faster."
+                    : "Your founding member record remains available while we check campaign status."}
               </p>
             </div>
           </div>
@@ -684,7 +701,7 @@ const StoryProsDashboard = () => {
       {wl.emailVerified && <StoryProsNewsletterPrompt referralCode={wl.referralCode} dashboardToken={wl.dashboardToken} />}
 
       {/* Complete-your-profile card: shown only after email verified, until profile saved */}
-      {wl.emailVerified && !wl.profileCompleted && (
+      {wl.emailVerified && !wl.profileCompleted && campaignCanEarn && (
         <CompleteProfileCard onSubmit={wl.completeProfile} />
       )}
 
@@ -700,7 +717,11 @@ const StoryProsDashboard = () => {
               <div className="flex items-start gap-2.5 flex-1 min-w-0">
                 <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-amber-600 shrink-0 mt-0.5" />
                 <div className="text-sm text-amber-900 leading-snug">
-                  <strong>Verify your email to unlock +15 points</strong> and start earning referrals.
+                  {campaignOfficiallyClosed
+                    ? <><strong>Verify your email during the 14-day grace period</strong> to confirm your pre-closure signup.</>
+                    : campaignCanEarn
+                      ? <><strong>Verify your email to unlock +15 points</strong> and start earning referrals.</>
+                      : <><strong>Your signup details remain safe.</strong> We're checking the campaign status before showing verification options.</>}
                   Check your inbox (and your <em>Promotions</em> or <em>Spam</em> folder, just in case).
                 </div>
               </div>
@@ -715,6 +736,38 @@ const StoryProsDashboard = () => {
             </div>
           </div>
         </motion.div>
+      )}
+
+      {campaignOfficiallyClosed && (
+        <motion.section
+          initial={{ y: -10, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="border-b border-[#d8c9f5] bg-gradient-to-r from-[#f3ebff] via-white to-[#f5f0ff]"
+          aria-label="Story Pros founding member transition"
+        >
+          <div className="mx-auto flex max-w-6xl items-start gap-3 px-4 py-5 sm:px-6 lg:px-8 sm:py-6">
+            <Sparkles className="mt-1 h-5 w-5 shrink-0 text-[#7651bd]" aria-hidden="true" />
+            <div>
+              <h2 className="text-lg font-bold text-[#3b1f59] sm:text-xl">The founding campaign is closed. Beta is next!</h2>
+              <p className="mt-2 text-sm leading-relaxed text-[#4e4560]">
+                Your member record, points, rewards, dashboard access, eligible beta access and lifetime pricing commitments remain protected. We'll share onboarding details when confirmed.
+              </p>
+            </div>
+          </div>
+        </motion.section>
+      )}
+
+      {!campaignStatus.available && (
+        <motion.section
+          initial={{ y: -10, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="border-b border-amber-200 bg-amber-50"
+          aria-label="Story Pros campaign status"
+        >
+          <div className="mx-auto max-w-6xl px-4 py-4 text-sm leading-relaxed text-amber-950 sm:px-6 lg:px-8">
+            We're checking the current Story Pros campaign status. Your founding member account, recorded points, rewards and dashboard access remain available.
+          </div>
+        </motion.section>
       )}
 
       {/* Main content */}
@@ -750,7 +803,9 @@ const StoryProsDashboard = () => {
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">Current Tier</span>
                     <span className="font-semibold text-primary">
-                      {nextThreshold - wl.points} points to next tier
+                      {campaignPaused
+                        ? "Your earned founding member tier is preserved"
+                        : `${nextThreshold - wl.points} points to next tier`}
                     </span>
                   </div>
                 ) : (
@@ -774,7 +829,11 @@ const StoryProsDashboard = () => {
               <p className="text-3xl font-bold text-primary mt-1">{wl.inviteCount}</p>
               {wl.inviteCount === 0 ? (
                 <p className="text-xs text-muted-foreground mt-2 leading-snug">
-                  No referrals yet. Invite your first friend and earn +25 pts (plus a +10 first-referral bonus).
+                  {campaignOfficiallyClosed
+                    ? "Your founding member referral campaign is closed. Existing referral activity and rewards remain recorded."
+                    : campaignCanEarn
+                      ? "No referrals yet. Invite your first friend and earn +25 pts (plus a +10 first-referral bonus)."
+                      : "Your recorded referral activity and rewards remain visible while we check campaign status."}
                 </p>
               ) : (
                 <p className="text-xs text-emerald-600 mt-2 leading-snug font-medium">
@@ -786,6 +845,7 @@ const StoryProsDashboard = () => {
         </div>
 
 
+        {campaignCanEarn && <>
         {/* Referral Link + Share Preview */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 }}>
           <Card className="bg-background border border-border rounded-2xl shadow-sm p-4 sm:p-6">
@@ -895,6 +955,7 @@ const StoryProsDashboard = () => {
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.37 }}>
           <SharePostFlow referralLink={wl.referralLink} onShareTracked={wl.trackShare} />
         </motion.div>
+        </>}
 
         {/* Impact */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.5 }}>
@@ -904,10 +965,12 @@ const StoryProsDashboard = () => {
               {wl.inviteCount === 0 ? (
                 <>
                   <h3 className="font-sans font-bold text-2xl">
-                    Be the first to bring a family in 💜
+                      {campaignPaused ? "Thank you for helping build Story Pros 💜" : "Be the first to bring a family in 💜"}
                   </h3>
                   <p className="text-sm opacity-90 max-w-md mx-auto">
-                    Every family who joins through your link helps more kids with DLD find Story Pros at launch. Share your link above to get started.
+                    {campaignPaused
+                      ? "Your support is part of the Story Pros journey. Your founding member record and earned benefits remain preserved."
+                      : "Every family who joins through your link helps more kids with DLD find Story Pros at launch. Share your link above to get started."}
                   </p>
                 </>
               ) : (
@@ -939,6 +1002,7 @@ const StoryProsDashboard = () => {
           >
             <SuggestionBox
               currentTier={currentTier}
+              campaignClosed={campaignPaused}
               referralCode={wl.referralCode}
               dashboardToken={wl.dashboardToken}
               submitSuggestion={wl.submitSuggestion}
@@ -948,7 +1012,7 @@ const StoryProsDashboard = () => {
         )}
 
         {/* Coming up */}
-        {nextThreshold && TIER_REWARDS[currentTier + 1] && (
+        {campaignCanEarn && nextThreshold && TIER_REWARDS[currentTier + 1] && (
           <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.55 }}>
             <Card className="bg-gradient-to-br from-[#f3ebf8] to-white border border-[#8861d4]/20 rounded-2xl shadow-sm p-4 sm:p-6">
               <h3 className="font-sans font-bold text-[#3b1f59] text-lg sm:text-xl mb-2">
@@ -993,6 +1057,7 @@ const StoryProsDashboard = () => {
           </motion.div>
         )}
 
+        {campaignCanEarn && <>
         {/* Follow */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.4 }}>
           <Card className="bg-background border border-border rounded-2xl shadow-sm p-4 sm:p-6">
@@ -1032,8 +1097,10 @@ const StoryProsDashboard = () => {
             </div>
           </Card>
         </motion.div>
+        </>}
 
         {/* How to Earn Points */}
+        {campaignCanEarn && <>
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -1154,6 +1221,7 @@ const StoryProsDashboard = () => {
             </div>
           </Card>
         </motion.div>
+        </>}
 
         {/* Tier rewards / Claim / Coin Packs */}
         <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.42 }}>
@@ -1168,6 +1236,7 @@ const StoryProsDashboard = () => {
                 coins={coinBalance}
                 badges={wl.badges}
                 inventory={wl.rewardsClaimed}
+                campaignClosed={campaignOfficiallyClosed}
                 onClaimReward={(rewardId) => wl.claimReward(rewardId)}
                 onRedeemCoinPack={() => toast.info("Coin pack redemption coming soon.")}
               />
@@ -1185,7 +1254,9 @@ const StoryProsDashboard = () => {
               </div>
               <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                 <p className="text-sm text-muted-foreground leading-snug flex-1 min-w-[200px]">
-                  As a Tier 4 member, you have early access to the Story Pros experience. Try an interactive story below.
+                  {campaignPaused
+                    ? "This interactive story is a preview of the experience. Beta invitations and onboarding details will be shared here when confirmed."
+                    : "As a Tier 4 member, you have early access to the Story Pros experience. Try an interactive story below."}
                 </p>
                 <a
                   href="https://storyprospreview.lovable.app/preview/story/11111111-1111-1111-1111-111111111111"
@@ -1338,20 +1409,35 @@ const UnverifiedDashboardView = ({
   wl,
   resending,
   onResend,
+  campaignStatus,
 }: {
   wl: ReturnType<typeof useStorybuildersWaitlist>;
   resending: boolean;
   onResend: () => void;
+  campaignStatus: ReturnType<typeof useStoryProsCampaign>;
 }) => {
+  const campaignOfficiallyClosed = campaignStatus.available && campaignStatus.closed;
+  const campaignCanEarn = campaignStatus.available && !campaignStatus.closed;
+  const verificationGraceActive = campaignOfficiallyClosed && campaignStatus.verification_grace_active;
   const rawFirst = (wl.name || "").split(" ")[0].trim();
   const hasName = rawFirst.length > 0;
   const headline = hasName ? `You're almost there, ${rawFirst}!` : "You're almost there!";
   const hasEmail = !!(wl.email && wl.email.trim().length > 0);
+  const graceDeadline = campaignStatus.verification_grace_ends_at
+    ? new Date(campaignStatus.verification_grace_ends_at).toLocaleString(undefined, {
+        year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+        timeZoneName: "short",
+      })
+    : null;
   return (
     <div className="min-h-screen bg-white">
       <SEOHead
         title="Verify your email | Story Pros"
-        description="Verify your email to unlock your Story Pros referral link and rewards."
+        description={campaignOfficiallyClosed
+          ? "Verify your email within the Story Pros founding-campaign grace period."
+          : campaignCanEarn
+            ? "Verify your email to unlock your Story Pros referral link and rewards."
+            : "Your Story Pros founding member account remains available while campaign status is checked."}
         path="/storypros/dashboard"
         noindex
       />
@@ -1388,7 +1474,15 @@ const UnverifiedDashboardView = ({
                 {headline}
               </h1>
               <p className="text-sm sm:text-[15px] text-amber-900/90 leading-[1.65] mt-2">
-                {hasEmail ? (
+                {campaignOfficiallyClosed ? (
+                  verificationGraceActive ? (
+                    <>Your founding member signup was received before registration closed. Verify your email within the 14-day grace period{graceDeadline ? <> — by <strong>{graceDeadline}</strong></> : ""} to confirm this pre-closure activity.</>
+                  ) : (
+                    <>The points grace period has ended. Verify your email to open your dashboard and see your saved rewards.</>
+                  )
+                ) : !campaignCanEarn ? (
+                  <>We're checking the current campaign status. Your founding member account and any recorded benefits remain available.</>
+                ) : hasEmail ? (
                   <>
                     We sent a quick verification email to{" "}
                     <strong className="break-all">{wl.email}</strong>. Once you verify, your
@@ -1401,17 +1495,19 @@ const UnverifiedDashboardView = ({
                   </>
                 )}
               </p>
-              <p className="text-amber-900/80 text-[13px] leading-[1.6] mt-3">
-                Check your inbox (and your <em>Promotions</em> or <em>Spam</em> folder, just in case).
-              </p>
-              <button
-                type="button"
-                onClick={onResend}
-                disabled={resending}
-                className="mt-4 inline-flex items-center gap-2 text-[13px] font-semibold text-amber-800 hover:text-amber-900 underline underline-offset-2 disabled:opacity-60"
-              >
-                {resending ? "Sending…" : "Resend verification email"}
-              </button>
+              {campaignStatus.available && <>
+                <p className="text-amber-900/80 text-[13px] leading-[1.6] mt-3">
+                  Check your inbox (and your <em>Promotions</em> or <em>Spam</em> folder, just in case).
+                </p>
+                <button
+                  type="button"
+                  onClick={onResend}
+                  disabled={resending}
+                  className="mt-4 inline-flex items-center gap-2 text-[13px] font-semibold text-amber-800 hover:text-amber-900 underline underline-offset-2 disabled:opacity-60"
+                >
+                  {resending ? "Sending…" : "Resend verification email"}
+                </button>
+              </>}
             </div>
           </div>
         </Card>
@@ -1421,20 +1517,25 @@ const UnverifiedDashboardView = ({
           <div className="flex items-center gap-2 text-muted-foreground mb-2">
             <Lock className="h-4 w-4" />
             <span className="text-xs font-semibold uppercase tracking-wide">
-              Unlocks after verification
+              {campaignOfficiallyClosed ? "Founding member account" : campaignCanEarn ? "Unlocks after verification" : "Founding member account"}
             </span>
           </div>
           <h2 className="text-base sm:text-lg font-bold text-foreground">Your referral link</h2>
           <p className="text-sm text-muted-foreground mt-1.5 leading-[1.6]">
-            Share your personal link to climb tiers, earn Story Coins, and unlock founder rewards.
-            Verify your email above to reveal it.
+            {campaignOfficiallyClosed
+              ? "The founding member campaign is closed. Verifying confirms your existing signup; no new campaign points can be earned."
+              : campaignCanEarn
+                ? "Share your personal link to climb tiers, earn Story Coins, and unlock founder rewards. Verify your email above to reveal it."
+                : "Your founding member record remains safe while we check campaign status."}
           </p>
         </Card>
 
         {/* Tier roadmap */}
         <Card className="bg-background border border-border rounded-2xl p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-base sm:text-lg font-bold text-foreground">Your reward roadmap</h2>
+            <h2 className="text-base sm:text-lg font-bold text-foreground">
+              {campaignOfficiallyClosed ? "Your founding member benefits" : "Your reward roadmap"}
+            </h2>
             <Badge className="bg-primary/10 text-primary">Tier 1</Badge>
           </div>
           <ol className="space-y-3">
@@ -1456,7 +1557,9 @@ const UnverifiedDashboardView = ({
                       </span>
                     </div>
                     <p className="text-[13px] text-muted-foreground leading-[1.55] mt-1">
-                      {reward.description}
+                      {campaignOfficiallyClosed && reward.tier === 4
+                        ? "Eligible members keep their lifetime founder pricing and 200 Story Coins."
+                        : reward.description}
                     </p>
                   </div>
                 </li>

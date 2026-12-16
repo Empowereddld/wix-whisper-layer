@@ -2,7 +2,7 @@
 // reached the verify endpoint (browser/email-scanner mangled the URL).
 //
 // For each unverified user with at least one unused verification token:
-//   1. Call verify_waitlist_and_award(p_waitlist_id, 15)  -> flips
+//   1. Call repair_open_storypros_verification(p_waitlist_id) -> flips
 //      email_verified=true, sets verified_at, adds +15 points.
 //   2. If welcome_sent_at is null, claim it then invoke send-waitlist-email
 //      with template "welcome" (same path verify-email-waitlist uses).
@@ -14,6 +14,7 @@
 // Auth: caller must present a valid Bearer JWT for a user with the admin role.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { awardReferralAfterVerify } from "../_shared/referralAward.ts";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,6 +55,14 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(supabaseUrl, serviceKey);
 
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available) {
+      return new Response(JSON.stringify({ error: "Story Pros campaign status is unavailable." }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const { data: isAdminRows, error: roleErr } = await supabase.rpc("has_role", {
       _user_id: callerId,
       _role: "admin",
@@ -64,6 +73,8 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    if (campaign.state?.closed) return new Response(JSON.stringify({ skipped: true, reason: "member_verification_required" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // ---- Find candidates ---------------------------------------------------
     // Active + unverified + has at least one unused token.
@@ -112,8 +123,8 @@ Deno.serve(async (req) => {
       processed++;
       try {
         const { data: rpcRows, error: rpcErr } = await supabase.rpc(
-          "verify_waitlist_and_award",
-          { p_waitlist_id: u.id, p_bonus: 15 }
+          "repair_open_storypros_verification",
+          { p_waitlist_id: u.id }
         );
         if (rpcErr) throw rpcErr;
         const result: any = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
@@ -147,7 +158,7 @@ Deno.serve(async (req) => {
                     "Content-Type": "application/json",
                   },
                   body: JSON.stringify({
-                    template: "welcome",
+                    template: campaign.state?.closed ? "founding_campaign_closed_welcome" : "welcome",
                     to: result.out_email ?? u.email,
                     data: { name: firstName, referral_code: referralCode },
                   }),

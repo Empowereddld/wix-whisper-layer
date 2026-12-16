@@ -1,0 +1,60 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+export interface StoryProsCampaignStatus {
+  available: boolean;
+  closed: boolean;
+  closed_at: string | null;
+  verification_grace_ends_at: string | null;
+  verification_grace_active: boolean;
+}
+
+const FAIL_CLOSED: StoryProsCampaignStatus = {
+  closed: true,
+  available: false,
+  closed_at: null,
+  verification_grace_ends_at: null,
+  verification_grace_active: false,
+};
+
+/**
+ * Reads the database campaign switch. Start closed and fail closed so a
+ * missing/unavailable status RPC can never expose the founding signup form.
+ */
+export function useStoryProsCampaign() {
+  const [status, setStatus] = useState<StoryProsCampaignStatus>(FAIL_CLOSED);
+
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async () => {
+      const { data, error } = await supabase.rpc("get_storypros_campaign_status");
+      if (cancelled) return;
+      if (error || !data || typeof data !== "object" || Array.isArray(data) || typeof data.closed !== "boolean") {
+        setStatus(FAIL_CLOSED);
+        return;
+      }
+      setStatus({
+        available: true,
+        closed: data.closed === true,
+        closed_at: typeof data.closed_at === "string" ? data.closed_at : null,
+        verification_grace_ends_at:
+          typeof data.verification_grace_ends_at === "string"
+            ? data.verification_grace_ends_at
+            : null,
+        verification_grace_active: data.verification_grace_active === true,
+      });
+    };
+
+    void refresh();
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    const refreshTimer = window.setInterval(() => void refresh(), 30_000);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(refreshTimer);
+    };
+  }, []);
+
+  return status;
+}

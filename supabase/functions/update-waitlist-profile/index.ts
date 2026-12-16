@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     }
 
     // Role updates: validated against known codes. Picking Speech Professional
-    // also flips is_speech_professional = true and auto-awards the +50 bonus.
+    // records a self-claim; an administrator must verify before any bonus.
     // Switching away from Other clears role_other; switching to Other requires it.
     const ALLOWED_ROLES = ["parent", "speech_pro", "other"];
     if (typeof role === "string") {
@@ -232,13 +232,14 @@ Deno.serve(async (req) => {
     // but never speech_professional_verified — admins approve via the
     // verify_speech_professional RPC (SLP Verification Queue) to award points.
 
-    // One-time profile completion +10 bonus.
-    // Only awarded the first time complete_profile=true is sent AND all
-    // required fields (child_age, hopes, hear_about) are present.
+    // Validate profile completeness here, but award the optional campaign
+    // points in one database RPC after saving. That RPC serializes with the
+    // campaign cutoff, so a race can never turn a post-cutoff completion into
+    // points or prevent the profile itself from being saved.
     if (complete_profile === true) {
       const { data: existing } = await supabase
         .from("storybuilders_waitlist")
-        .select("points, profile_completed_at, child_age, hopes, hear_about")
+        .select("profile_completed_at, child_age, hopes, hear_about")
         .eq("id", waitlistId)
         .is("deleted_at", null)
         .maybeSingle();
@@ -250,9 +251,7 @@ Deno.serve(async (req) => {
         const finalHearAbout =
           (updates.hear_about as string | undefined) ?? existing.hear_about;
         if (finalChildAge && finalHopes.length > 0 && finalHearAbout) {
-          const basePoints = (updates.points as number | undefined) ?? existing.points ?? 0;
-          (updates as Record<string, unknown>).points = basePoints + 10;
-          (updates as Record<string, unknown>).profile_completed_at = new Date().toISOString();
+          // The RPC uses the saved profile values and claims completion once.
         } else {
           return new Response(
             JSON.stringify({ error: "Please fill in all profile fields before submitting." }),
@@ -294,6 +293,25 @@ Deno.serve(async (req) => {
       );
     }
 
+    let profileCompletion: { completed: boolean; points_awarded: number } | null = null;
+    if (complete_profile === true) {
+      const { data: completionRows, error: completionError } = await supabase.rpc(
+        "complete_storypros_waitlist_profile",
+        { p_waitlist_id: waitlistId },
+      );
+      const completion = Array.isArray(completionRows) ? completionRows[0] : completionRows;
+      if (completionError || !completion?.completed) {
+        console.error("Story Pros profile completion could not be finalized");
+      } else {
+        profileCompletion = {
+          completed: true,
+          points_awarded: Number(completion.points_awarded) || 0,
+        };
+        data.profile_completed_at = completion.completed_at;
+        data.points = completion.new_points;
+      }
+    }
+
     // Fire admin alert on fresh SLP self-claim transition. Best-effort: failures
     // here must never block the profile update response.
     if (
@@ -325,7 +343,7 @@ Deno.serve(async (req) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, profile: data }),
+      JSON.stringify({ success: true, profile: data, profile_completion: profileCompletion }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err) {

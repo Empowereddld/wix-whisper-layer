@@ -12,10 +12,12 @@ import {
 } from "@/lib/waitlist-constants";
 import { glass, gradients, animations, typography } from "@/lib/glassmorphism";
 import { toast } from "sonner";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 
 const WaitlistUserGuide = () => {
   const navigate = useNavigate();
   const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
+  const campaignStatus = useStoryProsCampaign();
 
   const getTierIcon = (index: number) => {
     const icons = [
@@ -116,6 +118,47 @@ const WaitlistUserGuide = () => {
     navigator.clipboard.writeText(text);
     toast.success("Copied to clipboard!");
   };
+
+  if (campaignStatus.closed) {
+    return (
+      <>
+        <SEOHead
+          title="Story Pros Founding Member Update"
+          description="The founding member referral campaign is closed. Existing members can still access their dashboard and rewards."
+          path="/waitlist-guide"
+          noindex
+        />
+        <div className="min-h-screen bg-gradient-to-b from-[#f3ebf8] to-white px-4 py-16 text-[#121212]">
+          <main className="mx-auto max-w-3xl rounded-3xl border border-[#8861d4]/20 bg-white p-8 shadow-xl sm:p-12">
+            <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#f3ebf8] text-3xl" aria-hidden="true">✨</div>
+            <h1 className="text-center text-3xl font-bold text-[#3b1f59] sm:text-4xl">
+              {campaignStatus.available
+                ? "The next chapter of Story Pros is about to begin!"
+                : "Story Pros is getting ready for its next chapter"}
+            </h1>
+            <p className="mt-6 text-center text-lg leading-relaxed">
+              {campaignStatus.available
+                ? "Our founding member waitlist is officially closed as we get ready to welcome our very first beta testers. Thank you to every family who has joined us on this journey."
+                : "Founding member registration is temporarily unavailable while we check the latest campaign status. Please check the Story Pros page for an update."}
+            </p>
+            <p className="mt-4 text-center leading-relaxed text-[#4b4552]">
+                {campaignStatus.available
+                  ? "Existing founding members can still access their dashboard, points, rewards and eligible benefits. Verification of activity from before the cutoff is available during the 14-day grace period."
+                  : "Existing founding members can continue to access their dashboard, recorded points and rewards while we check the campaign status."}
+            </p>
+            <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+              <Button onClick={() => navigate("/storypros/dashboard")} className="bg-[#8861d4] text-white hover:bg-[#7451c4]">
+                Access founding member dashboard →
+              </Button>
+              <Button variant="outline" onClick={() => navigate("/storypros")}>
+                {campaignStatus.available ? "Story Pros launch updates" : "Story Pros page"}
+              </Button>
+            </div>
+          </main>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>

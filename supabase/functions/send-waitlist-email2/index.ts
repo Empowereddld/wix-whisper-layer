@@ -1,6 +1,7 @@
 // Dispatches Email 2 (24-hour follow-up: How Points & Tiers Work)
 // Triggered by pg_cron every 15 minutes.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -54,6 +55,13 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
+
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available || campaign.state?.closed) {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "founding_campaign_closed_or_unavailable" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Email 2 ("Welcome back") goes out 24 hours after verification, matching
     // the locked copy. Email 1 already lands at verify, so the day-2 cadence

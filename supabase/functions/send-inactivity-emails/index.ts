@@ -4,6 +4,7 @@
 //
 // Triggered by pg_cron (daily).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,6 +59,13 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
+
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available || campaign.state?.closed) {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "founding_campaign_closed_or_unavailable" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const cutoff = new Date(Date.now() - INACTIVITY_DAYS * 86_400_000).toISOString();
 

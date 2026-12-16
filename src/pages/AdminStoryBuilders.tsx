@@ -42,6 +42,9 @@ import {
   CheckCircle2,
   XCircle,
   BellRing,
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -68,6 +71,15 @@ import { format } from "date-fns";
 
 type WaitlistUser = AdminWaitlistUser;
 
+interface LaunchNotification {
+  id: string;
+  name: string;
+  email: string;
+  source: string;
+  consent_text_version: string;
+  requested_at: string;
+}
+
 const AdminStoryBuilders = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [isLoading, setIsLoading] = useState(true);
@@ -88,6 +100,52 @@ const AdminStoryBuilders = () => {
   const [nudgeOpen, setNudgeOpen] = useState(false);
   const [nudgeCount, setNudgeCount] = useState<number | null>(null);
   const [nudgeLoading, setNudgeLoading] = useState(false);
+  const [launchNotifications, setLaunchNotifications] = useState<LaunchNotification[]>([]);
+  const [launchTotal, setLaunchTotal] = useState(0);
+  const [launchOffset, setLaunchOffset] = useState(0);
+  const [launchLoading, setLaunchLoading] = useState(false);
+  const [launchError, setLaunchError] = useState<string | null>(null);
+  const launchPageSize = 50;
+
+  const fetchLaunchNotifications = useCallback(async (offset = 0) => {
+    setLaunchLoading(true);
+    setLaunchError(null);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-list-storypros-launch-notifications", {
+        body: { offset, limit: launchPageSize },
+      });
+      if (error) throw error;
+      const result = data as { success?: boolean; items?: LaunchNotification[]; total?: number; offset?: number } | null;
+      if (!result?.success || !Array.isArray(result.items)) {
+        throw new Error("The launch list response was incomplete.");
+      }
+      setLaunchNotifications(result.items);
+      setLaunchTotal(result.total ?? 0);
+      setLaunchOffset(result.offset ?? offset);
+    } catch (error) {
+      setLaunchError(error instanceof Error ? error.message : "Could not load launch updates.");
+    } finally {
+      setLaunchLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "launch-updates") void fetchLaunchNotifications(launchOffset);
+  }, [activeTab, launchOffset, fetchLaunchNotifications]);
+
+  const exportLaunchNotifications = useCallback(() => {
+    if (launchNotifications.length === 0) return;
+    downloadSafeCsv(`story-pros-launch-updates-${Date.now()}.csv`, [
+      ["Name", "Email", "Requested at", "Consent text version", "Source"],
+      ...launchNotifications.map((entry) => [
+        entry.name,
+        entry.email,
+        entry.requested_at,
+        entry.consent_text_version,
+        entry.source,
+      ]),
+    ]);
+  }, [launchNotifications]);
 
   const handleDeleteUser = useCallback(async () => {
     if (!userToDelete) return;
@@ -360,7 +418,7 @@ const AdminStoryBuilders = () => {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-7 mb-8 bg-background border border-border">
+          <TabsList className="grid w-full grid-cols-8 mb-8 bg-background border border-border">
             <TabsTrigger
               value="overview"
               className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-muted-foreground"
@@ -402,6 +460,13 @@ const AdminStoryBuilders = () => {
             >
               <Mail className="h-4 w-4" />
               <span className="hidden sm:inline">Emails</span>
+            </TabsTrigger>
+            <TabsTrigger
+              value="launch-updates"
+              className="flex items-center gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-muted-foreground"
+            >
+              <BellRing className="h-4 w-4" />
+              <span className="hidden sm:inline">Launch Updates</span>
             </TabsTrigger>
             <TabsTrigger
               value="settings"
@@ -785,6 +850,85 @@ const AdminStoryBuilders = () => {
                     Use the Compose Email button to send bulk emails to your waitlist members. Email history will appear here once campaigns are sent.
                   </p>
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* General public launch-notification list. This tab only views and exports requests. */}
+          <TabsContent value="launch-updates" className="space-y-4">
+            <Card className="bg-background border border-border rounded-2xl shadow-sm">
+              <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0">
+                <div>
+                  <CardTitle className="font-serif italic text-foreground">Story Pros launch updates</CardTitle>
+                  <p className="mt-2 text-sm text-muted-foreground">
+                    Separate from the founding campaign. This screen does not send emails.
+                  </p>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <Button variant="outline" onClick={() => void fetchLaunchNotifications(launchOffset)} disabled={launchLoading}>
+                    <RefreshCw className={`mr-2 h-4 w-4 ${launchLoading ? "animate-spin" : ""}`} />
+                    Refresh
+                  </Button>
+                  <Button onClick={exportLaunchNotifications} disabled={launchNotifications.length === 0}>
+                    <Download className="mr-2 h-4 w-4" />
+                    Export page
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {launchError ? (
+                  <p className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
+                    {launchError}
+                  </p>
+                ) : (
+                  <>
+                    <p className="mb-3 text-sm text-muted-foreground">
+                      {launchTotal === 0 ? "No launch update requests yet." : `Showing ${launchOffset + 1}–${launchOffset + launchNotifications.length} of ${launchTotal}`}
+                    </p>
+                    <div className="overflow-x-auto rounded-lg border border-border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Requested</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {launchLoading && launchNotifications.length === 0 ? (
+                            <TableRow><TableCell colSpan={3} className="py-10 text-center text-muted-foreground">Loading launch requests…</TableCell></TableRow>
+                          ) : launchNotifications.length === 0 ? (
+                            <TableRow><TableCell colSpan={3} className="py-10 text-center text-muted-foreground">No requests on this page.</TableCell></TableRow>
+                          ) : launchNotifications.map((entry) => (
+                            <TableRow key={entry.id}>
+                              <TableCell>{entry.name}</TableCell>
+                              <TableCell>{entry.email}</TableCell>
+                              <TableCell>{format(new Date(entry.requested_at), "MMM dd, yyyy")}</TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                    <div className="mt-4 flex items-center justify-end gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLaunchOffset(Math.max(0, launchOffset - launchPageSize))}
+                        disabled={launchLoading || launchOffset === 0}
+                      >
+                        <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setLaunchOffset(launchOffset + launchPageSize)}
+                        disabled={launchLoading || launchOffset + launchNotifications.length >= launchTotal}
+                      >
+                        Next <ChevronRight className="ml-1 h-4 w-4" />
+                      </Button>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

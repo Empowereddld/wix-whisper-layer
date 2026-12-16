@@ -22,6 +22,7 @@ export interface RewardsInventoryProps {
   coins: number;
   badges: string[];
   inventory: Record<string, { claimed_at: string }>;
+  campaignClosed?: boolean;
   onClaimReward: (rewardId: string) => void;
   onRedeemCoinPack: (packLevel: number) => void;
 }
@@ -148,6 +149,7 @@ export default function RewardsInventory({
   currentTier,
   coins,
   inventory,
+  campaignClosed = false,
   onClaimReward,
   onRedeemCoinPack,
 }: RewardsInventoryProps) {
@@ -173,14 +175,21 @@ export default function RewardsInventory({
     rewardId: string,
     requiredTier: number,
     claimType: TierReward["claimType"]
-  ): "locked" | "claimable" | "claimed" | "awarded" => {
+  ): "locked" | "claimable" | "claimed" | "awarded" | "protected" => {
     if (currentTier < requiredTier) return "locked";
+    if (inventory[rewardId]) return "claimed";
+    if (campaignClosed && rewardId === "tier_4_beta") return "protected";
     // Passive rewards (auto-granted when tier reached) display as "awarded"
     // unless the user has explicitly claimed them via the button (download types only).
     const isActionable = claimType === "download" || claimType === "unlock";
-    if (inventory[rewardId]) return "claimed";
     if (!isActionable) return "awarded";
     return "claimable";
+  };
+
+  const descriptionFor = (reward: TierReward) => {
+    if (campaignClosed && reward.rewardId === "tier_4_beta") return "Your VIP beta access remains protected. Invitation details will be shared here when confirmed.";
+    if (campaignClosed && reward.rewardId === "tier_5_founder_price") return "Your eligible lifetime founder pricing and 200 Story Coins remain protected.";
+    return reward.description;
   };
 
   const tabs = [
@@ -278,13 +287,17 @@ export default function RewardsInventory({
                           {isLocked && idx >= SURPRISE_TIER_INDEX ? surpriseName(idx) : reward.name}
                         </p>
                         <p className={`text-xs ${isUnlocked ? "text-[#121212]" : "text-gray-400"}`}>
-                          {isLocked && idx >= SURPRISE_TIER_INDEX ? surpriseDesc(idx) : reward.description}
+                          {isLocked && idx >= SURPRISE_TIER_INDEX
+                            ? surpriseDesc(idx)
+                            : descriptionFor(reward)}
                         </p>
                       </div>
 
                       {/* Status indicator */}
                       {isUnlocked && (
-                        <span className="text-xs font-medium text-emerald-600 flex-shrink-0">✓ Unlocked</span>
+                        <span className="text-xs font-medium text-emerald-600 flex-shrink-0">
+                          ✓ {campaignClosed && reward.rewardId === "tier_4_beta" ? "Protected" : "Unlocked"}
+                        </span>
                       )}
                     </div>
                   );
@@ -331,7 +344,9 @@ export default function RewardsInventory({
                           {isLocked && idx >= SURPRISE_TIER_INDEX ? surpriseName(idx) : reward.name}
                         </p>
                         <p className={`text-xs mt-0.5 ${!isLocked ? "text-[#121212]" : "text-gray-400"}`}>
-                          {isLocked && idx >= SURPRISE_TIER_INDEX ? surpriseDesc(idx) : reward.description}
+                          {isLocked && idx >= SURPRISE_TIER_INDEX
+                            ? surpriseDesc(idx)
+                            : descriptionFor(reward)}
                         </p>
 
                         {/* Action */}
@@ -368,6 +383,11 @@ export default function RewardsInventory({
                           {status === "awarded" && (
                             <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
                               <Check className="w-3 h-3" /> Awarded automatically
+                            </span>
+                          )}
+                          {status === "protected" && (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
+                              <Check className="w-3 h-3" /> Access protected; invitation details to follow
                             </span>
                           )}
                           {isLocked && (

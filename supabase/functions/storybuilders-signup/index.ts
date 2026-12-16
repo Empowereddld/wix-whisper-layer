@@ -1,3 +1,4 @@
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { acceptSignup, signupReceipt } from "../_shared/signupPrivacy.ts";
 declare const EdgeRuntime: { waitUntil(task: Promise<unknown>): void };
@@ -333,6 +334,12 @@ async function processSignup(req: Request) {
       .single();
 
     if (insertError) {
+      if ((insertError as any).message?.includes("storypros_founding_campaign_closed")) {
+        return new Response(JSON.stringify({ error: "The Story Pros founding member waitlist is officially closed.", campaign_closed: true }), {
+          status: 410,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       // Race safety net: another concurrent submit (or a stale soft-deleted dup
       // pattern we somehow missed) won the unique index. Re-read the active row
       // and return the friendly already_joined payload instead of a 500.
@@ -403,15 +410,8 @@ async function processSignup(req: Request) {
       const message = emailError instanceof Error ? emailError.message : "unknown verification email error";
       console.error("Storybuilders signup verification email failure:", maskEmail(normalizedEmail), message);
 
-      const { error: cleanupError } = await supabase
-        .from("storybuilders_waitlist")
-        .delete()
-        .eq("id", newEntry.id);
-
-      if (cleanupError) {
-        console.error("Failed to clean up waitlist row after email failure:", cleanupError);
-      }
-
+      // Keep the original signup time and referral. A delivery failure must be
+      // recoverable with a fresh verification link even after registration closes.
       await alertSignupEmailFailure(supabaseUrl, normalizedEmail, name.trim(), message);
 
       return new Response(
@@ -437,7 +437,7 @@ async function processSignup(req: Request) {
 }
 
 // No membership-dependent query, send, token or count is awaited by the HTTP response.
-Deno.serve(async (req) => {
+export async function handler(req: Request, dependencies: { admin?: any } = {}) {
   const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
@@ -455,8 +455,11 @@ Deno.serve(async (req) => {
   }
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!url || !key) return reply({ error: "Service unavailable" }, 503);
-  const admin = createClient(url, key);
+  if (!dependencies.admin && (!url || !key)) return reply({ error: "Service unavailable" }, 503);
+  const admin = dependencies.admin ?? createClient(url!, key!);
+  const campaign = await readStoryProsCampaign(admin);
+  if (!campaign.available) return reply({ error: "Registration is temporarily unavailable." }, 503);
+  if (campaign.state?.closed) return reply({ campaign_closed: true, error: "The founding member waitlist is officially closed." }, 410);
   // The same network limit runs for every valid request before any membership lookup.
   if (!await allow(admin, SIGNUP_NET_LIMITS(clientIp(req)))) {
     return reply({ error: "Too many signup attempts. Please try again later." }, 429);
@@ -467,4 +470,6 @@ Deno.serve(async (req) => {
     await response.text();
     if (!response.ok) console.error("Signup processing failed", { status: response.status });
   }));
-});
+}
+
+if (import.meta.main) Deno.serve((req) => handler(req));

@@ -7,6 +7,7 @@
 //
 // Triggered by pg_cron once per hour.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -64,6 +65,17 @@ Deno.serve(async (req) => {
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
 
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available || (campaign.state?.closed && !campaign.state.verification_grace_active)) {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "verification_grace_closed_or_unavailable" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const eligiblePreCutoff = (createdAt: string) => !campaign.state?.closed
+      || (!!campaign.state.closed_at && !!campaign.state.verification_grace_ends_at
+        && new Date(createdAt).getTime() <= new Date(campaign.state.closed_at).getTime()
+        && Date.now() <= new Date(campaign.state.verification_grace_ends_at).getTime());
+
     const now = Date.now();
     const reminder1Cutoff = new Date(now - REMINDER_1_DELAY_HOURS * 3600_000).toISOString();
     const reminder2Cutoff = new Date(now - REMINDER_2_DELAY_HOURS * 3600_000).toISOString();
@@ -75,7 +87,7 @@ Deno.serve(async (req) => {
     // ---------- Reminder 1 (24h after signup) ---------------------------
     const { data: round1, error: err1 } = await supabase
       .from("storybuilders_waitlist")
-      .select("id, name, email, verification_token")
+      .select("id, name, email, verification_token, created_at")
       .eq("email_verified", false)
       .is("deleted_at", null)
       .is("verification_reminder_1_sent_at", null)
@@ -84,8 +96,9 @@ Deno.serve(async (req) => {
       .limit(BATCH_LIMIT);
 
     if (err1) throw err1;
+    const eligibleRound1 = (round1 ?? []).filter((u: { created_at: string }) => eligiblePreCutoff(u.created_at));
 
-    for (const u of round1 ?? []) {
+    for (const u of eligibleRound1) {
       try {
         // Issue a fresh token; old tokens remain valid until their own expiry.
         const freshToken = crypto.randomUUID();
@@ -109,7 +122,12 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             template: "verification_reminder_1",
             to: u.email,
-            data: { name: firstName, verification_link: verificationLink },
+            data: {
+              name: firstName,
+              verification_link: verificationLink,
+              campaign_closed: campaign.state?.closed === true,
+              verification_grace_ends_at: campaign.state?.verification_grace_ends_at,
+            },
           }),
         });
 
@@ -130,7 +148,7 @@ Deno.serve(async (req) => {
     // ---------- Reminder 2 (72h after signup, requires reminder 1 done) ---
     const { data: round2, error: err2 } = await supabase
       .from("storybuilders_waitlist")
-      .select("id, name, email, verification_token")
+      .select("id, name, email, verification_token, created_at")
       .eq("email_verified", false)
       .is("deleted_at", null)
       .not("verification_reminder_1_sent_at", "is", null)
@@ -140,8 +158,9 @@ Deno.serve(async (req) => {
       .limit(BATCH_LIMIT);
 
     if (err2) throw err2;
+    const eligibleRound2 = (round2 ?? []).filter((u: { created_at: string }) => eligiblePreCutoff(u.created_at));
 
-    for (const u of round2 ?? []) {
+    for (const u of eligibleRound2) {
       try {
         // Issue a fresh token; old tokens remain valid until their own expiry.
         const freshToken = crypto.randomUUID();
@@ -165,7 +184,12 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             template: "verification_reminder_2",
             to: u.email,
-            data: { name: firstName, verification_link: verificationLink },
+            data: {
+              name: firstName,
+              verification_link: verificationLink,
+              campaign_closed: campaign.state?.closed === true,
+              verification_grace_ends_at: campaign.state?.verification_grace_ends_at,
+            },
           }),
         });
 

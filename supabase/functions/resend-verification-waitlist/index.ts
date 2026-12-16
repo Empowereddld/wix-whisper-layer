@@ -73,7 +73,7 @@ export async function handler(req: Request, dependencies: { admin?: any; send?: 
 
     let query = supabase
       .from("storybuilders_waitlist")
-      .select("id, name, email, email_verified, verification_token, verification_sent_at, deleted_at");
+      .select("id, name, email, email_verified, verification_token, verification_sent_at, deleted_at, created_at");
 
     if (memberId) {
       query = query.eq("id", memberId);

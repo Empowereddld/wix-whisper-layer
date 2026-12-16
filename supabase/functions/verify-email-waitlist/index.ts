@@ -2,6 +2,7 @@ import { maskEmail } from "../_shared/logRedact.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { issueDashboardToken } from "../_shared/dashboardToken.ts";
 import { awardReferralAfterVerify } from "../_shared/referralAward.ts";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -231,6 +232,7 @@ Deno.serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, serviceKey);
+    const campaign = await readStoryProsCampaign(supabase);
 
     let waitlistId: string | null = null;
     let tokenRowId: string | null = null;
@@ -266,7 +268,7 @@ Deno.serve(async (req) => {
 
     const { data: user } = await supabase
       .from("storybuilders_waitlist")
-      .select("id, email, email_verified, deleted_at")
+      .select("id, email, email_verified, deleted_at, created_at")
       .eq("id", waitlistId)
       .maybeSingle();
 
@@ -278,7 +280,7 @@ Deno.serve(async (req) => {
       return errorPage("This signup is no longer active.", 410);
     }
 
-    if (user.email_verified || tokenUsedAt) {
+    if (user.email_verified) {
       return new Response(null, {
         status: 302,
         headers: {
@@ -289,11 +291,13 @@ Deno.serve(async (req) => {
       });
     }
 
+    if (tokenUsedAt || !tokenCreatedAt) return errorPage("Please request a fresh verification link.", 410, user.email);
+
     if (tokenCreatedAt) {
       const sentAt = new Date(tokenCreatedAt);
       const hoursDiff = (Date.now() - sentAt.getTime()) / (1000 * 60 * 60);
       if (hoursDiff > 168) {
-        return errorPage("This verification link is no longer valid.", 410, user.email);
+        return errorPage("This verification link has expired. Request a fresh link below.", 410, user.email);
       }
     }
 
@@ -307,7 +311,16 @@ Deno.serve(async (req) => {
       return errorPage("We hit a snag verifying your email.", 500, user.email);
     }
 
-    const result: any = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+    let result = Array.isArray(rpcRows) ? rpcRows[0] : rpcRows;
+    let verificationPoints = 15;
+    if (!result?.out_verified_now && !result?.out_already_verified) {
+      // Ownership verification is still available when campaign credit has expired.
+      const { data, error } = await supabase.rpc("verify_waitlist_and_award", { p_waitlist_id: user.id, p_bonus: 0 });
+      if (error) return errorPage("Please try verifying again.", 503, user.email);
+      result = Array.isArray(data) ? data[0] : data;
+      verificationPoints = 0;
+    }
+    if (!result?.out_verified_now && !result?.out_already_verified) return errorPage("Unable to verify this signup.", 410);
 
     if (tokenRowId) {
       await supabase
@@ -316,7 +329,7 @@ Deno.serve(async (req) => {
         .eq("id", tokenRowId);
     }
 
-    // Idempotent: awards the referrer at most once, only for a verified member.
+    // Idempotent: awards only a referral signup that predates the recorded cutoff.
     await awardReferralAfterVerify(supabase, user.id);
 
     if (!result?.out_verified_now) {
@@ -345,19 +358,19 @@ Deno.serve(async (req) => {
         .is("welcome_sent_at", null)
         .select("id");
 
-      if (claimed && claimed.length > 0) {
+      if (claimed && claimed.length > 0 && campaign.available) {
         try {
           const firstName = (result.out_name as string | undefined)?.split(" ")[0] || "friend";
           const referralCode = (result.out_referral_code as string | undefined) || "";
 
-          await fetch(`${supabaseUrl}/functions/v1/send-waitlist-email`, {
+          const sent = await fetch(`${supabaseUrl}/functions/v1/send-waitlist-email`, {
             method: "POST",
             headers: {
               "Authorization": `Bearer ${serviceKey}`,
               "Content-Type": "application/json",
             },
             body: JSON.stringify({
-              template: "welcome",
+              template: campaign.state?.closed ? "founding_campaign_closed_welcome" : "welcome",
               to: result.out_email ?? user.email,
               data: {
                 name: firstName,
@@ -365,6 +378,7 @@ Deno.serve(async (req) => {
               },
             }),
           });
+          if (!sent.ok) throw new Error("Welcome delivery unavailable");
         } catch (welcomeErr) {
           console.error("Welcome email dispatch failed:", welcomeErr);
           await supabase
@@ -372,6 +386,11 @@ Deno.serve(async (req) => {
             .update({ welcome_sent_at: null })
             .eq("id", user.id);
         }
+      } else if (claimed && claimed.length > 0) {
+        await supabase
+          .from("storybuilders_waitlist")
+          .update({ welcome_sent_at: null })
+          .eq("id", user.id);
       }
     }
 
@@ -408,7 +427,7 @@ Deno.serve(async (req) => {
       status: 302,
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Location": `https://empowereddld.com/storypros/verified?name=${encodeURIComponent((result.out_name as string | undefined) || "")}&points=15&dt=${encodeURIComponent(await issueDashboardToken(user.id))}`,
+        "Location": `https://empowereddld.com/storypros/verified?name=${encodeURIComponent((result.out_name as string | undefined) || "")}&points=${verificationPoints}&dt=${encodeURIComponent(await issueDashboardToken(user.id))}`,
         "Cache-Control": "no-store",
       },
     });

@@ -43,6 +43,10 @@ project_id = "haafpznzuazanylcelse"
     verify_jwt = false
   [functions.storybuilders-signup]
     verify_jwt = false
+  [functions.storypros-launch-notify]
+    verify_jwt = false
+  [functions.admin-list-storypros-launch-notifications]
+    verify_jwt = true
   [functions.storypros-reward-download]
     verify_jwt = false
   [functions.track-referral-click]

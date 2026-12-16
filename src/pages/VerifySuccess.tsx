@@ -5,12 +5,16 @@ import { Check, Sparkles, ArrowRight, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SEOHead from "@/components/SEOHead";
 import confetti from "canvas-confetti";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 
 const VerifySuccess = () => {
   const [searchParams] = useSearchParams();
   const [points, setPoints] = useState(15);
   const [name, setName] = useState("");
   const [showContent, setShowContent] = useState(false);
+  const campaignStatus = useStoryProsCampaign();
+  const campaignOfficiallyClosed = campaignStatus.available && campaignStatus.closed;
+  const alreadyVerified = searchParams.get("already") === "1";
 
   useEffect(() => {
     // Parse URL params for points and name
@@ -54,7 +58,9 @@ const VerifySuccess = () => {
     <div className="min-h-screen bg-gradient-to-b from-[#f3ebf8] to-white flex items-center justify-center p-4">
       <SEOHead
         title="Email Verified | Story Pros"
-        description="Your email is verified and your points are unlocked."
+        description={campaignOfficiallyClosed
+          ? "Your founding member email verification is confirmed."
+          : "Your email is verified and your points are unlocked."}
         path="/storypros/verified"
         noindex
       />
@@ -78,7 +84,9 @@ const VerifySuccess = () => {
               <Check className="h-10 w-10 text-emerald-500" strokeWidth={3} />
             </motion.div>
             <h1 className="text-2xl font-bold text-white">You're Verified!</h1>
-            <p className="text-white/80 mt-1">Welcome to the Story Pros Launch Team</p>
+            <p className="text-white/80 mt-1">{campaignOfficiallyClosed
+              ? "Your founding member journey continues"
+              : "Welcome to the Story Pros Launch Team"}</p>
           </div>
 
           {/* Content */}
@@ -89,8 +97,8 @@ const VerifySuccess = () => {
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.2 }}
               >
-                {/* Points celebration */}
-                <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-5 border border-amber-100 text-center">
+                {/* Verification points apply only when this visit completed verification now. */}
+                {!alreadyVerified && campaignStatus.available && !campaignOfficiallyClosed && points > 0 && <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-5 border border-amber-100 text-center">
                   <div className="flex items-center justify-center gap-2 mb-2">
                     <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
                     <span className="text-sm font-semibold text-amber-700 uppercase tracking-wide">
@@ -109,7 +117,11 @@ const VerifySuccess = () => {
                   <p className="text-sm text-amber-600/80 mt-1">
                     Your first reward for verifying your email
                   </p>
-                </div>
+                </div>}
+                {campaignOfficiallyClosed && <div className="rounded-xl border border-primary/20 bg-primary/5 p-5 text-center">
+                  <p className="font-semibold text-primary">Your existing founding member benefits are protected.</p>
+                  <p className="mt-2 text-sm text-muted-foreground">The referral campaign is closed. You can still access your dashboard, points and rewards.</p>
+                </div>}
               </motion.div>
             )}
 
@@ -121,10 +133,14 @@ const VerifySuccess = () => {
                 className="space-y-3"
               >
                 <p className="text-center text-muted-foreground leading-relaxed">
-                  Hi <strong className="text-foreground">{firstName}</strong>, your email is confirmed and your spot on the Launch Team is secure.
+                  {campaignOfficiallyClosed
+                    ? <>Hi <strong className="text-foreground">{firstName}</strong>, your email is confirmed. Your founding member record and eligible benefits remain protected.</>
+                    : <>Hi <strong className="text-foreground">{firstName}</strong>, your email is confirmed and your spot on the Launch Team is secure.</>}
                 </p>
                 <p className="text-center text-muted-foreground leading-relaxed">
-                  Head to your dashboard to see your points, track your tier progress, and start sharing your referral link.
+                  {campaignOfficiallyClosed
+                    ? "Head to your dashboard to review your recorded points, rewards and founding member benefits. Beta onboarding details will be shared there when confirmed."
+                    : "Head to your dashboard to see your points, track your tier progress, and start sharing your referral link."}
                 </p>
               </motion.div>
             )}

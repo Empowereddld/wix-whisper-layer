@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import empoweredLogoWhite from "@/assets/empowered-logo-white.webp";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 
 const AUDIENCE_TABS = [
   { label: "All", value: "" },
@@ -29,6 +30,7 @@ const HubHeader = ({ activeAudience = "", onAudienceChange }: HubHeaderProps) =>
   const { isAdmin } = useAdminCheck(user?.id);
   const navigate = useNavigate();
   const [hasJoinedStoryPros, setHasJoinedStoryPros] = useState(false);
+  const campaignStatus = useStoryProsCampaign();
 
   // Check whether this user is already on the Story Pros waitlist (by email)
   useEffect(() => {
@@ -86,11 +88,13 @@ const HubHeader = ({ activeAudience = "", onAudienceChange }: HubHeaderProps) =>
           <button
             onClick={handleStoryProsClick}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/30 text-purple-300 hover:text-purple-200 text-sm font-medium transition-all mr-4 flex-shrink-0"
-            aria-label={hasJoinedStoryPros ? "Open Story Pros Dashboard" : "Join the Story Pros Waitlist"}
+            aria-label={hasJoinedStoryPros ? "Open Story Pros Dashboard" : campaignStatus.available && campaignStatus.closed ? "Get Story Pros launch updates" : campaignStatus.available ? "Join the Story Pros Waitlist" : "Get Story Pros updates"}
           >
             <Rocket className="h-4 w-4" />
             <span className="hidden sm:inline">
-              {hasJoinedStoryPros ? "Story Pros Dashboard" : "Join the Story Pros Waitlist"}
+              {hasJoinedStoryPros
+                ? "Story Pros Dashboard"
+                : campaignStatus.available && campaignStatus.closed ? "Story Pros Launch Updates" : campaignStatus.available ? "Join the Story Pros Waitlist" : "Story Pros Updates"}
             </span>
           </button>
 

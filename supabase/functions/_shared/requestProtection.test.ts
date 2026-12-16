@@ -14,6 +14,7 @@ function fakeAdmin(options: { error?: boolean; tokenError?: boolean } = {}) {
   return {
     claims, counts: () => ({ reads, awards, inserts }),
     async rpc(name: string, args: any) {
+      if (name === "get_storypros_campaign_status") return { data: { closed: false }, error: null };
       if (name === "record_referral_click") { awards++; return { data: [{ success: true, awarded: true }], error: null }; }
       const limits = args.p_limits;
       claims.push(limits);
@@ -79,7 +80,8 @@ Deno.test("referral limit failures never reach the earning function", async () =
 Deno.test("referral earning keeps the original three-point value and fifteen-point daily cap", async () => {
   let earning: any;
   const admin = fakeAdmin(); const rpc = admin.rpc.bind(admin);
-  admin.rpc = async (name, args) => { if (name === "record_referral_click") earning = args; return rpc(name, args); };
+  admin.rpc = async (name, args) => { if (name === "get_storypros_campaign_status") return { data: { closed: false }, error: null };
+      if (name === "record_referral_click") earning = args; return rpc(name, args); };
   await click(request({ referral_code: "SYNTHETIC" }), admin);
   assertEquals(earning.p_points, 3); assertEquals(earning.p_daily_cap, 15);
 });

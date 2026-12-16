@@ -9,6 +9,7 @@ import SEOHead from "@/components/SEOHead";
 import { supabase } from "@/integrations/supabase/client";
 import { TIER_COLORS, TIER_NAMES } from "@/lib/waitlist-constants";
 import { format } from "date-fns";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 
 interface EarlySupporter {
   id: string;
@@ -29,6 +30,7 @@ const BRAND_COLORS = {
 
 const EarlySupportersWall = () => {
   const navigate = useNavigate();
+  const campaignStatus = useStoryProsCampaign();
   const [supporters, setSupporters] = useState<EarlySupporter[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -181,7 +183,11 @@ const EarlySupportersWall = () => {
             ) : supporters.length === 0 ? (
               <div className="text-center py-20">
                 <p style={{ color: BRAND_COLORS.text }}>
-                  No supporters yet. Be the first to join!
+                  {campaignStatus.available && campaignStatus.closed
+                    ? "Founding member registration is closed. Thank you to every family who helped us reach this milestone."
+                    : campaignStatus.available
+                      ? "No supporters yet. Be the first to join!"
+                      : "Story Pros is getting ready for its next chapter. Check back for updates."}
                 </p>
               </div>
             ) : (
@@ -295,7 +301,11 @@ const EarlySupportersWall = () => {
                 className="text-lg mb-8"
                 style={{ color: BRAND_COLORS.text }}
               >
-                Join the Story Pros Launch Team and become part of a community of families helping to build something special.
+                {campaignStatus.available && campaignStatus.closed
+                  ? "The founding member waitlist is closed. Sign up to hear when Story Pros officially launches."
+                  : campaignStatus.available
+                    ? "Join the Story Pros Launch Team and become part of a community of families helping to build something special."
+                    : "Story Pros is getting ready for its next chapter. Visit the Story Pros page for updates."}
               </p>
               <Button
                 onClick={() => navigate("/storypros")}
@@ -310,7 +320,7 @@ const EarlySupportersWall = () => {
                   e.currentTarget.style.boxShadow = "none";
                 }}
               >
-                Join the Launch Team
+                {campaignStatus.available && campaignStatus.closed ? "Get launch updates" : campaignStatus.available ? "Join the Launch Team" : "Story Pros updates"}
                 <ArrowRight className="w-5 h-5" />
               </Button>
             </motion.div>

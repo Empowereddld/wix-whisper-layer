@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { verifyDashboardToken } from "../_shared/dashboardToken.ts";
+import { campaignClosedResponse, readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +43,15 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
+
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available) {
+      return new Response(JSON.stringify({ error: "Campaign status is temporarily unavailable." }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (campaign.state?.closed) return campaignClosedResponse(corsHeaders);
 
     const { data: member } = await supabase
       .from("storybuilders_waitlist")

@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
 
 const STORAGE_KEY = "announcement-storypros-dismissed";
 
@@ -27,6 +28,7 @@ const AnnouncementBar = () => {
   const [status, setStatus] = useState<WaitlistStatus>("none");
   const { user } = useAuth();
   const { pathname } = useLocation();
+  const campaignStatus = useStoryProsCampaign();
   const storageKey = CAMPAIGN_ACTIVE ? GUIDEBOOK_CAMPAIGN.storageKey : STORAGE_KEY;
 
   useEffect(() => {
@@ -66,18 +68,26 @@ const AnnouncementBar = () => {
     setVisible(false);
   };
 
-  // Original Story Pros banner configuration (restore by setting CAMPAIGN_ACTIVE = false).
+  // Story Pros fallback used whenever the separate guidebook campaign is inactive.
   let to = "/storypros";
   let bgClass = "bg-golden";
   let content: React.ReactNode = (
     <>
-      <strong>Join the Story Pros App Waitlist:</strong> the first app built for kids with DLD →
+      {campaignStatus.available && campaignStatus.closed
+        ? <><strong>The next chapter of Story Pros is about to begin!</strong> Get official launch updates →</>
+        : campaignStatus.available
+          ? <><strong>Join the Story Pros App Waitlist:</strong> the first app built for kids with DLD →</>
+          : <><strong>Stay up to date with Story Pros:</strong> learn about the next chapter →</>}
     </>
   );
 
   if (status === "verified") {
     to = "/storypros/dashboard";
-    content = <>Share your Story Pros referral link and earn rewards →</>;
+    content = campaignStatus.available && campaignStatus.closed
+      ? <>Your Story Pros founding member dashboard and rewards are ready →</>
+      : campaignStatus.available
+        ? <>Share your Story Pros referral link and earn rewards →</>
+        : <>Open your Story Pros founding member dashboard →</>;
   } else if (status === "unverified") {
     to = "/storypros";
     content = <>Almost there! Verify your email to unlock your Story Pros dashboard →</>;

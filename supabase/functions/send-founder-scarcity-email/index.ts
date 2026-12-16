@@ -6,6 +6,7 @@
 // Triggered by pg_cron (hourly). Idempotent: if remaining > 5 OR all
 // eligible users have already received it, the function is a no-op.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -60,6 +61,13 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, serviceKey);
+
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available || campaign.state?.closed) {
+      return new Response(JSON.stringify({ success: true, skipped: true, reason: "founding_campaign_closed_or_unavailable" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Count claimed Founder slots.
     const { count: claimed } = await supabase

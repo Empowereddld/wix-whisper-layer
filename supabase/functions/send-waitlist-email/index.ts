@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { escapeHtml as escHtml } from "../_shared/html.ts";
 import { unsubscribeUrl as signUnsubUrl } from "../_shared/unsubscribeToken.ts";
 import { emailPersonText } from "../_shared/publicEmailSafety.ts";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 
@@ -232,7 +233,56 @@ function renderEmailTemplate(
   const pointsToNext = data.points_to_next ?? tierDefaults[template] ?? 0;
   const guideUrl = data.guide_download_url || DEFAULT_GUIDE;
 
+  if (data.campaign_closed === true) {
+    const closedTierRewards: Record<string, { tier: string; reward: string }> = {
+      email3_tier2: { tier: "Tier 2", reward: "your digital guide reward" },
+      email4_tier3: { tier: "Tier 3", reward: "your Story Coins reward" },
+      email5_tier4: { tier: "Tier 4", reward: "VIP beta access and the Suggestion Box" },
+      email6_tier5: { tier: "Tier 5", reward: "eligible lifetime founder pricing and Story Coins" },
+      email7_tier6_founder: { tier: "Tier 6", reward: "your founding member reward package" },
+      email7b_tier6_legend: { tier: "Tier 6", reward: "your Story Coins reward" },
+      email7b_tier6: { tier: "Tier 6", reward: "your Story Coins reward" },
+    };
+    const closedReward = closedTierRewards[template];
+    if (closedReward) {
+      return {
+        subject: `${closedReward.tier} benefits remain protected, ${name}`,
+        html: `
+          <div style="max-width:580px;margin:0 auto;padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222;background:#fff">
+            <p>Hi ${name},</p>
+            <p>Congratulations on reaching ${closedReward.tier} in the Story Pros founding member campaign.</p>
+            <p>Your earned benefit is protected (${closedReward.reward}). The founding member referral campaign is officially closed, so no new campaign points can be earned.</p>
+            ${template === "email7_tier6_founder" && data.claim_url ? `<p><a href="${escHtml(data.claim_url)}">Claim your signed book</a></p>` : ""}
+            ${template === "email3_tier2" ? `<p><a href="${escHtml(guideUrl)}">Download your guide</a></p>` : ""}
+            <p>We'll share any beta onboarding details in your dashboard when they are confirmed. Your recorded points, rewards and dashboard access remain available.</p>
+            <p><a href="${DEFAULT_DASHBOARD}" style="color:${brandColor};text-decoration:underline">Open your Story Pros dashboard</a></p>
+            <p>${SIGN_OFF}</p>
+            ${footerBlock}
+          </div>
+        `,
+      };
+    }
+  }
+
   switch (template) {
+    case "verify_dashboard_ownership":
+      return { subject: "Verify your email to open your Story Pros dashboard", html: `<p>Hi ${name},</p><p>Confirm your email to access your founding member dashboard and saved rewards.</p><p><a href="${escHtml(data.verification_link || "")}">Verify my email</a></p>${footerBlock}` };
+    case "founding_campaign_closed_welcome": {
+      return {
+        subject: `Your Story Pros founding member account is confirmed, ${name}`,
+        html: `
+          <div style="max-width:580px;margin:0 auto;padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222;background:#fff">
+            <p>Hi ${name},</p>
+            <p>Your email is verified, and your Story Pros founding member account is confirmed.</p>
+            <p>The founding member campaign is officially closed. Your existing points, rewards, member benefits and dashboard access remain protected.</p>
+            <p>We're getting ready to welcome our first beta testers. We'll share beta onboarding details in your dashboard when they are confirmed.</p>
+            <p><a href="${data.dashboard_link || DEFAULT_DASHBOARD}" style="color:${brandColor};text-decoration:underline">Open your Story Pros dashboard</a></p>
+            <p>${SIGN_OFF}</p>
+            ${footerBlock}
+          </div>
+        `,
+      };
+    }
     // ============================================================
     // EMAIL 1 — Welcome (immediate on signup)
     // ============================================================
@@ -934,7 +984,9 @@ function renderEmailTemplate(
               Quick celebration: <strong>${referredName}</strong> just joined the Story Pros founding waitlist using your link.
             </p>
             <p style="${plainP}">
-              You earned <strong>+25 points</strong>${data.points ? ` (you're now at <strong>${data.points}</strong> total)` : ""}. Every referral moves you closer to your next tier and the rewards that come with it.
+              ${data.campaign_closed === true
+                ? `Your eligible pre-closure referral points have been added${data.points ? `, bringing your total to ${data.points}` : ""}. Your founding member rewards remain protected.`
+                : `You earned <strong>+25 points</strong>${data.points ? ` (you're now at <strong>${data.points}</strong> total)` : ""}. Every referral moves you closer to your next tier and the rewards that come with it.`}
             </p>
             <p style="${plainP}">
               See your updated dashboard: <a href="${dashboard}" style="${plainLink}">Go to my dashboard</a>
@@ -957,12 +1009,12 @@ function renderEmailTemplate(
         subject: `Verify your email to get started, ${name}`,
         html: `
           <div style="${plainContainer}">
-            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">One tap and your first 15 points are yours.</div>
+            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${data.campaign_closed ? "Confirm your pre-closure Story Pros signup." : "One tap and your first 15 points are yours."}</div>
             <p style="${plainP}">Hi ${name},</p>
             <p style="${plainP}">Thanks for signing up for Story Pros!</p>
-            <p style="${plainP}">One quick step: verify your email below to unlock your first 15 points.</p>
-            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">Verify my email (+15 points)</a></p>
-            <p style="${plainP}">Once you do, we'll send your full welcome with your referral link, your tier roadmap, and a video from us.</p>
+            <p style="${plainP}">${data.campaign_closed ? "Your signup was received before the founding member campaign closed. Verify your email within the 14-day grace period to confirm that pre-closure activity." : "One quick step: verify your email below to unlock your first 15 points."}</p>
+            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">${data.campaign_closed ? "Verify my email" : "Verify my email (+15 points)"}</a></p>
+            <p style="${plainP}">${data.campaign_closed ? "Your existing points and founding member benefits remain protected. We'll share beta onboarding details in your dashboard when they are confirmed." : "Once you do, we'll send your full welcome with your referral link, your tier roadmap, and a video from us."}</p>
             <p style="${plainP}">Warmly,<br/>Camesha & Jinean</p>
           </div>
         `,
@@ -975,13 +1027,13 @@ function renderEmailTemplate(
       const plainP = `margin: 0 0 14px;`;
       const verifyButton = `display: inline-block; background: ${brandColor}; color: #ffffff !important; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 700; font-size: 15px; line-height: 1.2; mso-padding-alt: 14px 28px;`;
       return {
-        subject: `Still need to verify, ${name}`,
+        subject: data.campaign_closed === true ? `Verify your Story Pros founding signup, ${name}` : `Still need to verify, ${name}`,
         html: `
           <div style="${plainContainer}">
-            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your 15 points are waiting.</div>
+            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${data.campaign_closed ? "Confirm your pre-closure Story Pros signup within the verification grace period." : "Your 15 points are waiting."}</div>
             <p style="${plainP}">Hi ${name},</p>
-            <p style="${plainP}">Just a quick reminder to verify your email so we can send you everything you need to get started with Story Pros, including your referral link, your welcome video, and your first 15 points.</p>
-            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">Verify my email (+15 points)</a></p>
+            <p style="${plainP}">${data.campaign_closed ? "Your founding member signup was received before registration closed. Please verify within the 14-day grace period to confirm this pre-closure activity." : "Just a quick reminder to verify your email so we can send you everything you need to get started with Story Pros, including your referral link, your welcome video, and your first 15 points."}</p>
+            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">${data.campaign_closed ? "Verify my email" : "Verify my email (+15 points)"}</a></p>
             <p style="${plainP}">Warmly, Camesha, Jinean and the Story Pros Team</p>
           </div>
         `,
@@ -994,14 +1046,14 @@ function renderEmailTemplate(
       const plainP = `margin: 0 0 14px;`;
       const verifyButton = `display: inline-block; background: ${brandColor}; color: #ffffff !important; padding: 14px 28px; text-decoration: none; border-radius: 999px; font-weight: 700; font-size: 15px; line-height: 1.2; mso-padding-alt: 14px 28px;`;
       return {
-        subject: `Last chance to verify, ${name}`,
+        subject: data.campaign_closed === true ? `Your Story Pros verification grace period, ${name}` : `Last chance to verify, ${name}`,
         html: `
           <div style="${plainContainer}">
-            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">This is our last reminder.</div>
+            <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${data.campaign_closed ? "Verify eligible pre-closure activity within the 14-day grace period." : "This is our last reminder."}</div>
             <p style="${plainP}">Hi ${name},</p>
-            <p style="${plainP}">We noticed you haven't verified your email yet. We'd love to have you as part of Story Pros, but we can only send you your welcome, your referral link, and your rewards once you've confirmed.</p>
-            <p style="${plainP}">This is our last reminder. Tap below and you're in.</p>
-            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">Verify my email (+15 points)</a></p>
+            <p style="${plainP}">${data.campaign_closed ? "Your signup was received before the founding member campaign closed. You can verify this pre-closure activity during the 14-day grace period." : "We noticed you haven't verified your email yet. We'd love to have you as part of Story Pros, but we can only send you your welcome, your referral link, and your rewards once you've confirmed."}</p>
+            <p style="${plainP}">${data.campaign_closed ? "The founding campaign is closed; no new points can be earned." : "This is our last reminder. Tap below and you're in."}</p>
+            <p style="${plainP}; text-align: center; margin: 24px 0;"><a href="${data.verification_link}" style="${verifyButton}">${data.campaign_closed ? "Verify my email" : "Verify my email (+15 points)"}</a></p>
             <p style="${plainP}">Warmly, Camesha, Jinean and the Story Pros Team</p>
           </div>
         `,
@@ -1274,7 +1326,9 @@ if (import.meta.main) Deno.serve(async (req) => {
 
   try {
     const payload: EmailData = await req.json();
-    const { template, to, data } = payload;
+    let template = payload.template;
+    const to = payload.to;
+    let data = payload.data ?? {};
 
     if (!template || !to) {
       return new Response(
@@ -1299,6 +1353,74 @@ if (import.meta.main) Deno.serve(async (req) => {
       }
     }
 
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, serviceKey);
+
+    const campaign = await readStoryProsCampaign(supabase);
+    const campaignNurtureTemplates = new Set([
+      "email2_points_tiers", "nudge", "founder_scarcity", "inactivity_reengagement",
+    ]);
+    const tierMilestoneTemplates = new Set([
+      "email3_tier2", "email4_tier3", "email5_tier4", "email6_tier5",
+      "email7_tier6_founder", "email7b_tier6_legend", "email7b_tier6",
+    ]);
+    const verificationTemplates = new Set([
+      "verification", "verification_reminder_1", "verification_reminder_2",
+    ]);
+
+    if (!campaign.available && (campaignNurtureTemplates.has(template) || verificationTemplates.has(template)
+        || tierMilestoneTemplates.has(template) || template === "welcome" || template === "referral_joined")) {
+      return new Response(JSON.stringify({ success: false, reason: "campaign_status_unavailable" }), {
+        status: 503,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (campaign.state?.closed && campaignNurtureTemplates.has(template)) {
+      return new Response(JSON.stringify({ success: true, suppressed: true, reason: "founding_campaign_closed" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (campaign.state?.closed && verificationTemplates.has(template)) {
+      const normalizedEmail = to.trim().toLowerCase();
+      const { data: member, error: memberError } = await supabase
+        .from("storybuilders_waitlist")
+        .select("created_at, email_verified, deleted_at")
+        .eq("email", normalizedEmail)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (memberError) return new Response(JSON.stringify({ success: false, reason: "verification_lookup_unavailable" }), {
+        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+      const eligibleGrace = !!member
+        && member.email_verified === false
+        && !member.deleted_at
+        && !!campaign.state.closed_at
+        && !!campaign.state.verification_grace_ends_at
+        && new Date(member.created_at).getTime() <= new Date(campaign.state.closed_at).getTime()
+        && Date.now() <= new Date(campaign.state.verification_grace_ends_at).getTime();
+      if (!eligibleGrace && template === "verification" && member && !member.email_verified && !member.deleted_at) {
+        template = "verify_dashboard_ownership";
+      } else if (!eligibleGrace) {
+        return new Response(JSON.stringify({ success: true, suppressed: true, reason: "verification_not_eligible_for_grace" }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      data = { ...data, campaign_closed: true, verification_grace_ends_at: campaign.state.verification_grace_ends_at };
+    }
+
+    if (campaign.state?.closed && template === "welcome") {
+      template = "founding_campaign_closed_welcome";
+    }
+    if (campaign.state?.closed && template === "referral_joined") {
+      data = { ...data, campaign_closed: true };
+    }
+    if (campaign.state?.closed && tierMilestoneTemplates.has(template)) {
+      data = { ...data, campaign_closed: true };
+    }
+
     const signedUnsub = to ? await signUnsubUrl(SITE_BASE, String(to)) : "";
     const { subject, html } = getEmailTemplate(template, data, to, signedUnsub);
 
@@ -1321,10 +1443,6 @@ if (import.meta.main) Deno.serve(async (req) => {
       .replace(/\n{3,}/g, "\n\n")
       .replace(/[ \t]+/g, " ")
       .trim();
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
 
     // Suppression check: never send to bounced / complained / unsubscribed addresses.
     // Protects sender reputation (SPF/DKIM/DMARC alignment is moot if we keep

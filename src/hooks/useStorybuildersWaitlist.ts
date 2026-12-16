@@ -8,7 +8,6 @@ import {
   getProgressToNextTier,
   generateReferralLink,
 } from "@/lib/waitlist-utils";
-import { REPEATABLE_POINTS } from "@/lib/waitlist-constants";
 
 export interface Notification {
   id: string;
@@ -618,7 +617,8 @@ export function useStorybuildersWaitlist() {
           return { success: false, error: errMsg };
         }
         await refreshStatsInternal(state.dashboardToken);
-        addNotification("success", "Profile complete! +10 points");
+        const bonus = data?.profile_completion?.points_awarded;
+        addNotification("success", bonus > 0 ? `Profile complete! +${bonus} points` : "Profile complete!");
         return { success: true };
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Could not save your profile.";
@@ -814,7 +814,7 @@ export function useStorybuildersWaitlist() {
         addNotification("error", row?.message || "Could not submit");
         return { success: false, message: row?.message || "Failed" };
       }
-      addNotification("success", `Suggestion submitted! +${REPEATABLE_POINTS.SUGGESTION} pts`);
+      addNotification("success", "Suggestion submitted!");
       if (state.referralCode) await refreshStatsInternal(state.dashboardToken);
       return { success: true, message: "Submitted" };
     },

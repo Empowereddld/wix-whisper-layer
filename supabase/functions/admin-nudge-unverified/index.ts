@@ -5,6 +5,7 @@
 // Admin-only: requires a valid admin JWT.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 import { escapeHtml } from "../_shared/html.ts";
 import { emailPersonText } from "../_shared/publicEmailSafety.ts";
 
@@ -80,6 +81,9 @@ if (import.meta.main) Deno.serve(async (req) => {
         });
       }
     }
+
+    const campaign = await readStoryProsCampaign(supabase);
+    if (!campaign.available || campaign.state?.closed) return new Response(JSON.stringify({ skipped: true, would_send_to: 0, reason: "campaign_inactive" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Optional dry-run mode (default true to be safe)
     const body = await req.json().catch(() => ({}));

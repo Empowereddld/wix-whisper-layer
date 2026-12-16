@@ -57,6 +57,7 @@ interface Suggestion {
 
 interface SuggestionBoxProps {
   currentTier: number;
+  campaignClosed?: boolean;
   referralCode: string | null;
   dashboardToken?: string | null;
   submitSuggestion: (
@@ -72,6 +73,7 @@ const TIER_4_THRESHOLD = TIER_THRESHOLDS[3] ?? 130;
 
 const SuggestionBox = ({
   currentTier,
+  campaignClosed = false,
   referralCode,
   dashboardToken,
   submitSuggestion,
@@ -200,6 +202,11 @@ const SuggestionBox = ({
             <p className="text-sm text-muted-foreground">
               Submit ideas and vote on what we build next. Suggestions are anonymous.
             </p>
+            {campaignClosed && (
+              <p className="mt-2 text-xs font-medium text-primary">
+                Your Tier 4 suggestion benefit remains open. The founding campaign is closed, so suggestions no longer earn points.
+              </p>
+            )}
           </div>
         </div>
 
