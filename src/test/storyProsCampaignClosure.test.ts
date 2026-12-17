@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 const migration = readFileSync(
-  "supabase/migrations/20261215120000_storypros_founding_campaign_closure.sql",
+  "supabase/migrations/20261217031500_storypros_founding_campaign_closure_corrected.sql",
   "utf8",
 );
 const founder = "00000000-0000-0000-0000-000000000001";
@@ -74,6 +74,21 @@ async function readMember(id: string) {
 }
 
 describe("Story Pros founding-campaign closure", () => {
+  it("declares no custom settings in function headers, which the hosted database rejects", () => {
+    expect(migration).not.toMatch(/^\s*SET\s+storypros\./m);
+  });
+
+  it("leaves no verification award context behind after a grace verification", async () => {
+    await closeCampaign();
+    await db.query("BEGIN");
+    await db.query("SELECT * FROM public.verify_waitlist_and_award($1, 15)", [invitee]);
+    const ctx = await db.query<{ c: string }>("SELECT coalesce(current_setting('storypros.point_award_context', true), '') AS c");
+    expect(ctx.rows[0].c).toBe("");
+    await expect(db.query("UPDATE public.storybuilders_waitlist SET points = points + 500 WHERE id = $1", [founder]))
+      .rejects.toThrow(/founding_campaign_closed/);
+    await db.query("ROLLBACK");
+  });
+
   it("blocks new registrations and balance changes if the campaign control row is unavailable", async () => {
     await db.query("DELETE FROM public.storypros_campaign_control");
     await expect(db.query("INSERT INTO public.storybuilders_waitlist(id,name,email,referral_code) VALUES(gen_random_uuid(),'Sample','sample@example.test','sample')"))

@@ -290,3 +290,8 @@
 - [x] Saved Gelato catalogue, weekly automatic sync, admin "Sync from Gelato" button and Gelato Products admin page
 - [ ] Confirm the first weekly automatic sync appears in Recent syncs (runs Monday 04:26 UTC)
 - [x] Checkout choice for Gelato products: owner chose to keep the existing shop checkout (2026-12-14)
+
+## Story Pros closure retry (2026-12-17)
+- [x] Step 1 attempt rejected by the database and rolled back (custom setting in function headers); nothing applied or deployed.
+- [x] Corrected closure change prepared and tested in an isolated database; original left untouched for comparison.
+- [ ] Awaiting owner approval: switch off the rejected 0023, apply the corrected change, deploy Story Pros functions, verify. Closing action and grace period need separate approval.
