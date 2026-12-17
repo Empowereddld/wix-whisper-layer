@@ -469,8 +469,8 @@ const NEWSLETTER_HELPER_TEXT = "Optional. You'll stay on the Story Pros waitlist
 
 const StoryBuilders = () => {
   const campaignStatus = useStoryProsCampaign();
-  const campaignOfficiallyClosed = campaignStatus.available && campaignStatus.closed;
-  const campaignCanEarn = campaignStatus.available && !campaignStatus.closed;
+  const registrationClosed = campaignStatus.available && campaignStatus.registration_closed;
+  const registrationOpen = campaignStatus.available && !campaignStatus.registration_closed;
   const formRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -484,7 +484,7 @@ const StoryBuilders = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) return;
+    if (!registrationOpen || !name.trim() || !email.trim()) return;
     if (name.trim().includes("@")) {
       toast.error("Please enter your name, not your email.");
       return;
@@ -574,9 +574,9 @@ const StoryBuilders = () => {
     <div className="min-h-screen bg-background text-foreground font-sans antialiased">
       <SEOHead
         title="Story Pros — The Storytelling App for Kids with DLD | Empowered DLD"
-        description={campaignOfficiallyClosed
+        description={registrationClosed
           ? "The founding member waitlist is closed. Sign up for official Story Pros launch updates."
-          : campaignCanEarn
+          : registrationOpen
             ? "Built by an SLP and an elementary school teacher. Join the Story Pros founding waitlist and help bring an interactive storytelling app to children with Developmental Language Disorder."
             : "Story Pros is preparing for its next chapter. Sign up for official launch updates."}
         path="/storypros"
@@ -601,13 +601,13 @@ const StoryBuilders = () => {
                 FOR FAMILIES, EDUCATORS &amp; PROFESSIONALS
               </p>
               <h1 className="text-[32px] md:text-[44px] lg:text-[50px] font-black text-white leading-[1.1] mt-4 [text-shadow:0_1px_8px_rgba(0,0,0,0.5)]">
-                {campaignOfficiallyClosed
+                {registrationClosed
                   ? "The next chapter of Story Pros is about to begin!"
-                  : campaignCanEarn
+                  : registrationOpen
                     ? <>The First App Built<br className="hidden md:inline lg:hidden" /> For Kids With DLD</>
                     : "A new chapter of Story Pros is taking shape"}
               </h1>
-              {campaignOfficiallyClosed ? (
+              {registrationClosed ? (
                 <div className="mt-4 space-y-4 text-[14px] md:text-[16px] text-white/90 leading-[1.7] [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]">
                   <p>Our founding member waitlist is officially closed as we prepare for our first beta testers.</p>
                   <p>Thank you for helping children build language skills, tell stories and grow in confidence.</p>
@@ -617,7 +617,7 @@ const StoryBuilders = () => {
                     <div className="mt-4"><StoryProsLaunchSignup /></div>
                   </div>
                 </div>
-              ) : campaignCanEarn ? (
+              ) : registrationOpen ? (
                 <>
                   <p className="text-[14px] md:text-[16px] text-white/90 leading-[1.7] mt-4 [text-shadow:0_1px_6px_rgba(0,0,0,0.4)]">
                     Join the Story Pros Launch Team and help us bring daily 20-minute story sessions that build vocabulary, comprehension, and confidence to children with DLD worldwide.
@@ -910,7 +910,7 @@ const StoryBuilders = () => {
         </div>
       </section>
 
-      {campaignCanEarn && <>
+      {registrationOpen && <>
       <div className="w-16 h-px bg-border mx-auto" />
 
       {/* ─── S5: HOW IT WORKS ─── */}
@@ -1133,16 +1133,16 @@ const StoryBuilders = () => {
         <div className="container px-6 md:px-8">
           <FadeSection className="max-w-[650px] mx-auto text-center">
             <h2 className="text-[32px] md:text-[42px] lg:text-[46px] font-bold tracking-tight text-foreground mb-6">
-              {campaignOfficiallyClosed ? "Know a family who would love Story Pros?" : "Know Someone Who Would Care About This?"}
+              {registrationClosed ? "Know a family who would love Story Pros?" : "Know Someone Who Would Care About This?"}
             </h2>
             <div className="bg-lavender rounded-xl border border-border p-6 text-left mb-5">
               <p className="text-[14px] md:text-[15px] text-foreground leading-[1.7] italic">
-                {campaignOfficiallyClosed
+                {!registrationOpen
                   ? "I found Story Pros, an exciting new way for children to build language skills, develop their storytelling abilities and grow in confidence. Sign up for official launch updates here."
                   : "I found an app called Story Pros that helps kids build storytelling and language skills, plus there's a monthly live community on Zoom. It's being built by speech-language pathologists and teachers. Thought of you. You can join the waitlist here."}
               </p>
             </div>
-            {!campaignCanEarn ? (
+            {!registrationOpen ? (
               <Button
                 onClick={scrollToForm}
                 className="h-12 px-8 bg-primary text-primary-foreground font-bold rounded-md hover:bg-primary/90 transition-colors shadow-[var(--shadow-button)]"
@@ -1175,15 +1175,15 @@ const StoryBuilders = () => {
       <section ref={formRef} className="bg-deep-purple py-20 md:py-28 lg:py-32">
         <div className="container px-6 md:px-8 flex flex-col items-center text-center gap-6">
           <h2 className="text-[28px] md:text-[42px] lg:text-[48px] font-black text-white leading-[1.1] max-w-[800px]">
-            {!campaignCanEarn
+            {!registrationOpen
               ? "Your Story Pros journey can still begin!"
               : "Be Part of Something That Could Change How Children Experience Communication"}
           </h2>
 
-          {!campaignCanEarn ? (
+          {!registrationOpen ? (
             <div className="w-full max-w-[720px] text-left">
               <p className="mx-auto mb-5 max-w-[620px] text-center text-[15px] leading-relaxed text-white/85">
-                {campaignOfficiallyClosed
+                {registrationClosed
                   ? "Sign up to be among the first to hear about the official Story Pros launch."
                   : "Founding member registration is temporarily unavailable. Sign up for official Story Pros launch updates."}
               </p>

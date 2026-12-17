@@ -138,7 +138,7 @@ const VerifySuccess = () => {
                     : <>Hi <strong className="text-foreground">{firstName}</strong>, your email is confirmed and your spot on the Launch Team is secure.</>}
                 </p>
                 <p className="text-center text-muted-foreground leading-relaxed">
-                  {campaignOfficiallyClosed
+                  {campaignStatus.registration_closed
                     ? "Head to your dashboard to review your recorded points, rewards and founding member benefits. Beta onboarding details will be shared there when confirmed."
                     : "Head to your dashboard to see your points, track your tier progress, and start sharing your referral link."}
                 </p>

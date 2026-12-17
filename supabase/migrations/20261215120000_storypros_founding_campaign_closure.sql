@@ -1,7 +1,7 @@
 -- Story Pros founding-campaign closure controls.
--- The campaign stays open until close_storypros_founding_campaign() is called.
--- That transaction's timestamp is the single cutoff used by all signup and
--- point-award paths. Nothing in this migration changes member rows or balances.
+-- Installing this migration stops new founding registrations. The separate
+-- close_storypros_founding_campaign() action ends earning and starts grace.
+-- Neither action rewrites any existing member or reward.
 
 CREATE TABLE IF NOT EXISTS public.storypros_campaign_control (
   id boolean PRIMARY KEY DEFAULT true CHECK (id),
@@ -20,6 +20,15 @@ REVOKE ALL ON public.storypros_campaign_control FROM PUBLIC, anon, authenticated
 
 ALTER TABLE public.storybuilders_waitlist
   ADD COLUMN IF NOT EXISTS speech_professional_claimed_at timestamptz;
+
+-- The ALTER above serializes installation with inserts already in progress.
+-- Record the stop once, after acquiring the waitlist lock. A retry preserves it.
+ALTER TABLE public.storypros_campaign_control
+  ADD COLUMN IF NOT EXISTS registration_closed_at timestamptz;
+
+UPDATE public.storypros_campaign_control
+SET registration_closed_at = COALESCE(closed_at, clock_timestamp())
+WHERE id = true AND registration_closed_at IS NULL;
 
 CREATE TABLE IF NOT EXISTS public.storypros_launch_notifications (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -42,6 +51,8 @@ SECURITY DEFINER
 SET search_path = public
 AS $$
   SELECT jsonb_build_object(
+    'registration_closed', c.registration_closed_at IS NOT NULL OR c.closed_at IS NOT NULL,
+    'registration_closed_at', c.registration_closed_at,
     'closed', c.closed_at IS NOT NULL,
     'closed_at', c.closed_at,
     'verification_grace_ends_at', c.verification_grace_ends_at,
@@ -89,8 +100,7 @@ $$;
 REVOKE ALL ON FUNCTION public.close_storypros_founding_campaign() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.close_storypros_founding_campaign() TO service_role;
 
--- Serialize closure against new member rows. Requests that have not completed
--- insertion when the close RPC commits are treated as post-cutoff attempts.
+-- Stale forms and old server versions must also respect the registration stop.
 CREATE OR REPLACE FUNCTION public.guard_storypros_founding_signup()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -100,7 +110,7 @@ AS $$
 DECLARE
   v_closed_at timestamptz;
 BEGIN
-  SELECT c.closed_at INTO v_closed_at
+  SELECT COALESCE(c.registration_closed_at, c.closed_at) INTO v_closed_at
   FROM public.storypros_campaign_control AS c
   WHERE c.id = true
   FOR SHARE;

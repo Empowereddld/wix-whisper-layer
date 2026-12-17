@@ -73,7 +73,7 @@ const AnnouncementBar = () => {
   let bgClass = "bg-golden";
   let content: React.ReactNode = (
     <>
-      {campaignStatus.available && campaignStatus.closed
+      {campaignStatus.available && campaignStatus.registration_closed
         ? <><strong>The next chapter of Story Pros is about to begin!</strong> Get official launch updates →</>
         : campaignStatus.available
           ? <><strong>Join the Story Pros App Waitlist:</strong> the first app built for kids with DLD →</>
@@ -83,7 +83,7 @@ const AnnouncementBar = () => {
 
   if (status === "verified") {
     to = "/storypros/dashboard";
-    content = campaignStatus.available && campaignStatus.closed
+    content = campaignStatus.available && campaignStatus.registration_closed
       ? <>Your Story Pros founding member dashboard and rewards are ready →</>
       : campaignStatus.available
         ? <>Share your Story Pros referral link and earn rewards →</>

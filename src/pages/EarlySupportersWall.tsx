@@ -183,7 +183,7 @@ const EarlySupportersWall = () => {
             ) : supporters.length === 0 ? (
               <div className="text-center py-20">
                 <p style={{ color: BRAND_COLORS.text }}>
-                  {campaignStatus.available && campaignStatus.closed
+                  {campaignStatus.available && campaignStatus.registration_closed
                     ? "Founding member registration is closed. Thank you to every family who helped us reach this milestone."
                     : campaignStatus.available
                       ? "No supporters yet. Be the first to join!"
@@ -295,13 +295,13 @@ const EarlySupportersWall = () => {
                 className="text-3xl sm:text-4xl font-bold mb-4"
                 style={{ color: BRAND_COLORS.deepPurple }}
               >
-                Want to see your name here?
+                {campaignStatus.registration_closed ? "Stay in touch with Story Pros" : "Want to see your name here?"}
               </h2>
               <p
                 className="text-lg mb-8"
                 style={{ color: BRAND_COLORS.text }}
               >
-                {campaignStatus.available && campaignStatus.closed
+                {campaignStatus.available && campaignStatus.registration_closed
                   ? "The founding member waitlist is closed. Sign up to hear when Story Pros officially launches."
                   : campaignStatus.available
                     ? "Join the Story Pros Launch Team and become part of a community of families helping to build something special."
@@ -320,7 +320,7 @@ const EarlySupportersWall = () => {
                   e.currentTarget.style.boxShadow = "none";
                 }}
               >
-                {campaignStatus.available && campaignStatus.closed ? "Get launch updates" : campaignStatus.available ? "Join the Launch Team" : "Story Pros updates"}
+                {campaignStatus.available && campaignStatus.registration_closed ? "Get launch updates" : campaignStatus.available ? "Join the Launch Team" : "Story Pros updates"}
                 <ArrowRight className="w-5 h-5" />
               </Button>
             </motion.div>

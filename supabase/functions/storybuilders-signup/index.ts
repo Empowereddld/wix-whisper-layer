@@ -459,7 +459,13 @@ export async function handler(req: Request, dependencies: { admin?: any } = {}) 
   const admin = dependencies.admin ?? createClient(url!, key!);
   const campaign = await readStoryProsCampaign(admin);
   if (!campaign.available) return reply({ error: "Registration is temporarily unavailable." }, 503);
-  if (campaign.state?.closed) return reply({ campaign_closed: true, error: "The founding member waitlist is officially closed." }, 410);
+  if (campaign.state?.registration_closed !== false) {
+    return reply({
+      registration_closed: true,
+      campaign_closed: campaign.state?.closed === true,
+      error: "The founding member waitlist is officially closed.",
+    }, 410);
+  }
   // The same network limit runs for every valid request before any membership lookup.
   if (!await allow(admin, SIGNUP_NET_LIMITS(clientIp(req)))) {
     return reply({ error: "Too many signup attempts. Please try again later." }, 429);

@@ -83,7 +83,7 @@ if (import.meta.main) Deno.serve(async (req) => {
     }
 
     const campaign = await readStoryProsCampaign(supabase);
-    if (!campaign.available || campaign.state?.closed) return new Response(JSON.stringify({ skipped: true, would_send_to: 0, reason: "campaign_inactive" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!campaign.available || campaign.state?.registration_closed) return new Response(JSON.stringify({ skipped: true, would_send_to: 0, reason: "campaign_inactive" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // Optional dry-run mode (default true to be safe)
     const body = await req.json().catch(() => ({}));

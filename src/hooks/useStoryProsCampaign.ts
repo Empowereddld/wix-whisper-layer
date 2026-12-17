@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface StoryProsCampaignStatus {
   available: boolean;
+  registration_closed: boolean;
   closed: boolean;
   closed_at: string | null;
   verification_grace_ends_at: string | null;
@@ -10,6 +11,7 @@ export interface StoryProsCampaignStatus {
 }
 
 const FAIL_CLOSED: StoryProsCampaignStatus = {
+  registration_closed: true,
   closed: true,
   available: false,
   closed_at: null,
@@ -35,6 +37,8 @@ export function useStoryProsCampaign() {
       }
       setStatus({
         available: true,
+        // Older status responses cannot authorize new registrations.
+        registration_closed: data.closed === true || data.registration_closed !== false,
         closed: data.closed === true,
         closed_at: typeof data.closed_at === "string" ? data.closed_at : null,
         verification_grace_ends_at:

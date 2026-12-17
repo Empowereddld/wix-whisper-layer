@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     const supabase = createClient(supabaseUrl, serviceKey);
 
     const campaign = await readStoryProsCampaign(supabase);
-    if (!campaign.available || campaign.state?.closed) {
+    if (!campaign.available || campaign.state?.registration_closed) {
       return new Response(JSON.stringify({ success: true, skipped: true, reason: "founding_campaign_closed_or_unavailable" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

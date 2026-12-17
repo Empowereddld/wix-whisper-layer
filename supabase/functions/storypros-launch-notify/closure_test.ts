@@ -23,6 +23,19 @@ Deno.test("closed and unavailable campaigns reject direct signup and old links b
   }
 });
 
+Deno.test("registration stops even when referral earning is active or the server reports legacy status", async () => {
+  for (const data of [{ closed: false, registration_closed: true }, { closed: false }]) {
+    const calls: string[] = [];
+    const admin = { rpc(name: string) { calls.push(name); return { data, error: null }; } };
+    for (const ref of [undefined, family.ref]) {
+      const result = await register(post({ ...family, ref }), { admin });
+      assertEquals(result.status, 410);
+      assertEquals((await result.json()).registration_closed, true);
+    }
+    assertEquals(calls, ["get_storypros_campaign_status", "get_storypros_campaign_status"]);
+  }
+});
+
 Deno.test("general launch interest records only the first consent, grants no points and sends no email", async () => {
   const saved: Record<string,string>[] = [];
   const tables: string[] = [];

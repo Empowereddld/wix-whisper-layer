@@ -233,7 +233,7 @@ function renderEmailTemplate(
   const pointsToNext = data.points_to_next ?? tierDefaults[template] ?? 0;
   const guideUrl = data.guide_download_url || DEFAULT_GUIDE;
 
-  if (data.campaign_closed === true) {
+  if (data.registration_closed === true || data.campaign_closed === true) {
     const closedTierRewards: Record<string, { tier: string; reward: string }> = {
       email3_tier2: { tier: "Tier 2", reward: "your digital guide reward" },
       email4_tier3: { tier: "Tier 3", reward: "your Story Coins reward" },
@@ -251,7 +251,7 @@ function renderEmailTemplate(
           <div style="max-width:580px;margin:0 auto;padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222;background:#fff">
             <p>Hi ${name},</p>
             <p>Congratulations on reaching ${closedReward.tier} in the Story Pros founding member campaign.</p>
-            <p>Your earned benefit is protected (${closedReward.reward}). The founding member referral campaign is officially closed, so no new campaign points can be earned.</p>
+            <p>Your earned benefit is protected (${closedReward.reward}). The founding member waitlist is closed.</p>
             ${template === "email7_tier6_founder" && data.claim_url ? `<p><a href="${escHtml(data.claim_url)}">Claim your signed book</a></p>` : ""}
             ${template === "email3_tier2" ? `<p><a href="${escHtml(guideUrl)}">Download your guide</a></p>` : ""}
             <p>We'll share any beta onboarding details in your dashboard when they are confirmed. Your recorded points, rewards and dashboard access remain available.</p>
@@ -274,7 +274,7 @@ function renderEmailTemplate(
           <div style="max-width:580px;margin:0 auto;padding:24px 20px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:15px;line-height:1.55;color:#222;background:#fff">
             <p>Hi ${name},</p>
             <p>Your email is verified, and your Story Pros founding member account is confirmed.</p>
-            <p>The founding member campaign is officially closed. Your existing points, rewards, member benefits and dashboard access remain protected.</p>
+            <p>The founding member waitlist is closed. Your existing points, rewards, member benefits and dashboard access remain protected.</p>
             <p>We're getting ready to welcome our first beta testers. We'll share beta onboarding details in your dashboard when they are confirmed.</p>
             <p><a href="${data.dashboard_link || DEFAULT_DASHBOARD}" style="color:${brandColor};text-decoration:underline">Open your Story Pros dashboard</a></p>
             <p>${SIGN_OFF}</p>
@@ -1377,7 +1377,7 @@ if (import.meta.main) Deno.serve(async (req) => {
       });
     }
 
-    if (campaign.state?.closed && campaignNurtureTemplates.has(template)) {
+    if (campaign.state?.registration_closed && campaignNurtureTemplates.has(template)) {
       return new Response(JSON.stringify({ success: true, suppressed: true, reason: "founding_campaign_closed" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -1411,14 +1411,18 @@ if (import.meta.main) Deno.serve(async (req) => {
       data = { ...data, campaign_closed: true, verification_grace_ends_at: campaign.state.verification_grace_ends_at };
     }
 
-    if (campaign.state?.closed && template === "welcome") {
+    if (campaign.state?.registration_closed && !campaign.state.closed && verificationTemplates.has(template)) {
+      // Registration has stopped, but the referral grace clock has not started.
+      template = "verify_dashboard_ownership";
+    }
+    if (campaign.state?.registration_closed && template === "welcome") {
       template = "founding_campaign_closed_welcome";
     }
     if (campaign.state?.closed && template === "referral_joined") {
       data = { ...data, campaign_closed: true };
     }
-    if (campaign.state?.closed && tierMilestoneTemplates.has(template)) {
-      data = { ...data, campaign_closed: true };
+    if (campaign.state?.registration_closed && tierMilestoneTemplates.has(template)) {
+      data = { ...data, registration_closed: true };
     }
 
     const signedUnsub = to ? await signUnsubUrl(SITE_BASE, String(to)) : "";

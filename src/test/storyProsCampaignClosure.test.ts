@@ -83,6 +83,30 @@ describe("Story Pros founding-campaign closure", () => {
     await expect(closeCampaign()).rejects.toThrow(/campaign_status_unavailable/);
   });
 
+  it("stops founding inserts on migration before the referral grace clock starts", async () => {
+    const status = async () => {
+      const result = await db.query<{ state: { registration_closed_at: string } }>(
+        "SELECT public.get_storypros_campaign_status() AS state",
+      );
+      return result.rows[0].state;
+    };
+    const initial = await status();
+    expect(initial).toMatchObject({
+      registration_closed: true, registration_closed_at: expect.any(String),
+      closed: false, closed_at: null, verification_grace_ends_at: null,
+    });
+    const existing = await readMember(founder);
+    await expect(db.query(`INSERT INTO public.storybuilders_waitlist(id,name,email,referral_code,referred_by_code,created_at)
+      VALUES (gen_random_uuid(),'Late','late@example.test','late','founder',now()-interval '1 day')`))
+      .rejects.toThrow(/storypros_founding_campaign_closed/);
+    await db.query("INSERT INTO public.storypros_launch_notifications(name,email) VALUES('Late','late@example.test')");
+    expect(await readMember(founder)).toEqual(existing);
+    await db.exec(migration);
+    expect(await status()).toEqual(initial);
+    await closeCampaign();
+    expect(await status()).toMatchObject({ registration_closed_at: initial.registration_closed_at, closed: true });
+  });
+
   it("records one exact cutoff and a 14-day verification window", async () => {
     const closed = await closeCampaign();
     const row = closed.rows[0] as { closed_at: string; verification_grace_ends_at: string; already_closed: boolean };

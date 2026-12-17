@@ -119,12 +119,12 @@ const WaitlistUserGuide = () => {
     toast.success("Copied to clipboard!");
   };
 
-  if (campaignStatus.closed) {
+  if (campaignStatus.registration_closed) {
     return (
       <>
         <SEOHead
           title="Story Pros Founding Member Update"
-          description="The founding member referral campaign is closed. Existing members can still access their dashboard and rewards."
+          description="Founding member registration is closed. Existing members can still access their dashboard and rewards."
           path="/waitlist-guide"
           noindex
         />
@@ -142,9 +142,8 @@ const WaitlistUserGuide = () => {
                 : "Founding member registration is temporarily unavailable while we check the latest campaign status. Please check the Story Pros page for an update."}
             </p>
             <p className="mt-4 text-center leading-relaxed text-[#4b4552]">
-                {campaignStatus.available
-                  ? "Existing founding members can still access their dashboard, points, rewards and eligible benefits. Verification of activity from before the cutoff is available during the 14-day grace period."
-                  : "Existing founding members can continue to access their dashboard, recorded points and rewards while we check the campaign status."}
+              Existing founding members can still access their dashboard, points, rewards and eligible benefits.
+              {campaignStatus.verification_grace_active && " You can verify eligible earlier activity during the 14-day grace period."}
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Button onClick={() => navigate("/storypros/dashboard")} className="bg-[#8861d4] text-white hover:bg-[#7451c4]">
