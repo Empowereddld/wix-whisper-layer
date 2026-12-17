@@ -29,7 +29,9 @@ export function useStoryProsCampaign() {
   useEffect(() => {
     let cancelled = false;
     const refresh = async () => {
-      const { data, error } = await supabase.rpc("get_storypros_campaign_status");
+      // Typed loosely: the generated database types only list this status
+      // function once the closure change is applied to the database.
+      const { data, error } = await (supabase as any).rpc("get_storypros_campaign_status");
       if (cancelled) return;
       if (error || !data || typeof data !== "object" || Array.isArray(data) || typeof data.closed !== "boolean") {
         setStatus(FAIL_CLOSED);
