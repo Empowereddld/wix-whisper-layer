@@ -169,6 +169,13 @@
       "when": 1797362771000,
       "tag": "0023_storypros_founding_campaign_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797477744149,
+      "tag": "0024_storypros_founding_campaign_closure_corrected",
+      "breakpoints": true
     }
   ]
 }

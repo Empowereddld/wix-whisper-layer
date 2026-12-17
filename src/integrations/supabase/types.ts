@@ -1517,6 +1517,7 @@ export type Database = {
           share_count: number
           shares_today: number
           social_claims: NonNullable<Json>
+          speech_professional_claimed_at: string | null
           speech_professional_rejected: boolean
           speech_professional_verified: boolean
           verification_reminder_1_sent_at: string | null
@@ -1571,6 +1572,7 @@ export type Database = {
           share_count?: number
           shares_today?: number
           social_claims?: NonNullable<Json>
+          speech_professional_claimed_at?: string | null
           speech_professional_rejected?: boolean
           speech_professional_verified?: boolean
           verification_reminder_1_sent_at?: string | null
@@ -1624,6 +1626,7 @@ export type Database = {
           share_count?: number
           shares_today?: number
           social_claims?: NonNullable<Json>
+          speech_professional_claimed_at?: string | null
           speech_professional_rejected?: boolean
           speech_professional_verified?: boolean
           verification_reminder_1_sent_at?: string | null
@@ -1632,6 +1635,59 @@ export type Database = {
           verification_token?: string | null
           verified_at?: string | null
           welcome_sent_at?: string | null
+        }
+        Relationships: []
+      }
+      storypros_campaign_control: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          id: boolean
+          registration_closed_at: string | null
+          verification_grace_ends_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          id?: boolean
+          registration_closed_at?: string | null
+          verification_grace_ends_at?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          id?: boolean
+          registration_closed_at?: string | null
+          verification_grace_ends_at?: string | null
+        }
+        Relationships: []
+      }
+      storypros_launch_notifications: {
+        Row: {
+          consent_text_version: string
+          email: string
+          id: string
+          name: string
+          requested_at: string
+          source: string
+        }
+        ComputedFields: never
+        Insert: {
+          consent_text_version?: string
+          email: string
+          id?: string
+          name: string
+          requested_at?: string
+          source?: string
+        }
+        Update: {
+          consent_text_version?: string
+          email?: string
+          id?: string
+          name?: string
+          requested_at?: string
+          source?: string
         }
         Relationships: []
       }
@@ -2070,6 +2126,23 @@ export type Database = {
           success: boolean
         }[]
       }
+      close_storypros_founding_campaign: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          already_closed: boolean
+          closed_at: string
+          verification_grace_ends_at: string
+        }[]
+      }
+      complete_storypros_waitlist_profile: {
+        Args: { p_waitlist_id: string }
+        Returns: {
+          completed: boolean
+          completed_at: string
+          new_points: number
+          points_awarded: number
+        }[]
+      }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
@@ -2086,6 +2159,10 @@ export type Database = {
       get_storybuilders_waitlist_count: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      get_storypros_campaign_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       get_user_voted_suggestions: {
         Args: { p_referral_code: string }
@@ -2170,6 +2247,10 @@ export type Database = {
           message: string
           success: boolean
         }[]
+      }
+      repair_open_storypros_verification: {
+        Args: { p_waitlist_id: string }
+        Returns: Json
       }
       reset_speech_professional_rejection: {
         Args: { p_waitlist_id: string }
