@@ -1518,7 +1518,6 @@ export type Database = {
           shares_today: number
           social_claims: NonNullable<Json>
           speech_professional_rejected: boolean
-          speech_professional_claimed_at: string | null
           speech_professional_verified: boolean
           verification_reminder_1_sent_at: string | null
           verification_reminder_2_sent_at: string | null
@@ -1573,7 +1572,6 @@ export type Database = {
           shares_today?: number
           social_claims?: NonNullable<Json>
           speech_professional_rejected?: boolean
-          speech_professional_claimed_at?: string | null
           speech_professional_verified?: boolean
           verification_reminder_1_sent_at?: string | null
           verification_reminder_2_sent_at?: string | null
@@ -1627,7 +1625,6 @@ export type Database = {
           shares_today?: number
           social_claims?: NonNullable<Json>
           speech_professional_rejected?: boolean
-          speech_professional_claimed_at?: string | null
           speech_professional_verified?: boolean
           verification_reminder_1_sent_at?: string | null
           verification_reminder_2_sent_at?: string | null
@@ -2064,23 +2061,6 @@ export type Database = {
           success: boolean
         }[]
       }
-      close_storypros_founding_campaign: {
-        Args: Record<PropertyKey, never>
-        Returns: {
-          already_closed: boolean
-          closed_at: string
-          verification_grace_ends_at: string
-        }[]
-      }
-      complete_storypros_waitlist_profile: {
-        Args: { p_waitlist_id: string }
-        Returns: {
-          completed: boolean
-          completed_at: string | null
-          new_points: number
-          points_awarded: number
-        }[]
-      }
       claim_waitlist_reward: {
         Args: { p_referral_code: string; p_reward_id: string }
         Returns: {
@@ -2106,10 +2086,6 @@ export type Database = {
       get_storybuilders_waitlist_count: {
         Args: Record<PropertyKey, never>
         Returns: number
-      }
-      get_storypros_campaign_status: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
       }
       get_user_voted_suggestions: {
         Args: { p_referral_code: string }
@@ -2223,10 +2199,6 @@ export type Database = {
           new_points: number
           success: boolean
         }[]
-      }
-      repair_open_storypros_verification: {
-        Args: { p_waitlist_id: string }
-        Returns: Json
       }
       verify_waitlist_and_award: {
         Args: { p_bonus?: number; p_waitlist_id: string }
