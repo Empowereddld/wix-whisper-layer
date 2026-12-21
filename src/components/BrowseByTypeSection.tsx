@@ -56,7 +56,9 @@ const BrowseByTypeSection = () => {
             Find What You Need
           </h2>
           <p className="text-[15px] md:text-[16px] text-muted-foreground leading-relaxed max-w-[500px]">
-            Each resource is designed specifically for you.
+            <Link to="/translated-resources" className="text-primary font-semibold underline hover:no-underline">
+              Browse DLD books and posters by language
+            </Link>
           </p>
         </div>
 

@@ -82,11 +82,15 @@ const BlogPost = () => {
 
 
 
+  const description = post
+    ? (post.meta_description?.trim() || stripMd(post.excerpt || "") || post.title)
+    : "";
+
   const articleJsonLd = post ? {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: post.title,
-    description: (post as any).meta_description || post.excerpt || "",
+    description,
     image: (post as any).featured_image_url || `${BASE_URL}/og-empowered-dld.png`,
     datePublished: post.published_at || post.created_at,
     dateModified: post.updated_at,
@@ -126,15 +130,15 @@ const BlogPost = () => {
             <article>
               <Helmet>
                 <title>{post.title} | Empowered DLD</title>
-                {(post as any).meta_description && (
-                  <meta name="description" content={(post as any).meta_description} />
-                )}
+                <meta name="description" content={description} />
                 <link rel="canonical" href={`${BASE_URL}/resources/blog/${slug}`} />
                 <meta property="og:title" content={`${post.title} | Empowered DLD`} />
-                <meta property="og:description" content={(post as any).meta_description || post.excerpt || ""} />
+                <meta property="og:description" content={description} />
                 <meta property="og:type" content="article" />
                 <meta property="og:url" content={`${BASE_URL}/resources/blog/${slug}`} />
                 <meta property="og:image" content={`${BASE_URL}/og-empowered-dld.png`} />
+                <meta name="twitter:title" content={post.title + " | Empowered DLD"} />
+                <meta name="twitter:description" content={description} />
                 <meta name="twitter:card" content="summary_large_image" />
                 <meta name="twitter:image" content={`${BASE_URL}/og-empowered-dld.png`} />
                 {articleJsonLd && (

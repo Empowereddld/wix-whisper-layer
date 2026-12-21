@@ -21,7 +21,7 @@ const DLDvsSpeechDelaySection = () => {
           </p>
           <p className={p}>
             If you are also wondering how DLD compares with autism, we explain that common question here:{" "}
-            <Link to="/blog/autism-vs-dld-understand-the-difference" className="text-primary font-semibold underline hover:no-underline">
+            <Link to="/resources/blog/autism-vs-dld-understand-the-difference" className="text-primary font-semibold underline hover:no-underline">
               Autism vs DLD: Understand the Difference
             </Link>
             .

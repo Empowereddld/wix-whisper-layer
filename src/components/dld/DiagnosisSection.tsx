@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 const p = "text-[16px] md:text-[17px] text-foreground/85 leading-[1.8]";
 
 const DiagnosisSection = () => {
@@ -19,6 +21,11 @@ const DiagnosisSection = () => {
           </p>
           <p className={p}>
             Diagnosis matters because it gives a name to the pattern. It can help families, educators, and the person with DLD understand that the difficulty is real, common, and supportable. For many families, the diagnosis is not the end of the story. It is the moment things finally start to make sense.
+          </p>
+          <p className={p}>
+            <Link to="/resources/blog/understanding-your-childs-development-team" className="text-primary font-semibold underline hover:no-underline">
+              Learn who can support your child’s development
+            </Link>
           </p>
           <p className="text-xs text-muted-foreground pt-2">
             Sources:{" "}

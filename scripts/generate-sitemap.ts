@@ -31,6 +31,7 @@ const staticEntries: SitemapEntry[] = [
   { path: "/why-empowered-dld", changefreq: "monthly", priority: "0.9" },
   { path: "/about-dld", changefreq: "monthly", priority: "0.9" },
   { path: "/resources", changefreq: "weekly", priority: "0.8" },
+  { path: "/translated-resources", changefreq: "weekly", priority: "0.8" },
   { path: "/resources/blog", changefreq: "weekly", priority: "0.8" },
   { path: "/resources/podcasts", changefreq: "monthly", priority: "0.7" },
   { path: "/resources/free-course", changefreq: "monthly", priority: "0.8" },

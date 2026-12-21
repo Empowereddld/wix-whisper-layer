@@ -12,7 +12,7 @@ const ContactUs = () => (
     />
     <Header />
     <main className="flex-1">
-      <ContactSection />
+      <ContactSection headingAs="h1" />
     </main>
     <Footer />
   </div>

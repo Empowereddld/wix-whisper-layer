@@ -26,6 +26,11 @@ const TreatmentAndSupportSection = () => {
           <p className={p}>
             As people get older, self-advocacy becomes especially important. Teens and adults with DLD may benefit from learning phrases such as, "Can you say that another way?", "Can I have that in writing?", "I need a minute to think," or "Can you show me an example?" These are not shortcuts. They are communication access tools.
           </p>
+          <p className={p}>
+            <Link to="/resources/blog/dld-as-an-adult" className="text-primary font-semibold underline hover:no-underline">
+              Read about living with DLD as an adult
+            </Link>
+          </p>
           <p className="text-xs text-muted-foreground pt-2">
             Sources:{" "}
             <a href="https://www.asha.org/practice-portal/clinical-topics/spoken-language-disorders/" target="_blank" rel="noopener nofollow" className="underline hover:text-primary">ASHA</a>,{" "}

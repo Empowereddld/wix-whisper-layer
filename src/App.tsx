@@ -152,10 +152,12 @@ const App = () => (
               <Route path="/resources/downloadables" element={<Downloadables />} />
               <Route path="/resources/blog" element={<Blog />} />
               <Route path="/resources/blog/:slug" element={<BlogPost />} />
+              <Route path="/blog/autism-vs-dld-understand-the-difference" element={<Navigate to="/resources/blog/autism-vs-dld-understand-the-difference" replace />} />
               <Route path="/blog/dld-vs-autism" element={<Navigate to="/resources/blog/autism-vs-dld-understand-the-difference" replace />} />
               <Route path="/resources/blog/dld-vs-autism" element={<Navigate to="/resources/blog/autism-vs-dld-understand-the-difference" replace />} />
               <Route path="/shop" element={<Shop />} />
               <Route path="/shop/all" element={<ShopAll />} />
+              <Route path="/books" element={<Navigate to="/shop/books" replace />} />
               <Route path="/shop/books" element={<Books />} />
               <Route path="/shop/parent-guidebook" element={<ParentGuidebook />} />
               <Route path="/shop/payment-success" element={<ShopPaymentSuccess />} />
@@ -181,6 +183,7 @@ const App = () => (
               <Route path="/storybuilders" element={<Navigate to="/storypros" replace />} />
               <Route path="/storybuilders/dashboard" element={<Navigate to="/storypros/dashboard" replace />} />
               <Route path="/storypros/guide" element={<WaitlistUserGuide />} />
+              <Route path="/early-supporters" element={<Navigate to="/storypros/supporters" replace />} />
               <Route path="/storypros/supporters" element={<EarlySupportersWall />} />
               <Route path="/storybuilders/guide" element={<Navigate to="/storypros/guide" replace />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
