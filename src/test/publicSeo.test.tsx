@@ -44,10 +44,10 @@ it("lists each preferred public URL once and excludes old addresses and account 
   expect(sitemap.querySelector("parsererror")).toBeNull();
   const urls = Array.from(sitemap.getElementsByTagName("loc"), node => node.textContent);
   expect(new Set(urls).size).toBe(urls.length);
-  for (const path of ["/translated-resources", "/shop/books", "/storypros/supporters", "/resources/blog/autism-vs-dld-understand-the-difference"]) {
+  for (const path of ["/translated-resources", "/shop/books", "/storypros", "/storypros/supporters", "/resources/blog/autism-vs-dld-understand-the-difference"]) {
     expect(urls).toContain(BASE_URL + path);
   }
-  for (const path of ["/books", "/early-supporters", "/blog/autism-vs-dld-understand-the-difference", "/login", "/signup", "/hub", "/storypros/dashboard"]) {
+  for (const path of ["/books", "/early-supporters", "/shop/educational-app", "/blog/autism-vs-dld-understand-the-difference", "/login", "/signup", "/hub", "/storypros/dashboard"]) {
     expect(urls).not.toContain(BASE_URL + path);
   }
 });

@@ -45,7 +45,6 @@ const staticEntries: SitemapEntry[] = [
   { path: "/shop/parent-guidebook", changefreq: "monthly", priority: "0.8" },
   { path: "/shop/merch", changefreq: "weekly", priority: "0.8" },
   { path: "/shop/bulk-orders", changefreq: "monthly", priority: "0.7" },
-  { path: "/shop/educational-app", changefreq: "monthly", priority: "0.7" },
   { path: "/work-with-us", changefreq: "monthly", priority: "0.7" },
   { path: "/contact", changefreq: "monthly", priority: "0.6" },
   { path: "/storypros", changefreq: "weekly", priority: "0.7" },

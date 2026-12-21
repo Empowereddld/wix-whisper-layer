@@ -59,7 +59,6 @@ const BlogPost = lazy(() => import("./pages/BlogPost"));
 const Podcasts = lazy(() => import("./pages/Podcasts"));
 const FreeCourse = lazy(() => import("./pages/FreeCourse"));
 const Downloadables = lazy(() => import("./pages/Downloadables"));
-const EducationalApp = lazy(() => import("./pages/EducationalApp"));
 
 // Lazy-loaded: Auth
 const Signup = lazy(() => import("./pages/auth/Signup"));
@@ -167,7 +166,7 @@ const App = () => (
               <Route path="/shop/merch/checkout" element={<ShopMerchCheckout />} />
               <Route path="/shop/merch/order-confirmed" element={<ShopMerchOrderConfirmed />} />
               <Route path="/shop/merch/:handle" element={<ShopMerchProduct />} />
-              <Route path="/shop/educational-app" element={<EducationalApp />} />
+              <Route path="/shop/educational-app" element={<Navigate to="/storypros" replace />} />
               <Route path="/work-with-us" element={<WorkWithUs />} />
               <Route path="/about-dld" element={<AboutDLD />} />
               <Route path="/why-empowered-dld" element={<WhyEmpoweredDLD />} />
