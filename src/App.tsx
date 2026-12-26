@@ -189,7 +189,6 @@ const App = () => (
               <Route path="/storybuilders" element={<Navigate to="/storypros" replace />} />
               <Route path="/storybuilders/dashboard" element={<Navigate to="/storypros/dashboard" replace />} />
               <Route path="/storypros/guide" element={<WaitlistUserGuide />} />
-              <Route path="/early-supporters" element={<LegacyPage to="/storypros/supporters" />} />
               <Route path="/storypros/supporters" element={<EarlySupportersWall />} />
               <Route path="/storybuilders/guide" element={<Navigate to="/storypros/guide" replace />} />
               <Route path="/privacy-policy" element={<PrivacyPolicy />} />
