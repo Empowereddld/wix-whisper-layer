@@ -1,6 +1,7 @@
 // Weekly Google Search Console canonical recheck.
-// Inspects key URLs and emails a summary showing Google's declared canonical
-// per URL, flagging any that still resolve to the www variant.
+// Inspects key URLs and emails a summary of Google's verdict and declared canonical.
+// Public URLs pass only with verdict PASS and an exact preferred HTTPS www canonical.
+// The protected Hub URL is informational and excluded from public health totals.
 // Triggered by pg_cron (weekly). Requires x-cron-secret header.
 import { escapeHtml as escHtml } from "../_shared/html.ts";
 
@@ -10,45 +11,85 @@ const corsHeaders = {
 };
 
 const RECIPIENTS = ["hello@empowereddld.com"];
-const SITE_URL = "https://empowereddld.com/";
-const URLS_TO_INSPECT = [
-  "https://empowereddld.com/",
-  "https://empowereddld.com/blog",
-  "https://empowereddld.com/hub",
-  "https://empowereddld.com/storypros",
-  "https://empowereddld.com/contact",
+const GSC_PROPERTY = "sc-domain:empowereddld.com";
+const PREFERRED_BASE_URL = "https://www.empowereddld.com";
+
+type PageTarget = {
+  inspectionUrl: string;
+  informational?: boolean;
+};
+
+type InspectionResult = PageTarget & {
+  verdict?: string;
+  coverage?: string;
+  userCanonical?: string;
+  googleCanonical?: string;
+  lastCrawl?: string;
+  error?: string;
+};
+
+type HealthStatus = "pass" | "mismatch" | "unconfirmed";
+type EvaluatedResult = InspectionResult & {
+  status: HealthStatus | "informational";
+};
+
+const URLS_TO_INSPECT: PageTarget[] = [
+  { inspectionUrl: `${PREFERRED_BASE_URL}/` },
+  { inspectionUrl: `${PREFERRED_BASE_URL}/resources/blog` },
+  { inspectionUrl: `${PREFERRED_BASE_URL}/hub`, informational: true },
+  { inspectionUrl: `${PREFERRED_BASE_URL}/storypros` },
+  { inspectionUrl: `${PREFERRED_BASE_URL}/contact` },
 ];
 
-async function inspectUrl(inspectionUrl: string, lovableKey: string, gscKey: string) {
-  const res = await fetch(
-    "https://connector-gateway.lovable.dev/google_search_console/v1/urlInspection/index:inspect",
-    {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${lovableKey}`,
-        "X-Connection-Api-Key": gscKey,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ inspectionUrl, siteUrl: SITE_URL }),
-    }
-  );
-  const body = await res.text();
-  if (!res.ok) {
-    return { inspectionUrl, error: `HTTP ${res.status}: ${body.slice(0, 200)}` };
+const KNOWN_VERDICTS = new Set(["PASS", "PARTIAL", "FAIL", "NEUTRAL"]);
+
+function assessPublicHealth(result: InspectionResult): HealthStatus {
+  if (result.error) return "unconfirmed";
+  if (!result.googleCanonical) return "unconfirmed";
+  if (!KNOWN_VERDICTS.has(result.verdict ?? "UNKNOWN")) return "unconfirmed";
+  if (result.googleCanonical !== result.inspectionUrl) return "mismatch";
+  return result.verdict === "PASS" ? "pass" : "unconfirmed";
+}
+
+async function inspectUrl(target: PageTarget, lovableKey: string, gscKey: string): Promise<InspectionResult> {
+  let res: Response;
+  let body: string;
+
+  try {
+    res = await fetch(
+      "https://connector-gateway.lovable.dev/google_search_console/v1/urlInspection/index:inspect",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${lovableKey}`,
+          "X-Connection-Api-Key": gscKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ inspectionUrl: target.inspectionUrl, siteUrl: GSC_PROPERTY }),
+      }
+    );
+    body = await res.text();
+  } catch {
+    return { ...target, error: "Network request failed" };
   }
+
+  if (!res.ok) {
+    return { ...target, error: `HTTP ${res.status}` };
+  }
+
   try {
     const json = JSON.parse(body);
     const idx = json?.inspectionResult?.indexStatusResult ?? {};
     return {
-      inspectionUrl,
-      verdict: idx.verdict ?? "UNKNOWN",
-      coverage: idx.coverageState ?? "",
-      userCanonical: idx.userCanonical ?? "",
-      googleCanonical: idx.googleCanonical ?? "",
-      lastCrawl: idx.lastCrawlTime ?? "",
+      ...target,
+      verdict: typeof idx.verdict === "string" && idx.verdict ? idx.verdict : "UNKNOWN",
+      coverage: typeof idx.coverageState === "string" ? idx.coverageState : "",
+      userCanonical: typeof idx.userCanonical === "string" ? idx.userCanonical : "",
+      googleCanonical: typeof idx.googleCanonical === "string" ? idx.googleCanonical : "",
+      lastCrawl: typeof idx.lastCrawlTime === "string" ? idx.lastCrawlTime : "",
     };
   } catch {
-    return { inspectionUrl, error: "Failed to parse response" };
+    return { ...target, error: "Failed to parse response" };
   }
 }
 
@@ -89,36 +130,48 @@ Deno.serve(async (req) => {
       });
     }
 
-    const results = await Promise.all(
-      URLS_TO_INSPECT.map((u) => inspectUrl(u, lovableKey, gscKey))
-    );
+    const results: EvaluatedResult[] = (await Promise.all(
+      URLS_TO_INSPECT.map((target) => inspectUrl(target, lovableKey, gscKey))
+    )).map((result) => ({
+      ...result,
+      status: result.informational ? "informational" : assessPublicHealth(result),
+    }));
 
-    const wwwFlagged = results.filter(
-      (r: any) => r.googleCanonical && r.googleCanonical.includes("www.")
-    );
+    const publicResults = results.filter((result) => !result.informational);
+    const publicPassed = publicResults.filter((result) => result.status === "pass").length;
+    const publicMismatched = publicResults.filter((result) => result.status === "mismatch").length;
+    const publicUnconfirmed = publicResults.filter((result) => result.status === "unconfirmed").length;
+    const publicHealthy = publicResults.length > 0 && publicPassed === publicResults.length;
 
     const rows = results
-      .map((r: any) => {
-        if (r.error) {
-          return `<tr><td style="padding:8px;border-bottom:1px solid #eee;">${escHtml(r.inspectionUrl)}</td>
-            <td colspan="3" style="padding:8px;border-bottom:1px solid #eee;color:#b3261e;">${escHtml(r.error)}</td></tr>`;
-        }
-        const isWww = r.googleCanonical?.includes("www.");
-        const badge = isWww
-          ? `<span style="color:#b3261e;font-weight:600;">www ⚠</span>`
-          : `<span style="color:#1a7f4e;font-weight:600;">non-www ✓</span>`;
+      .map((result) => {
+        const badge = result.status === "informational"
+          ? `<span style="color:#666;font-weight:600;">Informational (protected)</span>`
+          : result.status === "pass"
+            ? `<span style="color:#1a7f4e;font-weight:600;">PASS ✓</span>`
+            : result.status === "mismatch"
+              ? `<span style="color:#b3261e;font-weight:600;">Canonical mismatch ⚠</span>`
+              : `<span style="color:#9a6700;font-weight:600;">Unconfirmed</span>`;
+        const errorDetail = result.error
+          ? `<div style="margin-top:4px;font-size:12px;color:#b3261e;">${escHtml(result.error)}</div>`
+          : "";
+
         return `<tr>
-          <td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;">${escHtml(r.inspectionUrl)}</td>
-          <td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;">${escHtml(r.verdict)}</td>
-          <td style="padding:8px;border-bottom:1px solid #eee;font-size:12px;color:#555;">${escHtml(r.googleCanonical || "—")}</td>
-          <td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">${badge}</td>
+          <td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;">${escHtml(result.inspectionUrl)}</td>
+          <td style="padding:8px;border-bottom:1px solid #eee;font-size:13px;">${escHtml(result.error ? "Unavailable" : result.verdict || "UNKNOWN")}</td>
+          <td style="padding:8px;border-bottom:1px solid #eee;font-size:12px;color:#555;">${escHtml(result.googleCanonical || "Not provided")}</td>
+          <td style="padding:8px;border-bottom:1px solid #eee;text-align:right;">${badge}${errorDetail}</td>
         </tr>`;
       })
       .join("");
 
-    const subject = wwwFlagged.length
-      ? `GSC recheck: ${wwwFlagged.length}/${results.length} still on www`
-      : `GSC recheck: all ${results.length} URLs on non-www ✓`;
+    const subject = publicHealthy
+      ? `GSC recheck: all ${publicResults.length} public URLs PASS ✓`
+      : `GSC recheck: ${publicPassed}/${publicResults.length} public URLs PASS, ${publicMismatched} mismatched, ${publicUnconfirmed} unconfirmed`;
+
+    const summary = publicHealthy
+      ? `All ${publicResults.length} public URLs have verdict PASS and the exact preferred HTTPS www canonical.`
+      : `Public canonical health: ${publicPassed} passed, ${publicMismatched} mismatched, ${publicUnconfirmed} unconfirmed out of ${publicResults.length}. Missing canonicals, errors and non-PASS verdicts are not healthy.`;
 
     const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;color:#333;background:#F8F5FC;margin:0;">
       <div style="max-width:720px;margin:0 auto;padding:24px;">
@@ -135,7 +188,7 @@ Deno.serve(async (req) => {
             <tbody>${rows}</tbody>
           </table>
           <p style="margin-top:20px;font-size:13px;color:#666;">
-            ${wwwFlagged.length ? "Some URLs still report a www canonical. Google may take longer to re-crawl." : "All inspected URLs report a non-www canonical."}
+            ${summary} The protected Hub result is informational and excluded from these totals.
           </p>
         </div>
       </div>
@@ -144,7 +197,16 @@ Deno.serve(async (req) => {
     await sendEmail(subject, html);
 
     return new Response(
-      JSON.stringify({ ok: true, checked: results.length, wwwFlagged: wwwFlagged.length, results }),
+      JSON.stringify({
+        ok: publicHealthy,
+        checked: results.length,
+        publicChecked: publicResults.length,
+        passed: publicPassed,
+        mismatched: publicMismatched,
+        unconfirmed: publicUnconfirmed,
+        informational: results.length - publicResults.length,
+        results,
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
