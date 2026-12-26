@@ -1,7 +1,7 @@
 // Offline only: fake recipients, database, fetch and credentials. Run without network permission.
 import { assert, assertEquals, assertNotEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { handleRequest } from "./index.ts";
-import { accepted, createSendAudit, failed, PROBE_NAME, UNKNOWN_TEMPLATE } from "./auditLog.ts";
+import { accepted, createSendAudit, failed, UNKNOWN_TEMPLATE } from "./auditLog.ts";
 
 const CRON = crypto.randomUUID();
 const FAKE = { RESEND_API_KEY: crypto.randomUUID(), LOVABLE_API_KEY: crypto.randomUUID(), STORYPROS_DASHBOARD_SECRET: crypto.randomUUID() };
@@ -233,17 +233,11 @@ Deno.test("OPTIONS, invalid and unauthorized requests write nothing and send not
   assertEquals([db.rows.length, f.calls.length, db.created], [0, 0, 0]);
 });
 
-Deno.test("unknown templates use the fixed fallback; the healthcheck probe is labelled internal", async () => {
-  let db = fakeDb(), f = fakeFetch(ok());
+Deno.test("unknown templates use the fixed fallback", async () => {
+  const db = fakeDb(), f = fakeFetch(ok());
   await run(db, f, { template: "x'; drop <b>" + TO, to: TO });
   for (const row of db.rows) {
     assertEquals([row.template_name, row.metadata.requested_template, row.metadata.source], [UNKNOWN_TEMPLATE, UNKNOWN_TEMPLATE, "storypros_waitlist"]);
-  }
-  db = fakeDb(); f = fakeFetch(ok());
-  const r = await run(db, f, { template: "__healthcheck_probe__", to: "probe@example.invalid" });
-  assertEquals([r.status, r.json.success, r.json.template, f.calls.length], [200, true, "__healthcheck_probe__", 1]); // probe behaviour unchanged
-  for (const row of db.rows) {
-    assertEquals([row.template_name, row.metadata.source, row.metadata.effective_template], [PROBE_NAME, PROBE_NAME, PROBE_NAME]);
   }
 });
 

@@ -6,8 +6,8 @@ import { emailPersonText } from "../_shared/publicEmailSafety.ts";
 import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import {
-  accepted, classifyHttpFailure, classifyTransportError, createSendAudit, failed, safeTemplateName,
-  suppressedBy, unknown, usableProviderId, type AuditOptions, type SendAudit,
+  accepted, classifyHttpFailure, classifyTransportError, createSendAudit, failed, PROBE_TEMPLATE,
+  safeTemplateName, suppressedBy, unknown, usableProviderId, type AuditOptions, type SendAudit,
 } from "./auditLog.ts";
 
 
@@ -1364,6 +1364,15 @@ export async function handleRequest(req: Request, deps: SendDeps = defaultDeps):
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+    }
+
+    // Reserved internal authorization check: return before any campaign lookup,
+    // audit logging, template rendering, suppression query or provider dispatch.
+    if (template === PROBE_TEMPLATE) {
+      return new Response(
+        JSON.stringify({ success: true, probe: true, sent: false }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
