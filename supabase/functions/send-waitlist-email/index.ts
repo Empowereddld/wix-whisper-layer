@@ -5,6 +5,10 @@ import { unsubscribeUrl as signUnsubUrl } from "../_shared/unsubscribeToken.ts";
 import { emailPersonText } from "../_shared/publicEmailSafety.ts";
 import { readStoryProsCampaign } from "../_shared/storyProsCampaign.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import {
+  accepted, classifyHttpFailure, classifyTransportError, createSendAudit, failed, safeTemplateName,
+  suppressedBy, unknown, usableProviderId, type AuditOptions, type SendAudit,
+} from "./auditLog.ts";
 
 
 interface EmailData {
@@ -1319,11 +1323,20 @@ async function isPrivilegedWaitlistCall(req: Request): Promise<boolean> {
   }
 }
 
-if (import.meta.main) Deno.serve(async (req) => {
+export interface SendDeps {
+  createClient: (url: string, key: string) => any;
+  fetch: typeof fetch;
+  audit?: Partial<AuditOptions>;
+}
+const defaultDeps: SendDeps = { createClient, fetch: (input, init) => fetch(input, init) };
+
+export async function handleRequest(req: Request, deps: SendDeps = defaultDeps): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Audit trail only. It never alters the send or the response below.
+  let audit: SendAudit | null = null;
   try {
     const payload: EmailData = await req.json();
     let template = payload.template;
@@ -1345,7 +1358,7 @@ if (import.meta.main) Deno.serve(async (req) => {
     if (!PUBLIC_TEMPLATES.has(template)) {
       const allowed = await isPrivilegedWaitlistCall(req);
       if (!allowed) {
-        console.warn(`Blocked unauthorized send-waitlist-email call (template=${template})`);
+        console.warn(`Blocked unauthorized send-waitlist-email call (template=${safeTemplateName(template)})`);
         return new Response(
           JSON.stringify({ error: "Forbidden: template requires privileged caller" }),
           { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -1355,7 +1368,10 @@ if (import.meta.main) Deno.serve(async (req) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, serviceKey);
+    const supabase = deps.createClient(supabaseUrl, serviceKey);
+    try {
+      audit = createSendAudit(supabase, { ...deps.audit, requestedTemplate: template, recipient: to });
+    } catch { audit = null; }
 
     const campaign = await readStoryProsCampaign(supabase);
     const campaignNurtureTemplates = new Set([
@@ -1371,6 +1387,7 @@ if (import.meta.main) Deno.serve(async (req) => {
 
     if (!campaign.available && (campaignNurtureTemplates.has(template) || verificationTemplates.has(template)
         || tierMilestoneTemplates.has(template) || template === "welcome" || template === "referral_joined")) {
+      audit?.resolve(failed("campaign_status_unavailable"));
       return new Response(JSON.stringify({ success: false, reason: "campaign_status_unavailable" }), {
         status: 503,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -1378,6 +1395,7 @@ if (import.meta.main) Deno.serve(async (req) => {
     }
 
     if (campaign.state?.registration_closed && campaignNurtureTemplates.has(template)) {
+      audit?.resolve(suppressedBy("founding_campaign_closed"));
       return new Response(JSON.stringify({ success: true, suppressed: true, reason: "founding_campaign_closed" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -1391,9 +1409,12 @@ if (import.meta.main) Deno.serve(async (req) => {
         .eq("email", normalizedEmail)
         .is("deleted_at", null)
         .maybeSingle();
-      if (memberError) return new Response(JSON.stringify({ success: false, reason: "verification_lookup_unavailable" }), {
-        status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      if (memberError) {
+        audit?.resolve(failed("verification_lookup_unavailable"));
+        return new Response(JSON.stringify({ success: false, reason: "verification_lookup_unavailable" }), {
+          status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       const eligibleGrace = !!member
         && member.email_verified === false
         && !member.deleted_at
@@ -1404,6 +1425,7 @@ if (import.meta.main) Deno.serve(async (req) => {
       if (!eligibleGrace && template === "verification" && member && !member.email_verified && !member.deleted_at) {
         template = "verify_dashboard_ownership";
       } else if (!eligibleGrace) {
+        audit?.resolve(suppressedBy("verification_not_eligible_for_grace"));
         return new Response(JSON.stringify({ success: true, suppressed: true, reason: "verification_not_eligible_for_grace" }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -1425,6 +1447,7 @@ if (import.meta.main) Deno.serve(async (req) => {
       data = { ...data, registration_closed: true };
     }
 
+    audit?.setEffectiveTemplate(template);
     const signedUnsub = to ? await signUnsubUrl(SITE_BASE, String(to)) : "";
     const { subject, html } = getEmailTemplate(template, data, to, signedUnsub);
 
@@ -1458,6 +1481,7 @@ if (import.meta.main) Deno.serve(async (req) => {
       .eq("email", normalizedTo)
       .maybeSingle();
     if (suppressed) {
+      audit?.resolve(suppressedBy("suppression_list"));
       console.log(`Suppressed send to ${maskEmail(normalizedTo)} (reason: ${suppressed.reason}, template: ${template})`);
       return new Response(
         JSON.stringify({ success: true, suppressed: true, reason: suppressed.reason }),
@@ -1467,6 +1491,7 @@ if (import.meta.main) Deno.serve(async (req) => {
 
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!resendApiKey || !lovableApiKey) audit?.resolve(failed("provider_not_configured"));
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY not configured");
     }
@@ -1475,7 +1500,9 @@ if (import.meta.main) Deno.serve(async (req) => {
     }
 
     // Route through Lovable connector gateway (Resend is configured as a connector)
-    const resendResponse = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
+    // The started row is saved before the single provider call below.
+    await audit?.started();
+    const resendResponse = await deps.fetch("https://connector-gateway.lovable.dev/resend/emails", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${lovableApiKey}`,
@@ -1490,30 +1517,30 @@ if (import.meta.main) Deno.serve(async (req) => {
         html,
         text,
       }),
+    }).catch((transportError) => {
+      audit?.resolve(classifyTransportError(transportError));
+      throw transportError;
     });
 
     if (!resendResponse.ok) {
-      const resendError = await resendResponse.text();
-      console.error("Resend API error:", resendError);
+      audit?.resolve(classifyHttpFailure(resendResponse.status));
+      await resendResponse.text();
+      console.error("Resend API error", { status: resendResponse.status });
       throw new Error(`Resend API failed: ${resendResponse.statusText}`);
     }
 
-    const resendData: any = await resendResponse.json();
-    const resendId = resendData.id;
-
-    // Best-effort logging — table may not exist; ignore failures so they don't block delivery
+    let resendData: any;
+    let resendId: any;
     try {
-      const { error: logError } = await supabase.from("waitlist_emails").insert({
-        recipient_email: to,
-        template,
-        subject,
-        resend_id: resendId,
-        status: "sent",
-      });
-      if (logError && logError.code !== "PGRST205") {
-        console.error("Failed to log email:", logError);
-      }
-    } catch (_) { /* ignore */ }
+      resendData = await resendResponse.json();
+      resendId = resendData.id;
+    } catch (malformed) {
+      audit?.resolve(unknown("malformed_success", resendResponse.status));
+      throw malformed;
+    }
+    // Accepted by the provider is recorded only with a usable ID; delivery is never claimed here.
+    const providerId = usableProviderId(resendId);
+    audit?.resolve(providerId ? accepted(providerId) : unknown("missing_provider_id", resendResponse.status));
 
     return new Response(
       JSON.stringify({
@@ -1525,7 +1552,8 @@ if (import.meta.main) Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error sending email:", error);
+    audit?.resolve(audit.providerCallStarted ? unknown("post_dispatch_error") : failed("pre_send_error"));
+    console.error("Error sending email", { category: error instanceof Error ? error.name : "unknown" });
     return new Response(
       JSON.stringify({ error: error instanceof Error ? error.message : "Failed to send email" }),
       {
@@ -1533,5 +1561,10 @@ if (import.meta.main) Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
+  } finally {
+    // One final row per call, after the outcome is known and before the response leaves.
+    await audit?.finish();
   }
-});
+}
+
+if (import.meta.main) Deno.serve((req) => handleRequest(req));
