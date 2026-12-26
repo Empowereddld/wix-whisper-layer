@@ -119,7 +119,7 @@ const EarlySupportersWall = () => {
       <SEOHead
         title="Story Pros Early Supporters | Empowered DLD"
         description="Meet the families who are helping build something special for children who deserve to be heard."
-        path="/early-supporters"
+        path="/storypros/supporters"
         ogImage="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=630&fit=crop"
       />
 

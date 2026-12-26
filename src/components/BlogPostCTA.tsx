@@ -19,7 +19,7 @@ const SECONDARY_CTAS = [
     id: "books",
     title: "Explore Our Books",
     description: "Stories that help kids with DLD feel seen and understood",
-    href: "/books",
+    href: "/shop/books",
     label: "See the Books",
     icon: BookOpen,
     categories: ["Kids", "Parenting", "Awareness"],
