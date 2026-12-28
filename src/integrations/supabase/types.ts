@@ -2179,6 +2179,10 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      get_early_supporters_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_resource_price: { Args: { p_resource_id: string }; Returns: number }
       get_storybuilders_waitlist_count: {
         Args: Record<PropertyKey, never>

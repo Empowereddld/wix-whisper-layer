@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,17 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import { supabase } from "@/integrations/supabase/client";
-import { TIER_COLORS, TIER_NAMES } from "@/lib/waitlist-constants";
-import { format } from "date-fns";
 import { useStoryProsCampaign } from "@/hooks/useStoryProsCampaign";
-
-interface EarlySupporter {
-  id: string;
-  name: string;
-  email: string;
-  created_at: string;
-  current_tier: number;
-}
 
 const BRAND_COLORS = {
   primary: "#8861d4",
@@ -31,88 +21,15 @@ const BRAND_COLORS = {
 const EarlySupportersWall = () => {
   const navigate = useNavigate();
   const campaignStatus = useStoryProsCampaign();
-  const [supporters, setSupporters] = useState<EarlySupporter[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const fetchSupporters = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const { data, error: fetchError } = await supabase
-        .from("storybuilders_waitlist")
-        .select("id, name, email, created_at, current_tier, rewards_inventory")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: true });
-
-      if (fetchError) {
-        setError(`Failed to load supporters: ${fetchError.message}`);
-        return;
-      }
-
-      if (data) {
-        // Filter for users who have redeemed the Story Starter Pack
-        const redeemed = data.filter((user: any) => {
-          if (user.rewards_inventory && typeof user.rewards_inventory === 'object') {
-            const inventory = user.rewards_inventory as Record<string, any>;
-            return inventory.story_starter_pack?.claimed === true;
-          }
-          return false;
-        });
-
-        const supporters = redeemed.map((user: any) => ({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          created_at: user.created_at,
-          current_tier: user.current_tier,
-        }));
-
-        setSupporters(supporters);
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error occurred";
-      setError(`Error fetching supporters: ${message}`);
-      console.error("Error fetching supporters:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchSupporters();
-  }, [fetchSupporters]);
-
-  const getTierColor = (tier: number): string => {
-    return TIER_COLORS[tier] || TIER_COLORS[0];
-  };
-
-  const getTierName = (tier: number): string => {
-    return TIER_NAMES[tier] || TIER_NAMES[0];
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.05,
-        delayChildren: 0.2,
-      },
+  // Member records are private: visitors only ever receive the total.
+  const { data: supporterCount = 0, isPending, isError, refetch } = useQuery({
+    queryKey: ["early-supporters-count"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("get_early_supporters_count");
+      if (error) throw error;
+      return data ?? 0;
     },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-        ease: "easeOut" as const,
-      },
-    },
-  };
+  });
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: BRAND_COLORS.white }}>
@@ -160,7 +77,7 @@ const EarlySupportersWall = () => {
         {/* Supporters Grid Section */}
         <section className="py-20 px-4 sm:px-6 lg:px-8">
           <div className="max-w-6xl mx-auto">
-            {isLoading ? (
+            {isPending ? (
               <div className="text-center py-20">
                 <div
                   className="inline-block animate-spin rounded-full h-12 w-12 border-b-2"
@@ -170,17 +87,17 @@ const EarlySupportersWall = () => {
                   Loading our wonderful supporters...
                 </p>
               </div>
-            ) : error ? (
+            ) : isError ? (
               <div className="text-center py-20 space-y-6">
-                <p style={{ color: "#ef4444" }}>{error}</p>
+                <p style={{ color: "#ef4444" }}>We couldn't load our supporters just now. Please try again.</p>
                 <div className="flex flex-wrap items-center justify-center gap-3">
-                  <Button onClick={fetchSupporters}>Try again</Button>
+                  <Button onClick={() => refetch()}>Try again</Button>
                   <Button variant="outline" asChild>
                     <Link to="/">Back to home</Link>
                   </Button>
                 </div>
               </div>
-            ) : supporters.length === 0 ? (
+            ) : supporterCount === 0 ? (
               <div className="text-center py-20">
                 <p style={{ color: BRAND_COLORS.text }}>
                   {campaignStatus.available && campaignStatus.registration_closed
@@ -191,89 +108,19 @@ const EarlySupportersWall = () => {
                 </p>
               </div>
             ) : (
-              <div>
-                <div className="text-center mb-12">
-                  <p
-                    className="text-xl font-semibold"
-                    style={{ color: BRAND_COLORS.primary }}
-                  >
-                    {supporters.length} {supporters.length === 1 ? "family" : "families"} building with us
-                  </p>
-                </div>
-
-                <motion.div
-                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"
-                  variants={containerVariants}
-                  initial="hidden"
-                  animate="visible"
+              <div className="text-center">
+                <p
+                  className="text-5xl sm:text-6xl font-bold mb-3"
+                  style={{ color: BRAND_COLORS.primary }}
                 >
-                  {supporters.map((supporter) => (
-                    <motion.div
-                      key={supporter.id}
-                      variants={itemVariants}
-                      className="group relative overflow-hidden rounded-lg p-6 transition-all duration-300 hover:shadow-xl"
-                      style={{
-                        backgroundColor: BRAND_COLORS.white,
-                        border: `2px solid ${BRAND_COLORS.border}`,
-                        cursor: "default",
-                      }}
-                      onMouseEnter={(e) => {
-                        const element = e.currentTarget;
-                        element.style.borderColor = BRAND_COLORS.primary;
-                        element.style.boxShadow = `0 0 20px ${BRAND_COLORS.primary}20`;
-                      }}
-                      onMouseLeave={(e) => {
-                        const element = e.currentTarget;
-                        element.style.borderColor = BRAND_COLORS.border;
-                        element.style.boxShadow = "none";
-                      }}
-                    >
-                      {/* Gradient background on hover */}
-                      <div
-                        className="absolute inset-0 opacity-0 group-hover:opacity-5 transition-opacity duration-300"
-                        style={{
-                          background: `linear-gradient(135deg, ${BRAND_COLORS.primary}, ${BRAND_COLORS.secondary})`,
-                        }}
-                      />
-
-                      <div className="relative z-10">
-                        {/* Tier Badge */}
-                        <div className="mb-4 flex items-center justify-between">
-                          <div
-                            className="inline-block px-3 py-1 rounded-full text-xs font-bold text-white"
-                            style={{
-                              backgroundColor: getTierColor(supporter.current_tier),
-                            }}
-                          >
-                            {getTierName(supporter.current_tier)}
-                          </div>
-                          <span
-                            className="text-xs"
-                            style={{ color: BRAND_COLORS.text }}
-                          >
-                            {format(new Date(supporter.created_at), "MMM yyyy")}
-                          </span>
-                        </div>
-
-                        {/* Name */}
-                        <h3
-                          className="text-xl font-bold mb-2"
-                          style={{ color: BRAND_COLORS.deepPurple }}
-                        >
-                          {supporter.name}
-                        </h3>
-
-                        {/* Decorative element */}
-                        <div className="mt-4 pt-4 border-t" style={{ borderColor: BRAND_COLORS.border }}>
-                          <div
-                            className="w-8 h-1 rounded-full"
-                            style={{ backgroundColor: getTierColor(supporter.current_tier) }}
-                          />
-                        </div>
-                      </div>
-                    </motion.div>
-                  ))}
-                </motion.div>
+                  {supporterCount}
+                </p>
+                <p
+                  className="text-xl font-semibold"
+                  style={{ color: BRAND_COLORS.deepPurple }}
+                >
+                  founding {supporterCount === 1 ? "member" : "members"} building with us
+                </p>
               </div>
             )}
           </div>

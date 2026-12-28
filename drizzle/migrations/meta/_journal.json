@@ -190,6 +190,13 @@
       "when": 1798480019040,
       "tag": "0026_merch_print_artwork_versions",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798486104904,
+      "tag": "0027_early_supporters_count",
+      "breakpoints": true
     }
   ]
 }

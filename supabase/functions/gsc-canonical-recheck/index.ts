@@ -95,12 +95,13 @@ async function inspectUrl(target: PageTarget, lovableKey: string, gscKey: string
 
 async function sendEmail(subject: string, html: string) {
   const key = Deno.env.get("RESEND_API_KEY");
-  if (!key) throw new Error("RESEND_API_KEY missing");
-  const res = await fetch("https://api.resend.com/emails", {
+  const lovableKey = Deno.env.get("LOVABLE_API_KEY");
+  if (!key || !lovableKey) throw new Error("Email connection missing");
+  const res = await fetch("https://connector-gateway.lovable.dev/resend/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": key, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: "Empowered DLD <hello@empowereddld.com>",
+      from: "Empowered DLD <hello@mail.empowereddld.com>",
       to: RECIPIENTS,
       subject,
       html,
