@@ -729,6 +729,7 @@ export type Database = {
           id: string
           images: NonNullable<Json>
           is_active: boolean
+          kind: string
           options: NonNullable<Json>
           sort_order: number
           title: string
@@ -742,6 +743,7 @@ export type Database = {
           id: string
           images?: NonNullable<Json>
           is_active?: boolean
+          kind?: string
           options?: NonNullable<Json>
           sort_order?: number
           title: string
@@ -754,6 +756,7 @@ export type Database = {
           id?: string
           images?: NonNullable<Json>
           is_active?: boolean
+          kind?: string
           options?: NonNullable<Json>
           sort_order?: number
           title?: string
@@ -792,6 +795,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          images: NonNullable<Json>
           is_active: boolean
           legacy_shop_variant_id: string | null
           prices: NonNullable<Json>
@@ -806,6 +810,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id: string
+          images?: NonNullable<Json>
           is_active?: boolean
           legacy_shop_variant_id?: string | null
           prices?: NonNullable<Json>
@@ -819,6 +824,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          images?: NonNullable<Json>
           is_active?: boolean
           legacy_shop_variant_id?: string | null
           prices?: NonNullable<Json>

@@ -1,5 +1,7 @@
+import { buildSiteCatalogue, type ShopProduct, type SiteCatalogue } from "./siteCatalogue.ts";
+
 export type SyncCaller = "admin" | "scheduled" | "unauthorized" | "forbidden";
-export type SyncErrorCategory = "provider_auth" | "provider_unavailable" | "empty_catalogue" | "save_failed";
+export type SyncErrorCategory = "provider_auth" | "provider_unavailable" | "shop_unavailable" | "empty_catalogue" | "save_failed";
 
 export class SyncError extends Error {
   constructor(public category: SyncErrorCategory) { super(category); }
@@ -17,6 +19,8 @@ type SyncDependencies = {
   authorize: (request: Request) => Promise<SyncCaller>;
   startRun: (trigger: "manual" | "scheduled") => Promise<string | null>;
   fetchProducts: () => Promise<unknown[]>;
+  fetchShop: () => Promise<ShopProduct[]>;
+  publishToSite: (catalogue: SiteCatalogue) => Promise<void>;
   saveProducts: (rows: GelatoProductRow[]) => Promise<{ removed: number }>;
   finishRun: (runId: string, result: { status: "succeeded" | "failed"; productCount?: number; removedCount?: number; errorCategory?: SyncErrorCategory }) => Promise<void>;
 };
@@ -77,9 +81,13 @@ export function createSyncHandler(deps: SyncDependencies, cors: Record<string, s
       // An empty answer is treated as a provider problem so a glitch can never wipe the saved catalogue.
       if (!rows.length) throw new SyncError("empty_catalogue");
       const unique = [...new Map(rows.map(row => [row.id, row])).values()];
+      // Prices and photos are read before anything is saved, so a shop problem changes nothing on the site.
+      const site = buildSiteCatalogue(unique, await deps.fetchShop());
+      if (!site.products.length) throw new SyncError("shop_unavailable");
       const { removed } = await deps.saveProducts(unique);
+      await deps.publishToSite(site);
       await deps.finishRun(runId, { status: "succeeded", productCount: unique.length, removedCount: removed });
-      return json({ synced: unique.length, removed });
+      return json({ synced: unique.length, removed, onSite: site.variants.length, unplaced: site.unplaced });
     } catch (error) {
       const category: SyncErrorCategory | null = error instanceof SyncError ? error.category : runId ? "save_failed" : null;
       if (runId && category) await deps.finishRun(runId, { status: "failed", errorCategory: category }).catch(() => {});

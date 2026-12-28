@@ -5,6 +5,7 @@ import toteFlatlay from "@/assets/tote-flatlay-desk.png.asset.json";
 export interface MerchProduct {
   node: {
     id: string;
+    kind: "merch" | "book";
     title: string;
     description: string;
     handle: string;
@@ -21,6 +22,8 @@ export interface MerchProduct {
           /** True once this option's print artwork is saved, so it can be paid for on this site. */
           printReady: boolean;
           legacyShopVariantId: string | null;
+          /** This option's own photos, when it has them (each book edition has its own cover). */
+          images: Array<{ url: string; altText: string | null }>;
         };
       }>;
     };
@@ -78,6 +81,7 @@ export function getFirstImage(product: MerchProduct["node"]) {
 
 /** Saved photos come in two sizes; small slots load the small one. */
 export function merchImageUrl(url: string, width: number) {
+  if (url.startsWith("https://cdn.shopify.com/")) return `${url}${url.includes("?") ? "&" : "?"}width=${width <= 700 ? 600 : 1200}`;
   return width <= 700 ? url.replace(/-1200\.webp$/, "-600.webp") : url;
 }
 

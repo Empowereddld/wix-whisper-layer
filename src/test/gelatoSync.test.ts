@@ -10,7 +10,8 @@ const raw = (over: Record<string, unknown> = {}) => ({ id: ID, storeId: STORE, t
 
 function fixture(caller: SyncCaller = "admin") {
   const deps = { authorize: vi.fn(async () => caller), startRun: vi.fn(async () => "run-1" as string | null), fetchProducts: vi.fn(async () => [raw()] as unknown[]),
-    saveProducts: vi.fn(async () => ({ removed: 0 })), finishRun: vi.fn(async () => {}) };
+    saveProducts: vi.fn(async () => ({ removed: 0 })), finishRun: vi.fn(async () => {}), publishToSite: vi.fn(async () => {}),
+    fetchShop: vi.fn(async () => [{ id: "123", handle: "tote-bag", description: "", images: [], variants: [{ id: "9", available: true, options: [], prices: { US: { amount: 1900, currency: "USD" } } }] }]) };
   const handler = createSyncHandler(deps, { "Access-Control-Allow-Origin": "*" });
   const call = (body: unknown = { action: "sync" }) => handler(new Request("https://example.test", { method: "POST", body: JSON.stringify(body) }));
   return { deps, call };
@@ -28,7 +29,7 @@ describe("Gelato catalogue sync", () => {
   it("saves products for an administrator's manual sync", async () => {
     const f = fixture();
     const response = await f.call();
-    expect(await response.json()).toEqual({ synced: 1, removed: 0 });
+    expect(await response.json()).toEqual({ synced: 1, removed: 0, onSite: 1, unplaced: [] });
     expect(f.deps.startRun).toHaveBeenCalledWith("manual");
     expect(f.deps.finishRun).toHaveBeenCalledWith("run-1", { status: "succeeded", productCount: 1, removedCount: 0 });
   });
@@ -62,6 +63,13 @@ describe("Gelato catalogue sync", () => {
     expect((await empty.call()).status).toBe(502);
     expect(empty.deps.saveProducts).not.toHaveBeenCalled();
     expect(empty.deps.finishRun).toHaveBeenCalledWith("run-1", { status: "failed", errorCategory: "empty_catalogue" });
+  });
+  it("changes nothing when shop prices cannot be read", async () => {
+    const f = fixture();
+    f.deps.fetchShop.mockRejectedValue(new SyncError("shop_unavailable"));
+    expect((await f.call()).status).toBe(502);
+    expect(f.deps.saveProducts).not.toHaveBeenCalled();
+    expect(f.deps.publishToSite).not.toHaveBeenCalled();
   });
   it("saves only lasting image links and well-formed variants", () => {
     const row = mapProduct(raw())!;

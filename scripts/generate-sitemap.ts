@@ -100,7 +100,7 @@ async function fetchBlogEntries(): Promise<SitemapEntry[]> {
 
 // Real published merch product URLs (never the dynamic /shop/merch/:handle placeholder).
 const MERCH_CATALOGUE_URL =
-  "https://haafpznzuazanylcelse.supabase.co/rest/v1/merch_products?select=handle,updated_at&is_active=eq.true";
+  "https://haafpznzuazanylcelse.supabase.co/rest/v1/merch_products?select=handle,updated_at&is_active=eq.true&kind=eq.merch";
 const PUBLISHABLE_KEY = "sb_publishable_KjTavIF5UG8BXd9pACjTTQ_6SKfcbi7";
 
 async function fetchMerchEntries(): Promise<SitemapEntry[]> {
