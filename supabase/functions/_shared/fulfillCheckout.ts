@@ -5,6 +5,7 @@
 import type Stripe from "https://esm.sh/stripe@18.5.0";
 import { escapeHtml } from "./html.ts";
 import { sendGuidebookConfirmation } from "./guidebookEmail.ts";
+import { WAITING_LIST_ID } from "./waitingList.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NEWSLETTER_CHECKBOX_TEXT =
@@ -64,8 +65,12 @@ export async function fulfillCheckout(admin: any, session: Stripe.Checkout.Sessi
     !!product.stripe_price_id && items[0].price?.id === product.stripe_price_id;
   const currencyOk = (session.currency || "").toLowerCase() === String(product.currency).toLowerCase();
   const amountPaid = session.amount_total ?? 0;
-  if (!itemOk || !currencyOk || amountPaid <= 0) {
-    console.warn("fulfill mismatch", { session: session.id, itemOk, currencyOk, amountPaid });
+  // The audio guide is sold at one fixed price with no tax or discounts added.
+  const isAudioGuide = product.resource_id === WAITING_LIST_ID;
+  const amountOk = !isAudioGuide || (session.amount_subtotal === product.price && amountPaid === product.price &&
+    (session.total_details?.amount_tax ?? 0) === 0 && (session.total_details?.amount_discount ?? 0) === 0);
+  if (!itemOk || !currencyOk || amountPaid <= 0 || !amountOk) {
+    console.warn("fulfill mismatch", { itemOk, currencyOk, amountOk });
     return { kind: "invalid", reason: "mismatch" };
   }
 
@@ -129,13 +134,13 @@ export async function fulfillCheckout(admin: any, session: Stripe.Checkout.Sessi
     return { kind: "ok", recordedNow: true, purchaseId: dup?.id ?? null, resourceId, isGuest, duplicatePayment: true };
   }
 
-  if (isGuest) {
-    // Approved guidebook email; failures are retried by guidebook-email-retry.
+  if (isGuest || isAudioGuide) {
+    // Both kinds of audio guide buyer use the same atomic sender and retry job.
     if (inserted?.id) {
       try { await sendGuidebookConfirmation(admin, inserted.id); } catch { console.warn("guidebook email error"); }
     }
-  } else await sendReceipt(admin, { isGuest, resourceId, amountPaid, currency: session.currency || "",
-    to: customerEmail || (isGuest ? null : await memberEmail(admin, userId!)), sessionId: session.id });
+  } else await sendReceipt(admin, { resourceId, amountPaid, currency: session.currency || "",
+    to: customerEmail || await memberEmail(admin, userId!) });
 
   if (isGuest && metadata.newsletter_opt_in === "true" && customerEmail) {
     try {
@@ -161,18 +166,16 @@ async function memberEmail(admin: any, userId: string): Promise<string | null> {
   }
 }
 
-// Interim receipt; Stage 4 replaces the guest version with the approved template.
+// Member receipts for other resources.
 async function sendReceipt(admin: any, p: {
-  isGuest: boolean; resourceId: string; amountPaid: number; currency: string; to: string | null; sessionId: string;
+  resourceId: string; amountPaid: number; currency: string; to: string | null;
 }) {
   if (!p.to) return;
   try {
     const { data: resource } = await admin.from("resources").select("title").eq("id", p.resourceId).maybeSingle();
     const title = escapeHtml(resource?.title || "Resource");
     const amountStr = `$${(p.amountPaid / 100).toFixed(2)} ${p.currency.toUpperCase()}`;
-    const accessBlock = p.isGuest
-      ? `<p><a href="https://www.empowereddld.com/shop/payment-success?session_id=${p.sessionId}" style="display:inline-block;background:#5B2D8E;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">Download Your Resource</a></p>`
-      : `<p>Your resource is now unlocked in your Resource Library.</p>
+    const accessBlock = `<p>Your resource is now unlocked in your Resource Library.</p>
          <p><a href="https://www.empowereddld.com/hub/resource/${p.resourceId}" style="display:inline-block;background:#5B2D8E;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">Access Your Resource</a></p>`;
     await admin.functions.invoke("send-email", {
       body: {

@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { GUIDE_PATH, GUIDE_VISIBLE, LISTEN_PATH, WAITING_LIST_ID } from "@/lib/waitingList";
+import { Navigate, useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import HubLayout from "@/components/hub/HubLayout";
 import PurchaseModal from "@/components/hub/PurchaseModal";
@@ -46,10 +47,10 @@ const ResourceDetail = () => {
   const [showPurchase, setShowPurchase] = useState(false);
   const [activeTab, setActiveTab] = useState<DetailTab>("description");
   const { priceMap } = useProducts();
-  const { purchasedResourceIds, refetch: refetchPurchases } = usePurchases(user?.id);
+  const { purchasedResourceIds, loading: loadingPurchases, refetch: refetchPurchases } = usePurchases(user?.id);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || id === WAITING_LIST_ID) return;
     const fetchData = async () => {
       setLoading(true);
       const [{ data: res }, { data: all }] = await Promise.all([
@@ -57,7 +58,7 @@ const ResourceDetail = () => {
         supabase.from("resources").select("*").eq("is_published", true),
       ]);
       setResource(res || null);
-      if (all) setAllResources(all as Resource[]);
+      if (all) setAllResources(all.filter((r) => GUIDE_VISIBLE || r.id !== WAITING_LIST_ID) as Resource[]);
       setLoading(false);
     };
     fetchData();
@@ -88,7 +89,13 @@ const ResourceDetail = () => {
     );
   }, [user]);
 
-  if (loading) {
+  // The audio guide has its own player and checkout. It is never a single-file download.
+  if (id === WAITING_LIST_ID && !loadingPurchases) {
+    const destination = purchasedResourceIds.has(id) ? LISTEN_PATH : GUIDE_VISIBLE ? GUIDE_PATH : "/hub";
+    return <Navigate to={destination} replace />;
+  }
+
+  if (loading || id === WAITING_LIST_ID) {
     return (
       <HubLayout>
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -142,7 +149,7 @@ const ResourceDetail = () => {
           <div className="w-full">
             <SampleGallery
               thumbnailUrl={resource.thumbnail_url}
-              sampleImages={(resource as any).sample_images || []}
+              sampleImages={resource.sample_images || []}
               title={resource.title}
               fallbackIcon={Icon}
             />

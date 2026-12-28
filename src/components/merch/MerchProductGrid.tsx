@@ -6,9 +6,7 @@ import { MerchProductTitle, getMerchCategory } from "./MerchProductTitle";
 import { PRODUCT_DESCRIPTION_OVERRIDES } from "./MerchProductDetail";
 
 const MerchProductGrid = () => {
-  const { data, isLoading, error, refetch } = useMerchProducts();
-  // Books have their own picker on the Books and Shop All pages.
-  const products = data?.filter((p) => p.node.kind === "merch");
+  const { data: products, isLoading, error, refetch } = useMerchProducts();
 
   return (
     <section id="shop" className="py-16 md:py-24 bg-background">

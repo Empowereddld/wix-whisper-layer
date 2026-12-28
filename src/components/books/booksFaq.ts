@@ -23,7 +23,7 @@ export const BOOKS_FAQ = [
   {
     question: "Are the books available in other languages?",
     answer:
-      "Some titles are available in other languages. On this page you can find Dan and the Paper Airplane in French, Spanish, Czech, Welsh, Persian, Chinese, Arabic, and Jamaican Creole, Dan & Daria Make Friends in French, Welsh, and Jamaican Creole, and Dan and Daria Go to a Birthday Party in Welsh and Jamaican Creole.",
+      "Some titles are available in other languages. On this page you can find Dan and the Paper Airplane in French, Spanish, Czech, Welsh, and Persian, and Dan & Daria Make Friends in French and Welsh.",
   },
   {
     question: "Does a child need a DLD diagnosis to benefit from these stories?",

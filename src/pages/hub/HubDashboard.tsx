@@ -12,14 +12,15 @@ import { useSavedResources } from "@/hooks/useSavedResources";
 import { useResourceViews } from "@/hooks/useResourceViews";
 import { supabase } from "@/integrations/supabase/client";
 import { secureDownload } from "@/lib/secureDownload";
-import { Search, Plus, Heart } from "lucide-react";
+import { GUIDE_VISIBLE, LISTEN_PATH, WAITING_LIST_ID } from "@/lib/waitingList";
+import { Headphones, Search, Plus, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { HubNewsletterPrompt } from "@/components/NewsletterPrompt";
 
 const AUDIENCE_PILLS = [
@@ -34,7 +35,7 @@ const HubDashboard = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const {
-    resources: filtered,
+    resources,
     allResources,
     setFilterValues,
     loading,
@@ -48,6 +49,8 @@ const HubDashboard = () => {
 
   const { priceMap } = useProducts();
   const { purchasedResourceIds, refetch: refetchPurchases } = usePurchases(user?.id);
+  const ownsGuide = purchasedResourceIds.has(WAITING_LIST_ID);
+  const filtered = resources.filter((r) => r.id !== WAITING_LIST_ID || GUIDE_VISIBLE || ownsGuide);
   const { savedIds, toggle: toggleSave } = useSavedResources(user?.id);
   const { viewedIds, markViewed } = useResourceViews(user?.id);
 
@@ -134,6 +137,14 @@ const HubDashboard = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        {/* Keep a route for existing owners even when the listing is unpublished. */}
+        {ownsGuide && !loading && !allResources.some((r) => r.id === WAITING_LIST_ID) && (
+          <Link to={LISTEN_PATH} className="mb-6 inline-flex items-center gap-3 rounded-xl bg-thistle/30 p-4 font-semibold text-midnight">
+            <Headphones aria-hidden="true" className="h-5 w-5 shrink-0" />
+            Continue listening to While You’re on a Waiting List
+          </Link>
+        )}
 
         {/* Search Bar */}
         <div className="mb-6">

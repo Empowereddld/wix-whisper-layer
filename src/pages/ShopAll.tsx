@@ -1,12 +1,11 @@
 import { Link } from "react-router-dom";
 import Header from "@/components/Header";
+import WaitingListPromo from "@/components/WaitingListPromo";
 import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
 import MerchProductGrid from "@/components/merch/MerchProductGrid";
-import BookPicker from "@/components/books/BookPicker";
-import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
-import MerchCartButton from "@/components/merch/MerchCartButton";
+import { GUIDE_VISIBLE } from "@/lib/waitingList";
 import { BOOKS } from "@/lib/booksCatalogue";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
 
@@ -40,7 +39,12 @@ const ShopAll = () => {
               Storybooks, the Parent Guidebook, and awareness merch that help more people understand Developmental Language Disorder.
             </p>
             <nav aria-label="Shop sections" className="flex flex-wrap justify-center gap-3 mt-2">
-              {[["Books", "#books"], ["Parent Guidebook", "#guidebook"], ["Merch", "#shop"]].map(([label, href]) => (
+              {[
+                ["Books", "#books"],
+                ["Parent Guidebook", "#guidebook"],
+                ...(GUIDE_VISIBLE ? [["Parent audio guide", "#audio-guide"]] : []),
+                ["Merch", "#shop"],
+              ].map(([label, href]) => (
                 <a key={href} href={href} className="inline-flex items-center justify-center min-h-11 px-5 rounded-md border border-white/40 text-white text-[13px] font-semibold hover:bg-white/10 transition-colors duration-200">{label}</a>
               ))}
             </nav>
@@ -74,8 +78,6 @@ const ShopAll = () => {
           </div>
         </section>
 
-        <BookPicker />
-
         <section id="guidebook" className="py-16 md:py-24 bg-primary/5 scroll-mt-24">
           <div className="max-w-[1300px] mx-auto px-6 md:px-8">
             <div className="mb-10 md:mb-14">
@@ -99,6 +101,7 @@ const ShopAll = () => {
           </div>
         </section>
 
+        <WaitingListPromo />
         <MerchProductGrid />
 
         <section className="pb-16 md:pb-24 bg-background">
@@ -116,8 +119,6 @@ const ShopAll = () => {
         <ChoosePathCTA />
       </main>
       <Footer />
-      <MerchCartDrawer />
-      <MerchCartButton />
     </div>
   );
 };

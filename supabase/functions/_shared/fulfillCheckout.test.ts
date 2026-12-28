@@ -146,3 +146,84 @@ Deno.test("simultaneous return and webhook fulfilment create exactly one entitle
   assertEquals(results.filter(r => r.kind === "ok" && r.recordedNow).length, 1);
   assertEquals(db.purchases.length, 1);
 });
+
+import { WAITING_LIST_ID, waitingListOrigin, waitingListOpen, waitingListPriceMatches, LISTEN_PATH } from "./waitingList.ts";
+import { waitingListEmail } from "./guidebookEmail.ts";
+
+const guideProduct = { ...product, resource_id: WAITING_LIST_ID, price: 1599, is_active: true };
+
+Deno.test("audio guide checkout is closed unless enabled, published, private and configured", () => {
+  const resource = { is_published: true, is_private: true };
+  for (const flag of [undefined, "1", "false"]) assert(!waitingListOpen(flag, guideProduct, resource));
+  assert(!waitingListOpen("true", guideProduct, null));
+  assert(!waitingListOpen("true", guideProduct, { ...resource, is_published: false }));
+  assert(!waitingListOpen("true", guideProduct, { ...resource, is_private: false }));
+  assert(!waitingListOpen("true", { ...guideProduct, is_active: false }, resource));
+  assert(!waitingListOpen("true", { ...guideProduct, stripe_price_id: null }, resource));
+  assert(waitingListOpen("true", guideProduct, resource));
+});
+
+Deno.test("audio guide requires an exact active, one-time Stripe price", () => {
+  const price = { id: PRICE, active: true, unit_amount: 1599, currency: "usd", type: "one_time" };
+  assert(waitingListPriceMatches(guideProduct, price));
+  // A stale catalogue and Stripe price can agree with each other.
+  assert(!waitingListPriceMatches({ ...guideProduct, price: 1999 }, { ...price, unit_amount: 1999 }));
+  assert(!waitingListPriceMatches({ ...guideProduct, currency: "CAD" }, { ...price, currency: "cad" }));
+  for (const change of [
+    { id: "price_wrong" }, { active: false }, { currency: "cad" }, { unit_amount: 999 },
+    { type: "recurring" }, { custom_unit_amount: { enabled: true } },
+  ]) assert(!waitingListPriceMatches(guideProduct, { ...price, ...change }));
+});
+
+Deno.test("audio guide payments settle once even after sales close, underpayments fail", async () => {
+  for (const guest of [true, false]) {
+    const db = fakeDb([{ ...guideProduct, is_active: false }]);
+    const paid = session({
+      metadata: { ...(guest ? { guest: "true" } : { user_id: A }), resource_id: WAITING_LIST_ID, product_id: PROD },
+      client_reference_id: guest ? null : A, amount_subtotal: 1599, amount_total: 1599,
+    });
+    for (const change of [{ amount_subtotal: 999 }, { amount_total: 999 }, { amount_total: 1600 },
+      { total_details: { amount_tax: 1, amount_discount: 0, amount_shipping: 0 } }]) {
+      assertEquals((await fulfillCheckout(db, { ...paid, ...change })).kind, "invalid");
+    }
+    assertEquals(db.purchases.length, 0);
+    const results = await Promise.all([fulfillCheckout(db, paid), fulfillCheckout(db, paid)]);
+    assertEquals(results.filter(r => r.kind === "ok" && r.recordedNow).length, 1);
+    assertEquals(db.purchases.length, 1);
+    assertEquals(db.purchases[0].resource_id, WAITING_LIST_ID);
+    assertEquals(db.purchases[0].amount_paid, 1599);
+    assertEquals(db.purchases[0].currency, "USD");
+    assertEquals(db.purchases[0].user_id, guest ? null : A);
+  }
+});
+
+Deno.test("guest and member confirmations open the player, only guest links contain passes", () => {
+  for (const token of [undefined, "g1.signed-pass"]) {
+    const message = waitingListEmail(token, "https://www.empowereddld.com");
+    const expectedLink = "https://www.empowereddld.com" + LISTEN_PATH + (token ? "#t=" + token : "");
+    assertEquals(message.html.split('href="' + expectedLink + '"').length - 1, 1);
+    assertEquals(message.html.match(/<a\s/g)?.length, 1);
+    for (const body of [message.html, message.text]) {
+      assert(body.includes(expectedLink));
+      assertEquals(body.includes("#t="), !!token);
+      assert(!body.includes("session_id"));
+      assert(!body.includes("Discussing DLD"));
+      assert(!body.includes("nine minutes"));
+      assert(!body.includes("You Are Not Alone"));
+      assert(body.includes("Open my guide"));
+      assertEquals(body.includes("Resource Library"), !token);
+    }
+  }
+});
+
+Deno.test("audio test redirects are limited to an explicitly configured staging origin", () => {
+  const staging = "https://stage.example.org";
+  assertEquals(waitingListOrigin(staging, "sk_test_example"), staging);
+  assertEquals(waitingListOrigin(staging, "sk_live_example"), "https://www.empowereddld.com");
+  assert(waitingListEmail(undefined, staging).text.includes(staging + LISTEN_PATH));
+  for (const invalid of ["", "http://stage.example.org", "https://www.empowereddld.com", staging + "/path"]) {
+    let rejected = false;
+    try { waitingListOrigin(invalid, "sk_test_example"); } catch { rejected = true; }
+    assert(rejected);
+  }
+});

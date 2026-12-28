@@ -1,0 +1,77 @@
+.wl .guide-receipt {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  min-height: calc(100dvh - 80px);
+  padding: clamp(24px, 8vh, 88px) 15px 34px;
+  background: linear-gradient(168deg, var(--cream) 10%, #f6f0ff);
+  text-align: center;
+}
+.wl .guide-receipt-card {
+  width: min(100%, 466px);
+  min-width: 0;
+  border: 1px solid var(--line);
+  box-shadow: 0 10px 48px #4120750a;
+  background: white;
+  border-radius: 25px;
+  padding: clamp(26px, 5vh, 40px) clamp(17px, 6vw, 38px) clamp(25px, 4vh, 34px);
+}
+.wl .guide-check {
+  position: relative;
+  background: #f2ebff;
+  color: var(--main);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  margin: 0 auto 20px;
+}
+.wl .guide-check .lucide { width: 35px; height: 35px; }
+.wl .guide-check .guide-rays {
+  position: absolute;
+  width: 26px;
+  top: -6px;
+  right: -17px;
+  color: #f6a925;
+}
+.wl .guide-receipt h1 {
+  font-size: clamp(25px, 8.2vw, 39px);
+  font-weight: 700;
+  margin: 0 -4px 8px;
+  text-wrap: balance;
+}
+.wl .guide-receipt-name { color: var(--muted); font-size: clamp(14px, 4.1vw, 17px); }
+.wl .guide-receipt .cta {
+  margin: 25px auto 22px;
+  width: 100%;
+  border-radius: 15px;
+  padding: 12px;
+  min-height: 55px;
+}
+.wl .guide-receipt .cta:hover { background: #542da3; }
+.wl .guide-email {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 330px;
+  margin: auto;
+  justify-content: center;
+  text-align: left;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.48;
+}
+.wl .guide-email p { min-width: 0; }
+.wl .guide-email strong {
+  display: block;
+  color: var(--deep);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.wl .guide-email .lucide { color: var(--main); }
+@media (max-height: 615px) {
+  .wl .guide-receipt { padding-block: 14px; }
+  .wl .guide-receipt-card { padding-block: 22px; }
+  .wl .guide-check { width: 50px; height: 50px; margin-bottom: 14px; }
+}

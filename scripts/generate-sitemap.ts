@@ -42,6 +42,9 @@ const staticEntries: SitemapEntry[] = [
   { path: "/shop/all", changefreq: "weekly", priority: "0.8" },
   { path: "/shop/books", changefreq: "monthly", priority: "0.8" },
   { path: "/shop/parent-guidebook", changefreq: "monthly", priority: "0.8" },
+  ...((process.env.VITE_WAITING_LIST_VISIBLE ?? "true") === "true"
+    ? [{ path: "/shop/while-youre-on-a-waiting-list", changefreq: "monthly" as const, priority: "0.8" }]
+    : []),
   { path: "/shop/merch", changefreq: "weekly", priority: "0.8" },
   { path: "/shop/bulk-orders", changefreq: "monthly", priority: "0.7" },
   { path: "/shop/educational-app", changefreq: "monthly", priority: "0.7" },
@@ -100,7 +103,7 @@ async function fetchBlogEntries(): Promise<SitemapEntry[]> {
 
 // Real published merch product URLs (never the dynamic /shop/merch/:handle placeholder).
 const MERCH_CATALOGUE_URL =
-  "https://haafpznzuazanylcelse.supabase.co/rest/v1/merch_products?select=handle,updated_at&is_active=eq.true&kind=eq.merch";
+  "https://haafpznzuazanylcelse.supabase.co/rest/v1/merch_products?select=handle,updated_at&is_active=eq.true";
 const PUBLISHABLE_KEY = "sb_publishable_KjTavIF5UG8BXd9pACjTTQ_6SKfcbi7";
 
 async function fetchMerchEntries(): Promise<SitemapEntry[]> {

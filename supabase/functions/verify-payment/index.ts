@@ -4,6 +4,8 @@ import { allow, clientIp } from "../_shared/rateLimit.ts";
 import { fulfillCheckout, memberOwnsSession } from "../_shared/fulfillCheckout.ts";
 import { issueAccessToken } from "../_shared/guidebookAccess.ts";
 import { guidebookMeasurement } from "../_shared/guidebookMeasurement.ts";
+import { WAITING_LIST_ID } from "../_shared/waitingList.ts";
+import { GUEST_EXCHANGE_WINDOW_S, guestConfirmationFields, memberConfirmationFields } from "./confirmation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,9 +30,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Two caller types:
 //  - Signed-in members: session metadata.user_id must match the caller.
 //  - Guests (metadata.guest = "true"): the unguessable checkout session id is the
-//    proof of purchase. Only the buyer receives it in the Stripe redirect, and the
-//    confirmation email links back to it. Guests get a short-lived signed
-//    download URL instead of hub access.
+//    proof of purchase for the initial exchange. Returning guests use the
+//    per-purchase pass in their confirmation email.
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
@@ -61,7 +62,7 @@ Deno.serve(async (req) => {
     const isGuest = metadata.guest === "true";
 
     // Optional auth: required for member purchases, ignored for guest ones.
-    let user: { id: string; email?: string } | null = null;
+    let user: { id: string; email?: string; email_confirmed_at?: string } | null = null;
     const authHeader = req.headers.get("Authorization");
     if (authHeader) {
       const userClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -95,26 +96,30 @@ Deno.serve(async (req) => {
 
     const analyticsPurchase = await guidebookMeasurement(session.id, result.resourceId, session.currency || "", session.amount_total ?? 0);
 
-    // Guests get a per-purchase access pass (exchanged for a 5-minute link by
-    // guidebook-download). The session id is only good for this exchange
+    // Guests get a per-purchase access pass for authorized downloads or
+    // listening. The session id is only good for this exchange
     // shortly after checkout, never as a lasting key. A repeat payment by a
     // buyer who already owns the guidebook unlocks their existing purchase.
-    const GUEST_EXCHANGE_WINDOW_S = 48 * 60 * 60;
     const guestFields = async () => {
       if (Math.floor(Date.now() / 1000) - (session.created ?? 0) > GUEST_EXCHANGE_WINDOW_S) {
         return { access_token: null, confirmation_email_accepted: false };
       }
       let q = admin.from("purchases")
-        .select("id, status, access_status, access_token_version, confirmation_email_status");
+        .select("id, status, access_status, access_token_version, confirmation_email_status, customer_email, user_id, stripe_checkout_session_id");
       const email = session.customer_details?.email;
+      // Scope both lookups to this exact guest resource. Treat email wildcard
+      // characters literally when recovering the original purchase.
+      q = q.eq("resource_id", result.resourceId).is("user_id", null);
       q = result.duplicatePayment && email
-        ? q.ilike("customer_email", email).eq("resource_id", result.resourceId).eq("status", "completed").is("user_id", null)
+        ? q.ilike("customer_email", email.replace(/[\\%_]/g, "\\$&")).eq("status", "completed")
         : q.eq("stripe_checkout_session_id", session.id);
-      const { data: row } = await q.limit(1).maybeSingle();
-      const ok = row && row.status === "completed" && row.access_status === "active";
+      const { data: row, error } = await q.limit(1).maybeSingle();
+      const emailMatch = !result.duplicatePayment || (!!email && row?.customer_email?.toLowerCase() === email.toLowerCase());
+      const ok = emailMatch && row && row.status === "completed" && row.access_status === "active";
       return {
         access_token: ok ? await issueAccessToken(row.id, row.access_token_version) : null,
         confirmation_email_accepted: row?.confirmation_email_status === "accepted",
+        ...guestConfirmationFields(result, session, error ? null : row),
       };
     };
 
@@ -123,7 +128,16 @@ Deno.serve(async (req) => {
       ...(result.recordedNow ? {} : { already_recorded: true }),
       resource_id: result.resourceId,
       analytics_purchase: analyticsPurchase,
-      ...(result.isGuest ? await guestFields() : {}),
+      ...(result.isGuest ? await guestFields() : await memberConfirmationFields(result, user, session.id,
+        (filters) => admin.from("purchases").select("confirmation_email_status").match(filters).maybeSingle(),
+        (id) => admin.from("email_send_log").select("recipient_email")
+          .eq("template_name", "waiting-list-confirmation").eq("status", "sent")
+          .eq("metadata->>purchase_id", id).maybeSingle(),
+      )),
+      // Sandbox delivery goes to a private test inbox. Show acceptance without
+      // exposing that address or claiming the synthetic checkout email received it.
+      ...(result.resourceId === WAITING_LIST_ID && !session.livemode
+        ? { confirmation_email_recipient: undefined } : {}),
     });
   } catch (err) {
     console.error("Verify error:", err instanceof Error ? err.message : err);

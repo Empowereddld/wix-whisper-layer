@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import WaitingListPromo from "@/components/WaitingListPromo";
 import ForParentsHero from "@/components/ForParentsHero";
 import DoesSoundFamiliarSection from "@/components/DoesSoundFamiliarSection";
 import HowWeSupportParentsSection from "@/components/HowWeSupportParentsSection";
@@ -25,6 +26,7 @@ const ForParents = () => {
       <main>
         <ForParentsHero />
         <DoesSoundFamiliarSection />
+        <WaitingListPromo />
         <HowWeSupportParentsSection />
         <WhyParentsTrustSection />
         <RightPlaceSection />

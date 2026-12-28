@@ -57,7 +57,13 @@ project_id = "haafpznzuazanylcelse"
     verify_jwt = false
   [functions.verify-payment]
     verify_jwt = false
+  # Stripe authenticates the raw POST with its own signature, before any database access.
+  [functions.stripe-webhook]
+    verify_jwt = false
   [functions.waitlist-email-healthcheck]
     verify_jwt = false
   [functions.weekly-app-summary]
+    verify_jwt = false
+
+  [functions.recover-audio-guide]
     verify_jwt = false

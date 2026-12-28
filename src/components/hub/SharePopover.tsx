@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Share2, Check, Copy, Facebook } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { GUIDE_PATH, WAITING_LIST_ID } from "@/lib/waitingList";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
@@ -18,7 +19,8 @@ const XIcon = ({ className }: { className?: string }) => (
 
 const SharePopover = ({ resourceId, resourceTitle, userId }: Props) => {
   const [copied, setCopied] = useState(false);
-  const shareUrl = `${window.location.origin}/hub/resource/${resourceId}`;
+  const isGuide = resourceId === WAITING_LIST_ID;
+  const shareUrl = window.location.origin + (isGuide ? GUIDE_PATH : `/hub/resource/${resourceId}`);
 
   const handleCopy = async () => {
     await navigator.clipboard.writeText(shareUrl);
@@ -86,7 +88,11 @@ const SharePopover = ({ resourceId, resourceTitle, userId }: Props) => {
           </button>
         </div>
 
-        <p className="text-[11px] text-stone-ui mt-2">Anyone who clicks this link will be invited to create a free account to download.</p>
+        <p className="text-[11px] text-stone-ui mt-2">
+          {isGuide
+            ? "This link opens the public guide page."
+            : "Anyone who clicks this link will be invited to create a free account to download."}
+        </p>
       </PopoverContent>
     </Popover>
   );

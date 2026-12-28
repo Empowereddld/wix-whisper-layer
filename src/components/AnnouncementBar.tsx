@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { GUIDE_PATH, LISTEN_PATH } from "@/lib/waitingList";
 import { Link, useLocation } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -59,7 +60,8 @@ const AnnouncementBar = () => {
     };
   }, [user?.email]);
 
-  if (!visible || pathname.replace(/\/+$/, "") === "/shop/parent-guidebook") return null;
+  const path = pathname.replace(/\/+$/, "");
+  if (!visible || path === "/shop/parent-guidebook" || path === GUIDE_PATH || path === LISTEN_PATH) return null;
 
   const dismiss = (e: React.MouseEvent) => {
     e.preventDefault();

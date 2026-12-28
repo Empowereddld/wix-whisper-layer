@@ -1,6 +1,8 @@
-import { Download, Eye, FileText, Image, CheckSquare, BookOpen, Package, BarChart3, Lock, Heart } from "lucide-react";
+import { Headphones, Download, Eye, FileText, Image, CheckSquare, BookOpen, Package, BarChart3, Lock, Heart } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { GUIDE_PATH, GUIDE_VISIBLE, LISTEN_PATH, WAITING_LIST_ID, waitingListPriceLabel } from "@/lib/waitingList";
+import listening from "@/assets/waiting-list/listening.webp";
 import SharePopover from "./SharePopover";
 import type { Resource } from "@/hooks/useResources";
 import { resourcePreviewUrl } from "@/lib/resourcePreview";
@@ -48,14 +50,15 @@ const ResourceCard = ({
   onUnlock,
   viewMode = "grid",
   price,
-  currency = "CAD",
+  currency,
   isPurchased = false,
   isSaved = false,
   onToggleSave,
   userId,
   isNew = false,
 }: ResourceCardProps) => {
-  const Icon = typeIcons[resource.resource_type] || FileText;
+  const isGuide = resource.id === WAITING_LIST_ID;
+  const Icon = isGuide ? Headphones : typeIcons[resource.resource_type] || FileText;
   const navigate = useNavigate();
   const location = useLocation();
   const viewResource = () => {
@@ -63,8 +66,45 @@ const ResourceCard = ({
     const back = location.pathname === "/hub" ? location.pathname + location.search : new URLSearchParams(location.search).get("back") || "/hub";
     navigate(`/hub/resource/${resource.id}?back=${encodeURIComponent(back)}`);
   };
-  const isPaid = price != null && price > 0;
+  if (isGuide && !GUIDE_VISIBLE && !isPurchased) return null;
+  // A missing or loading catalogue price must never expose a free file action.
+  const isPaid = isGuide || (price != null && price > 0);
+  const priceLabel = isGuide
+    ? waitingListPriceLabel(price, currency) ?? "Audio guide"
+    : price != null && price > 0 ? formatPrice(price) : null;
   const isUnlocked = !isPaid || isPurchased;
+  const share = (!isGuide || GUIDE_VISIBLE) && (
+    <SharePopover resourceId={resource.id} resourceTitle={resource.title} userId={userId} />
+  );
+
+  const actions = isGuide ? (
+    <Button asChild className="min-h-11 flex-1 bg-deep-purple text-white hover:bg-deep-purple/90">
+      <Link to={isPurchased ? LISTEN_PATH : GUIDE_PATH} onClick={() => onView(resource)}>
+        <Headphones className="h-4 w-4 mr-2" aria-hidden="true" />
+        {isPurchased ? "Continue listening" : import.meta.env.VITE_WAITING_LIST_SAMPLE_URL ? "Hear a sample" : "Explore the audio guide"}
+      </Link>
+    </Button>
+  ) : (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="flex-1 border-thistle hover:bg-thistle/30 hover:border-hub-lavender transition-all"
+        onClick={viewResource}
+      >
+        <Eye className="h-4 w-4 mr-1.5" /> Preview
+      </Button>
+      <Button
+        size="sm"
+        className="flex-1 bg-midnight text-midnight-foreground hover:bg-midnight/90"
+        onClick={() => isUnlocked ? onDownload(resource) : onUnlock?.(resource)}
+      >
+        {isUnlocked
+          ? <><Download className="h-4 w-4 mr-1.5" /> Download</>
+          : <><Lock className="h-4 w-4 mr-1.5" /> Unlock</>}
+      </Button>
+    </>
+  );
   
   // Shorten "Developmental Language Disorder" to "DLD" for display
   const displayTitle = resource.title.replace(/Developmental Language Disorder/g, "DLD");
@@ -89,7 +129,7 @@ const ResourceCard = ({
             )}
             {isPaid && !isPurchased && (
               <span className="text-xs px-2 py-0.5 rounded-full bg-deep-purple/15 text-deep-purple font-semibold flex-shrink-0">
-                {formatPrice(price)}
+                {priceLabel}
               </span>
             )}
             {isPaid && isPurchased && (
@@ -107,19 +147,8 @@ const ResourceCard = ({
               <Heart className={`h-4 w-4 ${isSaved ? "fill-coral text-coral" : "text-stone-ui"}`} />
             </button>
           )}
-          <SharePopover resourceId={resource.id} resourceTitle={resource.title} userId={userId} />
-          <Button size="sm" variant="outline" onClick={viewResource} className="border-thistle hover:bg-thistle/30">
-            <Eye className="h-4 w-4 mr-1" /> Preview
-          </Button>
-          {isUnlocked ? (
-            <Button size="sm" onClick={() => onDownload(resource)} className="bg-midnight text-midnight-foreground hover:bg-midnight/90">
-              <Download className="h-4 w-4 mr-1" /> Download
-            </Button>
-          ) : (
-            <Button size="sm" onClick={() => onUnlock?.(resource)} className="bg-midnight text-midnight-foreground hover:bg-midnight/90">
-              <Lock className="h-4 w-4 mr-1" /> Unlock
-            </Button>
-          )}
+          {share}
+          {actions}
         </div>
       </div>
     );
@@ -129,7 +158,9 @@ const ResourceCard = ({
     <div className="bg-card rounded-xl border border-thistle/60 premium-card flex flex-col h-full">
       {/* Thumbnail */}
       <div className="aspect-video rounded-t-xl bg-thistle/30 flex items-center justify-center relative overflow-hidden">
-        {resource.thumbnail_url ? (
+        {isGuide ? (
+          <img src={listening} alt="" className="w-full h-full object-contain bg-[#fdf8f0] p-3 mix-blend-multiply" loading="lazy" />
+        ) : resource.thumbnail_url ? (
           <img src={resourcePreviewUrl(resource.thumbnail_url)} alt={resource.title} className="w-full h-full object-cover" loading="lazy" />
         ) : (
           <Icon className="h-12 w-12 text-hub-lavender/60" />
@@ -146,12 +177,12 @@ const ResourceCard = ({
         )}
         {/* Share */}
         <div className="absolute bottom-3 right-3 z-10">
-          <SharePopover resourceId={resource.id} resourceTitle={resource.title} userId={userId} />
+          {share}
         </div>
         {/* Price / Free badge */}
         {isPaid && !isPurchased ? (
           <span className="absolute top-3 right-3 text-xs px-2.5 py-1 rounded-full bg-deep-purple text-white font-semibold shadow-sm">
-            {formatPrice(price)}
+            {priceLabel}
           </span>
         ) : isPaid && isPurchased ? (
           <span className="absolute top-3 right-3 text-xs px-2.5 py-1 rounded-full bg-emerald-500 text-white font-medium">
@@ -183,31 +214,7 @@ const ResourceCard = ({
 
         {/* Actions */}
         <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex-1 border-thistle hover:bg-thistle/30 hover:border-hub-lavender transition-all"
-            onClick={viewResource}
-          >
-            <Eye className="h-4 w-4 mr-1.5" /> Preview
-          </Button>
-          {isUnlocked ? (
-            <Button
-              size="sm"
-              className="flex-1 bg-midnight text-midnight-foreground hover:bg-midnight/90"
-              onClick={() => onDownload(resource)}
-            >
-              <Download className="h-4 w-4 mr-1.5" /> Download
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              className="flex-1 bg-midnight text-midnight-foreground hover:bg-midnight/90"
-              onClick={() => onUnlock?.(resource)}
-            >
-              <Lock className="h-4 w-4 mr-1.5" /> Unlock
-            </Button>
-          )}
+          {actions}
         </div>
       </div>
     </div>

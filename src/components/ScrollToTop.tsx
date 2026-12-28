@@ -6,6 +6,7 @@ const ScrollToTop = () => {
   const navType = useNavigationType();
 
   useEffect(() => {
+    if (hash.startsWith("#t=")) return;
     if (hash) {
       // Wait for the page to render, then scroll to the element
       setTimeout(() => {

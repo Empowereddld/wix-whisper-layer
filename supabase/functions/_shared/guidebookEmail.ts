@@ -1,4 +1,4 @@
-// Approved Parent Guidebook confirmation email (guest purchases only).
+// Parent Guidebook guest and audio guide guest/member confirmation emails.
 // Sent through the existing Resend sender with a per-purchase idempotency key,
 // guarded by an atomic claim on purchases.confirmation_email_status
 // (pending | sending | accepted | failed | gave_up). Logs never include the
@@ -6,6 +6,7 @@
 // deno-lint-ignore-file no-explicit-any
 import { escapeHtml } from "./html.ts";
 import { issueAccessToken } from "./guidebookAccess.ts";
+import { LISTEN_PATH, WAITING_LIST_ID, waitingListOrigin, waitingListRecipient } from "./waitingList.ts";
 
 export const GUIDEBOOK_RESOURCE_ID = "1d54403b-1185-46dd-8307-b918a731e580";
 export const MAX_EMAIL_ATTEMPTS = 6;
@@ -60,6 +61,26 @@ ${p("Warmly,<br/>Jinean and Camesha<br/>Empowered DLD")}
 </div></body></html>`;
 }
 
+/** Members sign in as usual. Only guests receive a personal access pass. */
+export function waitingListEmail(guestPass?: string, origin = waitingListOrigin()) {
+  // The opaque wordmark keeps its light background in dark-mode email clients.
+  const logo = origin + "/email-assets/waiting-list-logo.png";
+  const link = origin + LISTEN_PATH + (guestPass ? `#t=${encodeURIComponent(guestPass)}` : "");
+  const intro = "Your guide is ready. You can listen to all ten episodes, read the transcripts or print the guide and workbook.";
+  const access = guestPass
+    ? "Keep this email for easy access. Your browser saves your place."
+    : "Sign in with the account you used at checkout. You can also open your guide from the Resource Library.";
+  return {
+    subject: "Your audio guide is ready",
+    text: ["Hi there,", "While You’re on a Waiting List", intro, `Open my guide: ${link}`, access, "Warmly,\nJinean and Camesha\nEmpowered DLD"].join("\n\n"),
+    html: `<!doctype html><html lang="en-CA"><body style="margin:0;background:#fffaf4;color:#312552;font:16px/1.55 Arial,sans-serif"><div style="max-width:520px;margin:0 auto;padding:28px 22px"><img src="${escapeHtml(logo)}" width="164" alt="Empowered DLD" style="display:block;width:164px;max-width:100%;height:auto;border:0;background-color:#fffaf4;color:#30244e;font-weight:bold"><p style="color:#6541a0;font-weight:bold;font-size:13px;letter-spacing:1px;margin:26px 0 6px">PARENT AUDIO GUIDE</p><h1 style="font:700 29px/1.18 Georgia,serif;color:#30244e;margin:0 0 21px;text-wrap:balance">While You’re on a <span style="white-space:nowrap">Waiting List</span></h1>
+<p>Hi there,</p>
+<p>${intro}</p><p style="margin:24px 0 12px"><a href="${escapeHtml(link)}" style="display:inline-block;padding:15px 25px;background-color:#663bbf;color:white;font-weight:bold;border-radius:12px;text-decoration:none">Open my guide</a></p>
+<p>${access}</p>
+<p>Warmly,<br>Jinean and Camesha<br><b>Empowered DLD</b></p></div></body></html>`,
+  };
+}
+
 /** Pure decision: may this row be (re)sent now? */
 export function emailSendable(
   row: { confirmation_email_status?: string; confirmation_email_attempts?: number; confirmation_email_claimed_at?: string | null },
@@ -86,9 +107,9 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
   const { data: row } = await admin.from("purchases")
     .select("id, user_id, resource_id, customer_email, status, access_status, access_token_version, confirmation_email_status, confirmation_email_attempts, confirmation_email_claimed_at")
     .eq("id", purchaseId).maybeSingle();
-  if (!row || row.user_id || !row.customer_email || row.status !== "completed" || row.access_status !== "active") {
-    return "skipped";
-  }
+  if (!row || row.status !== "completed" || row.access_status !== "active") return "skipped";
+  const isAudioGuide = row.resource_id === WAITING_LIST_ID;
+  if (row.user_id ? !isAudioGuide : !row.customer_email) return "skipped";
   if (!emailSendable(row, Date.now(), opts)) return "skipped";
 
   // Atomic claim: only succeeds if the status is still what we just read.
@@ -97,7 +118,8 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
     confirmation_email_status: "sending",
     confirmation_email_claimed_at: nowIso,
     confirmation_email_attempts: (row.confirmation_email_attempts ?? 0) + 1,
-  }).eq("id", row.id).eq("confirmation_email_status", row.confirmation_email_status);
+  }).eq("id", row.id).eq("confirmation_email_status", row.confirmation_email_status)
+    .eq("status", "completed").eq("access_status", "active").eq("access_token_version", row.access_token_version);
   claim = row.confirmation_email_claimed_at
     ? claim.eq("confirmation_email_claimed_at", row.confirmation_email_claimed_at)
     : claim.is("confirmation_email_claimed_at", null);
@@ -105,10 +127,21 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
   if (!claimed || claimed.length === 0) return "skipped";
 
   const attempts = (row.confirmation_email_attempts ?? 0) + 1;
-  const link = guidebookAccessLink(await issueAccessToken(row.id, row.access_token_version));
-
+  let recipient = row.customer_email;
   let errorNote: string | null = null;
   try {
+    if (row.user_id) {
+      const { data } = await admin.auth.admin.getUserById(row.user_id);
+      recipient = data?.user?.email;
+      if (!recipient) throw new Error("Member email unavailable");
+    }
+    if (isAudioGuide) recipient = waitingListRecipient(recipient);
+    const pass = row.user_id ? undefined : await issueAccessToken(row.id, row.access_token_version);
+    const message = isAudioGuide ? waitingListEmail(pass) : {
+      subject: GUIDEBOOK_EMAIL_SUBJECT,
+      html: guidebookEmailHtml(guidebookAccessLink(pass!)),
+      text: guidebookEmailText(guidebookAccessLink(pass!)),
+    };
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!lovableKey || !resendKey) throw new Error("email keys missing");
@@ -126,11 +159,9 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
       },
       body: JSON.stringify({
         from: FROM,
-        to: [row.customer_email],
+        to: [recipient],
         reply_to: REPLY_TO,
-        subject: GUIDEBOOK_EMAIL_SUBJECT,
-        html: guidebookEmailHtml(link),
-        text: guidebookEmailText(link),
+        ...message,
       }),
     });
     if (!res.ok) {
@@ -140,8 +171,8 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
       try { name = String(JSON.parse(body)?.name ?? ""); } catch { /* ignore */ }
       errorNote = `provider ${res.status}${name ? ` ${name}` : ""}`.slice(0, 120);
     }
-  } catch (e) {
-    errorNote = (e instanceof Error ? e.message : "send error").slice(0, 120);
+  } catch {
+    errorNote = "confirmation delivery failed";
   }
 
   if (!errorNote) {
@@ -151,7 +182,8 @@ export async function sendGuidebookConfirmation(admin: any, purchaseId: string, 
       confirmation_email_last_error: null,
     }).eq("id", row.id);
     await admin.from("email_send_log").insert({
-      template_name: "guidebook-confirmation", recipient_email: row.customer_email, status: "sent",
+      template_name: isAudioGuide ? "waiting-list-confirmation" : "guidebook-confirmation",
+      recipient_email: recipient, status: "sent",
       metadata: { purchase_id: row.id, manual: !!opts.manual },
     });
     console.log("guidebook email accepted", { purchase: row.id, attempts });

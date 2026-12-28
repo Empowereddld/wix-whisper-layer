@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
+import { WAITING_LIST_ID } from "@/lib/waitingList";
 import { supabase } from "@/integrations/supabase/client";
 
 export interface Product {
@@ -21,6 +22,7 @@ export interface Purchase {
   amount_paid: number;
   currency: string;
   status: string;
+  access_status: string;
   purchased_at: string;
 }
 
@@ -68,8 +70,10 @@ export function usePurchases(userId?: string) {
   useEffect(() => { fetchPurchases(); }, [fetchPurchases]);
 
   const purchasedResourceIds = useMemo(
-    () => new Set(purchases.map((p) => p.resource_id)),
-    [purchases]
+    () => new Set(purchases
+      .filter((p) => p.resource_id !== WAITING_LIST_ID || (p.user_id === userId && p.access_status === "active"))
+      .map((p) => p.resource_id)),
+    [purchases, userId]
   );
 
   return { purchases, purchasedResourceIds, loading, refetch: fetchPurchases };

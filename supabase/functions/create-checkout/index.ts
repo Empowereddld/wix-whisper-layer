@@ -1,6 +1,10 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
+import {
+  LISTEN_PATH, OVERVIEW_PATH, WAITING_LIST_ID, waitingListOrigin, waitingListOpen, waitingListPriceMatches, waitingListTestInbox,
+  AUDIO_CHECKOUT_VERSION, audioCheckoutAppearance, audioSalesSetting,
+} from "../_shared/waitingList.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -63,7 +67,7 @@ Deno.serve(async (req) => {
     } catch {
       return json({ error: "Invalid request" }, 400);
     }
-    const resource_id = typeof body.resource_id === "string" ? body.resource_id.trim() : "";
+    const resource_id = typeof body.resource_id === "string" ? body.resource_id.trim().toLowerCase() : "";
     if (!UUID_RE.test(resource_id)) {
       return json({ error: "Invalid resource" }, 400);
     }
@@ -72,7 +76,7 @@ Deno.serve(async (req) => {
     // Get product and resource info
     const { data: product, error: prodErr } = await admin
       .from("products")
-      .select("id, price, currency, stripe_price_id, resource_id")
+      .select("id, price, currency, stripe_price_id, resource_id, is_active")
       .eq("resource_id", resource_id)
       .eq("is_active", true)
       .single();
@@ -83,9 +87,17 @@ Deno.serve(async (req) => {
 
     const { data: resource } = await admin
       .from("resources")
-      .select("title")
+      .select("title, is_published, is_private")
       .eq("id", resource_id)
       .single();
+
+    // Compare the canonical ID from the database, not the spelling supplied by the caller.
+    const isAudioGuide = product.resource_id === WAITING_LIST_ID;
+    if (isAudioGuide && !waitingListOpen(audioSalesSetting(
+      Deno.env.get("WAITING_LIST_SALES_ENABLED"), Deno.env.get("SUPABASE_URL"),
+    ), product, resource)) {
+      return json({ error: "This guide is not available for purchase yet." }, 404);
+    }
 
     // Signed-in members cannot buy the same resource twice.
     if (user) {
@@ -111,7 +123,12 @@ Deno.serve(async (req) => {
     // Get or create Stripe price
     let stripePriceId = product.stripe_price_id;
 
-    if (!stripePriceId) {
+    if (isAudioGuide) {
+      waitingListTestInbox(); // Validate delivery configuration before creating any session.
+      if (!stripePriceId || !waitingListPriceMatches(product, await stripe.prices.retrieve(stripePriceId))) {
+        return json({ error: "This guide’s price is unavailable. Please try again later." }, 409);
+      }
+    } else if (!stripePriceId) {
       const stripeProduct = await stripe.products.create({
         name: resource?.title || "DLD Resource",
         metadata: { resource_id, product_id: product.id },
@@ -139,7 +156,7 @@ Deno.serve(async (req) => {
     }
 
     const requestOrigin = (req.headers.get("origin") || "").replace(/\/+$/, "");
-    const origin = ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : "https://www.empowereddld.com";
+    const origin = isAudioGuide ? waitingListOrigin() : ALLOWED_ORIGINS.has(requestOrigin) ? requestOrigin : "https://www.empowereddld.com";
 
     // Create checkout session
     const session = await stripe.checkout.sessions.create({
@@ -153,12 +170,9 @@ Deno.serve(async (req) => {
         : {}),
       line_items: [{ price: stripePriceId, quantity: 1 }],
       mode: "payment",
-      success_url: user
-        ? `${origin}/hub/payment-success?session_id={CHECKOUT_SESSION_ID}`
-        : `${origin}/shop/payment-success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: user
-        ? `${origin}/hub/resource/${resource_id}`
-        : `${origin}/shop/parent-guidebook`,
+      ...(isAudioGuide ? audioCheckoutAppearance(origin) : {}),
+      success_url: `${origin}${isAudioGuide ? LISTEN_PATH : user ? "/hub/payment-success" : "/shop/payment-success"}?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${origin}${isAudioGuide ? OVERVIEW_PATH : user ? `/hub/resource/${resource_id}` : "/shop/parent-guidebook"}`,
       metadata: {
         ...(user ? { user_id: user.id } : { guest: "true" }),
         resource_id,
@@ -167,7 +181,7 @@ Deno.serve(async (req) => {
         currency: product.currency,
         newsletter_opt_in: newsletterOptIn ? "true" : "false",
       },
-    });
+    }, isAudioGuide ? { apiVersion: AUDIO_CHECKOUT_VERSION } : {});
 
     return json({ url: session.url });
   } catch (err) {

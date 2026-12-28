@@ -1,3 +1,4 @@
+import { GUIDE_PATH, GUIDE_VISIBLE } from "@/lib/waitingList";
 import { Button } from "@/components/ui/button";
 import { Menu, X, ShoppingBag, ChevronDown } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
@@ -24,6 +25,7 @@ const resourcesLinks = [
 const shopLinks = [
   { label: "Shop All", href: "/shop/all" },
   { label: "Books", href: "/shop/books" },
+  ...(GUIDE_VISIBLE ? [{ label: "Waiting List Audio Guide", href: GUIDE_PATH }] : []),
   { label: "Parent Guidebook", href: "/shop/parent-guidebook" },
   { label: "Bulk Orders", href: "/shop/bulk-orders" },
   { label: "Merch", href: "/shop/merch" },

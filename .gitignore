@@ -27,3 +27,12 @@ dist-ssr
 .env
 .env.local
 .env.*.local
+
+# Keep the audio release and local handoff archives outside source control.
+/Release/
+/Private/
+/Waiting-List-*.zip
+/Waiting-List*.bundle
+**/waiting-list/*.mp3
+**/waiting-list/*.pdf
+**/waiting-list/[0-9][0-9].txt

@@ -1,4 +1,5 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
+import { guideShare } from "./scripts/guideShare";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { componentTagger } from "lovable-tagger";
@@ -10,8 +11,15 @@ const publicBackendKey =
 const publicBackendProjectId = process.env.VITE_SUPABASE_PROJECT_ID ?? "haafpznzuazanylcelse";
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_WAITING_LIST_");
+  const showGuide = env.VITE_WAITING_LIST_VISIBLE ?? "true";
+  const sample = env.VITE_WAITING_LIST_SAMPLE_URL ??
+    "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/waiting-list/episode-1-sample.mp3";
+  return ({
   define: {
+    "import.meta.env.VITE_WAITING_LIST_VISIBLE": JSON.stringify(showGuide),
+    "import.meta.env.VITE_WAITING_LIST_SAMPLE_URL": JSON.stringify(sample),
     "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(publicBackendUrl),
     "import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY": JSON.stringify(publicBackendKey),
     "import.meta.env.VITE_SUPABASE_PROJECT_ID": JSON.stringify(publicBackendProjectId),
@@ -23,11 +31,12 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger()].filter(Boolean),
+  plugins: [react(), showGuide === "true" && guideShare(), mode === "development" && componentTagger()].filter(Boolean),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
     dedupe: ["react", "react-dom", "react/jsx-runtime"],
   },
-}));
+  });
+});

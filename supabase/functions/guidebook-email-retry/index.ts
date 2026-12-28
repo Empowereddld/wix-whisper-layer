@@ -1,4 +1,4 @@
-// Retries Parent Guidebook confirmation emails.
+// Retries guest guidebook and guest/member audio guide confirmations.
 //  - Scheduled run (x-cron-secret = CRON_SECRET): retries failed or stale sends,
 //    up to the automatic attempt limit.
 //  - Admin resend ({ purchase_id }, verified admin session): one manual send,
@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { sendGuidebookConfirmation, MAX_EMAIL_ATTEMPTS, STALE_CLAIM_MS } from "../_shared/guidebookEmail.ts";
+import { WAITING_LIST_ID } from "../_shared/waitingList.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const json = (b: unknown, status = 200) =>
@@ -23,7 +24,8 @@ Deno.serve(async (req) => {
   if (isCron) {
     const staleBefore = new Date(Date.now() - STALE_CLAIM_MS).toISOString();
     const { data: rows } = await admin.from("purchases").select("id")
-      .is("user_id", null).eq("status", "completed").eq("access_status", "active")
+      .or(`user_id.is.null,resource_id.eq.${WAITING_LIST_ID}`)
+      .eq("status", "completed").eq("access_status", "active")
       .lt("confirmation_email_attempts", MAX_EMAIL_ATTEMPTS)
       .or(`confirmation_email_status.eq.failed,confirmation_email_status.eq.pending,and(confirmation_email_status.eq.sending,confirmation_email_claimed_at.lt.${staleBefore})`)
       .limit(20);

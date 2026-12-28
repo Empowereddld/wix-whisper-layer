@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import WaitingListPromo from "@/components/WaitingListPromo";
 import Footer from "@/components/Footer";
 import ShopHero from "@/components/ShopHero";
 import ShopBrowseByCategory from "@/components/ShopBrowseByCategory";
@@ -22,6 +23,7 @@ const Shop = () => {
       <Header />
       <main className="flex-1">
         <ShopHero />
+        <WaitingListPromo />
         <ShopBrowseByCategory />
         <ShopGlobalCommunity />
         <EveryChildSection />

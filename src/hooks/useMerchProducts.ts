@@ -4,10 +4,7 @@ import type { MerchProduct } from "@/lib/merch";
 import { useRegionStore } from "@/stores/regionStore";
 
 type Price = { amount: number; currency: string };
-type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; legacy_shop_variant_id: string | null; images: SavedImage[] | null };
-// site_url is this site's own checked copy; url keeps the earlier address for versions published before the copy existed.
-type SavedImage = { url: string; site_url?: string; alt: string | null };
-const toImage = (i: SavedImage) => ({ url: i.site_url ?? i.url, altText: i.alt });
+type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; legacy_shop_variant_id: string | null };
 
 /** The merch catalogue for the visitor's region, priced from the saved regional prices. */
 export const useMerchProducts = () => {
@@ -17,7 +14,7 @@ export const useMerchProducts = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("merch_products")
-        .select("id,kind,handle,title,description,options,images,merch_variants(id,title,selected_options,prices,print_ready,sort_order,legacy_shop_variant_id,images)")
+        .select("id,handle,title,description,options,images,merch_variants(id,title,selected_options,prices,print_ready,sort_order,legacy_shop_variant_id)")
         .order("sort_order");
       if (error) throw new Error("Unable to load merch.");
       return (data ?? []).flatMap((p) => {
@@ -27,14 +24,14 @@ export const useMerchProducts = () => {
           .map((v) => ({
             id: v.id, title: v.title, availableForSale: true, selectedOptions: v.selected_options ?? [],
             price: { amount: (v.prices[region].amount / 100).toFixed(2), currencyCode: v.prices[region].currency },
-            printReady: v.print_ready, legacyShopVariantId: v.legacy_shop_variant_id, images: (v.images ?? []).map(toImage),
+            printReady: v.print_ready, legacyShopVariantId: v.legacy_shop_variant_id,
           }));
         if (!variants.length) return [];
         const cheapest = variants.reduce((min, v) => (parseFloat(v.price.amount) < parseFloat(min.price.amount) ? v : min));
         return [{ node: {
-          id: p.id, kind: p.kind === "book" ? "book" as const : "merch" as const, handle: p.handle, title: p.title, description: p.description ?? "",
+          id: p.id, handle: p.handle, title: p.title, description: p.description ?? "",
           priceRange: { minVariantPrice: cheapest.price },
-          images: { edges: ((p.images ?? []) as unknown as SavedImage[]).map((i) => ({ node: toImage(i) })) },
+          images: { edges: ((p.images ?? []) as Array<{ url: string; alt: string | null }>).map((i) => ({ node: { url: i.url, altText: i.alt } })) },
           variants: { edges: variants.map((node) => ({ node })) },
           options: (p.options ?? []) as Array<{ name: string; values: string[] }>,
         } }];

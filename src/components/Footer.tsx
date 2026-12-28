@@ -1,3 +1,4 @@
+import { GUIDE_PATH, GUIDE_VISIBLE } from "@/lib/waitingList";
 import { useState } from "react";
 import { Mail } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -33,6 +34,8 @@ const quickLinks = [
   { label: "About", to: "/about-dld" },
   { label: "Why Empowered DLD", to: "/why-empowered-dld" },
   { label: "Resources", to: "/resources" },
+  ...(GUIDE_VISIBLE ? [{ label: "Waiting List Audio Guide", to: GUIDE_PATH }] : []),
+  { label: "Story Pros Supporters Wall", to: "/storypros/supporters" },
   { label: "Contact Us", to: "/contact" },
 ];
 

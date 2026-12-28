@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { GUIDE_PATH, GUIDE_VISIBLE, LISTEN_PATH } from "@/lib/waitingList";
 import ScrollToTop from "./components/ScrollToTop";
 import AnnouncementBar from "./components/AnnouncementBar";
 import AnalyticsPrivacy from "./components/AnalyticsPrivacy";
@@ -35,6 +36,8 @@ const ForOrganizations = lazy(() => import("./pages/ForOrganizations"));
 const Resources = lazy(() => import("./pages/Resources"));
 const Shop = lazy(() => import("./pages/Shop"));
 const Books = lazy(() => import("./pages/Books"));
+const AudioGuide = lazy(() => import("./pages/waiting-list/AudioGuide"));
+const Listen = lazy(() => import("./pages/waiting-list/Listen"));
 const ParentGuidebook = lazy(() => import("./pages/ParentGuidebook"));
 const ShopPaymentSuccess = lazy(() => import("./pages/ShopPaymentSuccess"));
 const ShopMerchCheckout = lazy(() => import("./pages/ShopMerchCheckout"));
@@ -165,6 +168,8 @@ const App = () => (
               <Route path="/shop/all" element={<ShopAll />} />
               <Route path="/books" element={<LegacyPage to="/shop/books" />} />
               <Route path="/shop/books" element={<Books />} />
+              {GUIDE_VISIBLE && <Route path={GUIDE_PATH} element={<AudioGuide />} />}
+              <Route path={LISTEN_PATH} element={<Listen />} />
               <Route path="/shop/parent-guidebook" element={<ParentGuidebook />} />
               <Route path="/shop/payment-success" element={<ShopPaymentSuccess />} />
               <Route path="/shop/guidebook-access" element={<GuidebookAccess />} />
