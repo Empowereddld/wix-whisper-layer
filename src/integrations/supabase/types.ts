@@ -2183,6 +2183,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      get_early_supporters_names: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       get_resource_price: { Args: { p_resource_id: string }; Returns: number }
       get_storybuilders_waitlist_count: {
         Args: Record<PropertyKey, never>

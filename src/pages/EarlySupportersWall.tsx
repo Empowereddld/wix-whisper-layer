@@ -21,22 +21,23 @@ const BRAND_COLORS = {
 const EarlySupportersWall = () => {
   const navigate = useNavigate();
   const campaignStatus = useStoryProsCampaign();
-  // Member records are private: visitors only ever receive the total.
-  const { data: supporterCount = 0, isPending, isError, refetch } = useQuery({
-    queryKey: ["early-supporters-count"],
+  // Member records are private: visitors only ever receive shortened names.
+  const { data: supporterNames = [], isPending, isError, refetch } = useQuery({
+    queryKey: ["early-supporters-names"],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_early_supporters_count");
+      const { data, error } = await supabase.rpc("get_early_supporters_names");
       if (error) throw error;
-      return data ?? 0;
+      return data ?? [];
     },
   });
+  const supporterCount = supporterNames.length;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ backgroundColor: BRAND_COLORS.white }}>
       <SEOHead
         title="Story Pros Early Supporters | Empowered DLD"
         description="Meet the families who are helping build something special for children who deserve to be heard."
-        path="/early-supporters"
+        path="/storypros/supporters"
         ogImage="https://images.unsplash.com/photo-1552664730-d307ca884978?w=1200&h=630&fit=crop"
       />
 
@@ -108,18 +109,47 @@ const EarlySupportersWall = () => {
                 </p>
               </div>
             ) : (
-              <div className="text-center">
-                <p
-                  className="text-5xl sm:text-6xl font-bold mb-3"
-                  style={{ color: BRAND_COLORS.primary }}
+              <div>
+                <div className="text-center mb-12">
+                  <p
+                    className="text-5xl sm:text-6xl font-bold mb-3"
+                    style={{ color: BRAND_COLORS.primary }}
+                  >
+                    {supporterCount}
+                  </p>
+                  <p
+                    className="text-xl font-semibold"
+                    style={{ color: BRAND_COLORS.deepPurple }}
+                  >
+                    founding {supporterCount === 1 ? "member" : "members"} building with us
+                  </p>
+                </div>
+
+                <motion.ul
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6 }}
+                  className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"
                 >
-                  {supporterCount}
-                </p>
+                  {supporterNames.map((name, index) => (
+                    <li
+                      key={`${name}-${index}`}
+                      className="rounded-lg px-4 py-3 text-center text-sm font-medium"
+                      style={{
+                        backgroundColor: BRAND_COLORS.secondary,
+                        color: BRAND_COLORS.deepPurple,
+                      }}
+                    >
+                      {name}
+                    </li>
+                  ))}
+                </motion.ul>
+
                 <p
-                  className="text-xl font-semibold"
-                  style={{ color: BRAND_COLORS.deepPurple }}
+                  className="text-center text-sm mt-8"
+                  style={{ color: BRAND_COLORS.text }}
                 >
-                  founding {supporterCount === 1 ? "member" : "members"} building with us
+                  Names appear as a first name and a last initial to protect family privacy.
                 </p>
               </div>
             )}

@@ -197,6 +197,13 @@
       "when": 1798486104904,
       "tag": "0027_early_supporters_count",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798486388278,
+      "tag": "0028_early_supporters_names",
+      "breakpoints": true
     }
   ]
 }
