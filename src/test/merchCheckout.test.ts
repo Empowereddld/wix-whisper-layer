@@ -5,7 +5,8 @@ import { buildGelatoOrder, fulfilMerchSession, parseAddress, pickShipment, price
 const TOTE = "157fba55-700b-4817-a0d0-b741c7df1639";
 const ORDER = "11111111-1111-4111-8111-111111111111";
 const address = { firstName: "Dana", lastName: "Reader", email: "dana@example.com", phone: "", addressLine1: "100 Queen St W", addressLine2: "", city: "Toronto", state: "ON", postCode: "M5H 2N2", country: "CA" };
-const variant = (patch: Partial<Variant> = {}): Variant => ({ id: TOTE, product_id: "p", title: "Default Title", product_uid: "bag_uid", product_title: "Tote Bag", print_ready: true,
+const FILE = { type: "default", path: `${TOTE}/abc/default.pdf`, sha256: "abc", bytes: 10 };
+const variant = (patch: Partial<Variant> = {}): Variant => ({ id: TOTE, product_id: "p", title: "Default Title", product_uid: "bag_uid", product_title: "Tote Bag", print_ready: true, artwork: { product_uid: "bag_uid", page_count: null, files: [FILE] },
   prices: { CA: { amount: 2599, currency: "CAD" }, US: { amount: 1900, currency: "USD" } }, ...patch });
 const quote = { quotes: [{ shipmentMethods: [
   { shipmentMethodUid: "express", price: 24.92, currency: "CAD", type: "express", minDeliveryDays: 2, maxDeliveryDays: 3 },
@@ -21,6 +22,8 @@ function fixture(row: MerchOrder | null = order(), variants: Variant[] = [varian
     authorize: vi.fn(async () => ({ result: "unauthorized" as "admin" | "unauthorized" | "forbidden" })),
     allow: vi.fn(async () => true),
     variants: vi.fn(async () => variants),
+    artworkAvailable: vi.fn(async () => true),
+    gelatoFind: vi.fn(async (): Promise<any> => ({ kind: "ok", data: { orders: [] } })),
     gelatoQuote: vi.fn(async (): Promise<any> => ({ kind: "ok", data: quote })),
     gelatoGet: vi.fn(async (): Promise<any> => ({ kind: "ok", data: { fulfillmentStatus: "shipped", orderType: "order", shipment: { packages: [{ trackingCode: "T1", trackingUrl: "https://track.example/T1" }] } } })),
     insertOrder: vi.fn(async (_row: Record<string, unknown>) => ORDER),
@@ -63,6 +66,29 @@ describe("merch checkout on this site", () => {
     expect(response.status).toBe(409);
     expect((await response.json()).fallback).toBe(true);
     expect(deps.createSession).not.toHaveBeenCalled();
+  });
+
+  it("does not take payment when the stored file is missing or was checked for another product", async () => {
+    const missing = fixture();
+    missing.deps.artworkAvailable.mockResolvedValue(false);
+    const changed = fixture(order(), [variant({ product_uid: "bag_new" })]);
+    for (const { deps, post } of [missing, changed]) {
+      expect((await post({ action: "pay", ...cart })).status).toBe(409);
+      expect(deps.insertOrder).not.toHaveBeenCalled();
+      expect(deps.createSession).not.toHaveBeenCalled();
+    }
+  });
+
+  it("quotes, pins and orders a book with its checked page count, and refuses one without it", async () => {
+    const uid = "photobooks-softcover_x";
+    const book = (page_count: number | null) => fixture(order(), [variant({ product_uid: uid, artwork: { product_uid: uid, page_count, files: [FILE] } })]);
+    const { deps, post } = book(30);
+    expect((await post({ action: "pay", ...cart })).status).toBe(200);
+    expect((deps.gelatoQuote.mock.calls as any)[0][0].products[0]).toMatchObject({ productUid: uid, pageCount: 30 });
+    const items = deps.insertOrder.mock.calls[0][0].items as MerchOrder["items"];
+    expect(items[0].artwork).toEqual({ files: [FILE], pageCount: 30 });
+    expect(buildGelatoOrder(order({ items }), {}).items[0]).toMatchObject({ productUid: uid, pageCount: 30 });
+    expect((await book(null).post({ action: "pay", ...cart })).status).toBe(409);
   });
 
   it("does not take payment when Gelato cannot deliver to the address", async () => {
@@ -135,6 +161,16 @@ describe("merch checkout on this site", () => {
     sent.deps.authorize.mockResolvedValue({ result: "admin" });
     expect((await sent.post({ action: "send", order_id: ORDER })).status).toBe(409);
     expect(await (await sent.post({ action: "refresh", order_id: ORDER })).json()).toMatchObject({ gelato_status: "shipped", tracking: [{ code: "T1", url: "https://track.example/T1" }] });
+  });
+
+  it("adopts an order Gelato already holds instead of creating a second one", async () => {
+    const { deps, post } = fixture(order({ status: "needs_review" }));
+    deps.authorize.mockResolvedValue({ result: "admin" });
+    deps.gelatoFind.mockResolvedValueOnce({ kind: "unclear" });
+    expect((await post({ action: "send", order_id: ORDER })).status).toBe(502);
+    deps.gelatoFind.mockResolvedValueOnce({ kind: "ok", data: { orders: [{ id: "gelato-1", orderReferenceId: `EDLD-M-${ORDER}`, orderType: "order", fulfillmentStatus: "created" }] } });
+    expect(await (await post({ action: "send", order_id: ORDER })).json()).toEqual({ status: "sent" });
+    expect(deps.gelatoCreate).not.toHaveBeenCalled();
   });
 
   it("confirms a paid order to the buyer without address or contact details", async () => {

@@ -10,8 +10,9 @@ const raw = (over: Record<string, unknown> = {}) => ({ id: ID, storeId: STORE, t
 
 function fixture(caller: SyncCaller = "admin") {
   const deps = { authorize: vi.fn(async () => caller), startRun: vi.fn(async () => "run-1" as string | null), fetchProducts: vi.fn(async () => [raw()] as unknown[]),
-    saveProducts: vi.fn(async () => ({ removed: 0 })), finishRun: vi.fn(async () => {}), publishToSite: vi.fn(async () => {}),
-    fetchShop: vi.fn(async () => [{ id: "123", handle: "tote-bag", description: "", images: [], variants: [{ id: "9", available: true, options: [], prices: { US: { amount: 1900, currency: "USD" } } }] }]) };
+    saveProducts: vi.fn(async () => ({ removed: 0 })), finishRun: vi.fn(async () => {}), updateSite: vi.fn(async (_changes: unknown) => {}),
+    savedProductIds: vi.fn(async () => [ID]),
+    siteOptions: vi.fn(async () => [{ id: "157fba55-700b-4817-a0d0-b741c7df1639", product_id: ID, product_uid: "bag_x", is_active: true }]) };
   const handler = createSyncHandler(deps, { "Access-Control-Allow-Origin": "*" });
   const call = (body: unknown = { action: "sync" }) => handler(new Request("https://example.test", { method: "POST", body: JSON.stringify(body) }));
   return { deps, call };
@@ -64,12 +65,17 @@ describe("Gelato catalogue sync", () => {
     expect(empty.deps.saveProducts).not.toHaveBeenCalled();
     expect(empty.deps.finishRun).toHaveBeenCalledWith("run-1", { status: "failed", errorCategory: "empty_catalogue" });
   });
-  it("changes nothing when shop prices cannot be read", async () => {
-    const f = fixture();
-    f.deps.fetchShop.mockRejectedValue(new SyncError("shop_unavailable"));
-    expect((await f.call()).status).toBe(502);
-    expect(f.deps.saveProducts).not.toHaveBeenCalled();
-    expect(f.deps.publishToSite).not.toHaveBeenCalled();
+  it("changes nothing when Gelato's answer is incomplete", async () => {
+    const broken = fixture();
+    broken.deps.fetchProducts.mockResolvedValue([raw(), { id: "half a record" }]);
+    const short = fixture();
+    short.deps.savedProductIds.mockResolvedValue([ID, "a", "b", "c", "d"]);
+    for (const f of [broken, short]) {
+      expect((await f.call()).status).toBe(502);
+      expect(f.deps.saveProducts).not.toHaveBeenCalled();
+      expect(f.deps.updateSite).not.toHaveBeenCalled();
+      expect(f.deps.finishRun).toHaveBeenCalledWith("run-1", { status: "failed", errorCategory: "partial_catalogue" });
+    }
   });
   it("saves only lasting image links and well-formed variants", () => {
     const row = mapProduct(raw())!;

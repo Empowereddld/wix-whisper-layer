@@ -5,6 +5,6 @@
 - A failed or empty provider answer leaves the saved catalogue untouched; products missing from a successful answer are marked removed, not deleted.
 - Record only allowlisted error categories, never provider messages or bodies.
 - Save only lasting image links (the shop CDN ones); Gelato's own preview links expire within a day.
-- Each sync also publishes sellable products to `merch_products`/`merch_variants` via the pure, tested `siteCatalogue.ts`, reading regional prices and photos from the shop's public storefront first, so a shop failure changes nothing. It never writes `print_ready` and keeps edited wording/photos of merch already on the site.
-- Book editions are separate Gelato products grouped into one book with Language and Format options, read from the edition's name; unknown names are reported as unplaced, never guessed onto the site.
+- `merch_products`/`merch_variants` are the authority for prices, photos and wording; a sync (pure, tested `siteCatalogue.ts`) only opens or closes existing options and updates their Gelato product code, so losing the old shop changes nothing. A changed code clears `print_ready` by database trigger.
+- New Gelato items are reported in `unplaced` for review and never listed without a site price; malformed, truncated or suddenly much smaller answers are refused as `partial_catalogue`.
 - It does not take payments or submit orders; `merch-checkout` does that from the site's own merch catalogue.

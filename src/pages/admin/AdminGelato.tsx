@@ -5,6 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
+import MerchArtworkPanel from "@/components/admin/MerchArtworkPanel";
 import { Button } from "@/components/ui/button";
 
 type Variant = { id: string; title: string; connected: boolean; hidden: boolean };
@@ -14,6 +15,7 @@ const failure: Record<string, string> = {
   provider_auth: "Gelato did not accept the saved API key.",
   provider_unavailable: "Gelato could not be reached.",
   empty_catalogue: "Gelato returned no products, so the saved catalogue was kept.",
+  partial_catalogue: "Gelato returned an incomplete list, so nothing was changed.",
   shop_unavailable: "Prices and photos could not be read from the shop, so nothing was changed.",
   save_failed: "The products could not be saved.",
 };
@@ -67,9 +69,10 @@ export default function AdminGelato() {
       <h2 className="text-lg font-semibold">Sync status</h2>
       <p className="text-sm">Last successful sync: {runs.isLoading ? "Loading…" : when(lastGood?.started_at ?? null)}</p>
       <p className="text-sm text-muted-foreground">Automatic sync runs every Sunday night. Use the button after adding or changing a product in Gelato. Shoppers never trigger Gelato requests.</p>
-      <p className="text-sm text-muted-foreground">Finished products go on sale here automatically with your shop prices. A product stays off the site until it is published from Gelato to your shop. Name book editions like “Dan and Daria Make Friends — French (Paperback)” so they land under the right book and language.</p>
-      <p className="text-sm text-muted-foreground">Orders are placed through the existing merch shop checkout, which sends paid orders to Gelato for printing.</p>
+      <p className="text-sm text-muted-foreground">Prices, photos and wording come from this site and are never changed by a sync. New Gelato products are listed below as “Not on the site” so you can review them and set a price first.</p>
     </section>
+
+    <MerchArtworkPanel />
 
     <section aria-label="Products" className="space-y-3">
       <h2 className="text-lg font-semibold">Products</h2>

@@ -4,8 +4,10 @@ import type { MerchProduct } from "@/lib/merch";
 import { useRegionStore } from "@/stores/regionStore";
 
 type Price = { amount: number; currency: string };
-type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; legacy_shop_variant_id: string | null; images: Array<{ url: string; alt: string | null }> | null };
-const toImage = (i: { url: string; alt: string | null }) => ({ url: i.url, altText: i.alt });
+type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; legacy_shop_variant_id: string | null; images: SavedImage[] | null };
+// site_url is this site's own checked copy; url keeps the earlier address for versions published before the copy existed.
+type SavedImage = { url: string; site_url?: string; alt: string | null };
+const toImage = (i: SavedImage) => ({ url: i.site_url ?? i.url, altText: i.alt });
 
 /** The merch catalogue for the visitor's region, priced from the saved regional prices. */
 export const useMerchProducts = () => {
@@ -32,7 +34,7 @@ export const useMerchProducts = () => {
         return [{ node: {
           id: p.id, kind: p.kind === "book" ? "book" as const : "merch" as const, handle: p.handle, title: p.title, description: p.description ?? "",
           priceRange: { minVariantPrice: cheapest.price },
-          images: { edges: ((p.images ?? []) as Array<{ url: string; alt: string | null }>).map((i) => ({ node: toImage(i) })) },
+          images: { edges: ((p.images ?? []) as unknown as SavedImage[]).map((i) => ({ node: toImage(i) })) },
           variants: { edges: variants.map((node) => ({ node })) },
           options: (p.options ?? []) as Array<{ name: string; values: string[] }>,
         } }];

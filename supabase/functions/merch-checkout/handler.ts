@@ -1,6 +1,7 @@
+// deno-lint-ignore-file no-explicit-any
 import {
   type Address, type FulfilDeps, type FulfilResult, type MerchOrder, type PricedLine, type Variant,
-  fulfilMerchSession, isUuid, parseAddress, parseCart, pickShipment, priceCart, quoteBody, REGION_COUNTRIES, sendToGelato, summarizeGelato,
+  fulfilMerchSession, gelatoReference, isUuid, parseAddress, parseCart, pickShipment, priceCart, quoteBody, recordPlaced, REGION_COUNTRIES, sendToGelato, summarizeGelato,
 } from "../_shared/merchRules.ts";
 
 export type Caller = { result: "admin" | "unauthorized" | "forbidden" };
@@ -8,6 +9,9 @@ export type CheckoutDeps = FulfilDeps & {
   authorize: (request: Request) => Promise<Caller>;
   allow: (request: Request, bucket: string, max: number) => Promise<boolean>;
   variants: (ids: string[]) => Promise<Variant[]>;
+  /** Checks, before any payment, that each pinned print file is stored privately. */
+  artworkAvailable: (lines: PricedLine[]) => Promise<boolean>;
+  gelatoFind: (reference: string) => Promise<{ kind: "ok"; data: any } | { kind: "refused" } | { kind: "unclear" }>;
   gelatoQuote: (body: unknown) => Promise<{ kind: "ok"; data: unknown } | { kind: "refused" } | { kind: "unclear" }>;
   gelatoGet: (orderId: string) => Promise<{ kind: "ok"; data: unknown } | { kind: "refused" } | { kind: "unclear" }>;
   insertOrder: (row: Record<string, unknown>) => Promise<string>;
@@ -18,6 +22,7 @@ export type CheckoutDeps = FulfilDeps & {
 };
 
 const ALLOWED: Record<string, string[]> = { quote: ["action", "region", "items", "address"], pay: ["action", "region", "items", "address"], confirm: ["action", "session_id"], send: ["action", "order_id"], refresh: ["action", "order_id"] };
+const NOT_READY = { error: "Checkout on this site is not open for these items yet.", fallback: true };
 const UNAVAILABLE = "Some items in your cart are no longer available. Please review your cart.";
 
 export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, string>) {
@@ -32,7 +37,8 @@ export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, s
     const address = parseAddress(body.address, region);
     if ("errors" in address) return { response: json({ error: "Please check the highlighted fields.", fields: address.errors }, 400) };
     const priced = priceCart(cart, await deps.variants(cart.map(l => l.variantId)), region);
-    if ("problem" in priced) return { response: json(priced.problem === "not_ready" ? { error: "Checkout on this site is not open for these items yet.", fallback: true } : { error: UNAVAILABLE }, 409) };
+    if ("problem" in priced) return { response: json(priced.problem === "not_ready" ? NOT_READY : { error: UNAVAILABLE }, 409) };
+    if (!(await deps.artworkAvailable(priced.lines))) return { response: json(NOT_READY, 409) };
     const quote = await deps.gelatoQuote(quoteBody("EDLD-quote", priced.currency, address, priced.lines));
     if (quote.kind === "unclear") return { response: json({ error: "Shipping could not be calculated just now. Please try again in a moment." }, 503) };
     const shipment = quote.kind === "ok" ? pickShipment(quote.data, priced.currency) : null;
@@ -54,7 +60,7 @@ export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, s
       if (action === "quote" || action === "pay") {
         if (!(await deps.allow(request, `merch-${action}`, action === "pay" ? 10 : 30))) return json({ error: "Too many attempts. Please try again later." }, 429);
         const p = await price(body);
-        if ("response" in p) return p.response;
+        if ("response" in p) return p.response as Response;
         const total = p.subtotal + p.shipment.amount;
         const summary = { currency: p.currency, subtotal: p.subtotal, shipping: p.shipment.amount, total, delivery: { minDays: p.shipment.minDays, maxDays: p.shipment.maxDays } };
         if (action === "quote") return json(summary);
@@ -93,8 +99,14 @@ export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, s
         // "paid" with no answer for two minutes means the first attempt stopped part-way.
         const stalled = order.status === "paid" && Date.now() - new Date(order.updated_at || 0).getTime() > 120_000;
         if (!["send_failed", "needs_review"].includes(order.status) && !stalled) return json({ error: "This order cannot be sent again in its current state." }, 409);
+        // An earlier attempt may have reached Gelato without an answer, so look for it before creating anything.
+        const reference = gelatoReference(order.id);
+        const found = await deps.gelatoFind(reference);
+        if (found.kind !== "ok" || !Array.isArray(found.data?.orders)) return json({ error: "Gelato could not be reached, so nothing was sent. Please try again." }, 502);
+        const existing = found.data.orders.find((o: any) => o?.orderReferenceId === reference && typeof o.id === "string");
         if (order.status !== "paid" && !(await deps.transition(order.id, order.status, { status: "paid", failure_category: null }))) return json({ error: "This order was just updated. Refresh and try again." }, 409);
         if (order.status === "paid") await deps.update(order.id, { failure_category: null });
+        if (existing) return json({ status: await recordPlaced(deps, order.id, existing) });
         return json({ status: await sendToGelato(deps, { ...order, status: "paid" }) });
       }
 

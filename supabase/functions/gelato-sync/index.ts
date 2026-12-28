@@ -2,34 +2,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { createSyncHandler, SyncError } from "./handler.ts";
-import { mergeShopRegions } from "./siteCatalogue.ts";
 
 const API = "https://ecommerce.gelatoapis.com/v1";
 const PAGE = 100;
-// Public storefront read: the same regional prices and photos any shopper can see, so no key is needed.
-const SHOP_API = "https://wix-whisper-layer-8yzs2.myshopify.com/api/2025-07/graphql.json";
-const REGIONS = ["CA", "US", "GB", "IE", "AU", "NZ"];
-const SHOP_QUERY = `query($country: CountryCode!, $after: String) @inContext(country: $country) { products(first: 100, after: $after) { pageInfo { hasNextPage endCursor } nodes { id handle description images(first: 6) { nodes { url } } variants(first: 100) { nodes { id availableForSale selectedOptions { name value } price { amount currencyCode } } } } } }`;
-
-async function shopRegion(country: string) {
-  const nodes: unknown[] = [];
-  let after: string | null = null;
-  for (let page = 0; page < 10; page++) {
-    // deno-lint-ignore no-explicit-any
-    let answer: any;
-    try {
-      const response = await fetch(SHOP_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: SHOP_QUERY, variables: { country, after } }), signal: AbortSignal.timeout(20000) });
-      if (!response.ok) throw new Error("shop");
-      answer = await response.json();
-    } catch { throw new SyncError("shop_unavailable"); }
-    const products = answer?.data?.products;
-    if (answer?.errors || !Array.isArray(products?.nodes)) throw new SyncError("shop_unavailable");
-    nodes.push(...products.nodes);
-    if (!products.pageInfo?.hasNextPage) return nodes;
-    after = products.pageInfo.endCursor;
-  }
-  return nodes;
-}
 const service = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function gelato(path: string) {
@@ -68,34 +43,44 @@ const handler = createSyncHandler({
   fetchProducts: async () => {
     const stores = await gelato("/stores");
     const products: unknown[] = [];
-    for (const store of Array.isArray(stores?.stores) ? stores.stores : []) {
+    if (!Array.isArray(stores?.stores)) throw new SyncError("partial_catalogue");
+    for (const store of stores.stores) {
       if (store?.status !== "active" || typeof store.id !== "string" || !/^[0-9a-f-]{36}$/i.test(store.id)) continue;
-      for (let offset = 0; offset < PAGE * 20; offset += PAGE) {
+      for (let offset = 0; ; offset += PAGE) {
+        if (offset >= PAGE * 20) throw new SyncError("partial_catalogue");
         const page = await gelato(`/stores/${store.id}/products?limit=${PAGE}&offset=${offset}`);
-        const items = Array.isArray(page?.products) ? page.products : [];
-        products.push(...items);
-        if (items.length < PAGE) break;
+        if (!Array.isArray(page?.products)) throw new SyncError("partial_catalogue");
+        products.push(...page.products);
+        if (page.products.length < PAGE) break;
       }
     }
     return products;
   },
-  fetchShop: async () => mergeShopRegions(Object.fromEntries(await Promise.all(REGIONS.map(async region => [region, await shopRegion(region)])))),
-  publishToSite: async ({ products, variants }) => {
+  savedProductIds: async () => {
+    const { data, error } = await service().from("gelato_products").select("id").is("removed_at", null).order("id");
+    if (error) throw new SyncError("save_failed");
+    return data.map(row => row.id);
+  },
+  siteOptions: async () => {
+    const { data, error } = await service().from("merch_variants").select("id,product_id,product_uid,is_active").order("id");
+    if (error) throw new SyncError("save_failed");
+    return data;
+  },
+  // Prices, photos, wording, print readiness and earlier shop ids are never written here.
+  updateSite: async ({ changedUid, close, reopen }) => {
     const db = service();
-    const now = new Date().toISOString();
     const check = ({ error }: { error: unknown }) => { if (error) throw new SyncError("save_failed"); };
-    const existing = await db.from("merch_products").select("id");
-    check(existing);
-    const known = new Set((existing.data ?? []).map(p => p.id));
-    // Merch already on the site keeps its edited wording and photos; only its options and prices are refreshed.
-    const written = products.filter(p => p.kind === "book" || !known.has(p.id));
-    if (written.length) check(await db.from("merch_products").upsert(written.map(p => ({ ...p, updated_at: now })), { onConflict: "id" }));
-    // print_ready is left out on purpose, so saved print artwork is never reset.
-    check(await db.from("merch_variants").upsert(variants, { onConflict: "id" }));
-    const list = (ids: string[]) => `(${ids.join(",")})`;
-    check(await db.from("merch_variants").update({ is_active: false }).eq("is_active", true).not("id", "in", list(variants.map(v => v.id))));
-    check(await db.from("merch_products").update({ is_active: true }).in("id", products.map(p => p.id)));
-    check(await db.from("merch_products").update({ is_active: false }).eq("is_active", true).not("id", "in", list(products.map(p => p.id))));
+    // Close first, so an option whose product changed is never left open under the old one.
+    if (close.length) check(await db.from("merch_variants").update({ is_active: false }).in("id", close));
+    for (const { id, product_uid } of changedUid) check(await db.from("merch_variants").update({ product_uid }).eq("id", id));
+    if (reopen.length) check(await db.from("merch_variants").update({ is_active: true }).in("id", reopen));
+    if (!close.length && !reopen.length) return;
+    const { data, error } = await db.from("merch_variants").select("product_id").eq("is_active", true).order("id");
+    check({ error });
+    const live = [...new Set((data ?? []).map(row => row.product_id))];
+    if (!live.length) return;
+    check(await db.from("merch_products").update({ is_active: true }).in("id", live));
+    check(await db.from("merch_products").update({ is_active: false }).eq("is_active", true).not("id", "in", `(${live.join(",")})`));
   },
   saveProducts: async rows => {
     const db = service();

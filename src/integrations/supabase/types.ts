@@ -766,18 +766,36 @@ export type Database = {
       }
       merch_variant_files: {
         Row: {
+          confirmed_at: string | null
+          confirmed_by: string | null
           files: NonNullable<Json>
+          page_count: number | null
+          paused_at: string | null
+          product_uid: string | null
+          proof_reference: string | null
           updated_at: string
           variant_id: string
         }
         ComputedFields: never
         Insert: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           files: NonNullable<Json>
+          page_count?: number | null
+          paused_at?: string | null
+          product_uid?: string | null
+          proof_reference?: string | null
           updated_at?: string
           variant_id: string
         }
         Update: {
+          confirmed_at?: string | null
+          confirmed_by?: string | null
           files?: NonNullable<Json>
+          page_count?: number | null
+          paused_at?: string | null
+          product_uid?: string | null
+          proof_reference?: string | null
           updated_at?: string
           variant_id?: string
         }
@@ -2211,6 +2229,10 @@ export type Database = {
         }
         Returns: number
       }
+      pause_merch_artwork: {
+        Args: { p_admin_id: string; p_variant_id: string }
+        Returns: boolean
+      }
       read_email_batch: {
         Args: { batch_size: number; queue_name: string; vt: number }
         Returns: {
@@ -2246,6 +2268,17 @@ export type Database = {
           points_awarded: number
           success: boolean
         }[]
+      }
+      register_merch_artwork: {
+        Args: {
+          p_admin_id: string
+          p_files: Json
+          p_page_count: number
+          p_product_uid: string
+          p_proof_reference: string
+          p_variant_id: string
+        }
+        Returns: boolean
       }
       reject_speech_professional: {
         Args: { p_waitlist_id: string }

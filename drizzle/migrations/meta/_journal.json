@@ -183,6 +183,13 @@
       "when": 1798478495835,
       "tag": "0025_merch_variant_images",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798480019040,
+      "tag": "0026_merch_print_artwork_versions",
+      "breakpoints": true
     }
   ]
 }

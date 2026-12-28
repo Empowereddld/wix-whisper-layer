@@ -1,7 +1,7 @@
-import { buildSiteCatalogue, type ShopProduct, type SiteCatalogue } from "./siteCatalogue.ts";
+import { compareWithSite, looksPartial, type SiteChanges, type SiteOption } from "./siteCatalogue.ts";
 
 export type SyncCaller = "admin" | "scheduled" | "unauthorized" | "forbidden";
-export type SyncErrorCategory = "provider_auth" | "provider_unavailable" | "shop_unavailable" | "empty_catalogue" | "save_failed";
+export type SyncErrorCategory = "provider_auth" | "provider_unavailable" | "partial_catalogue" | "empty_catalogue" | "save_failed";
 
 export class SyncError extends Error {
   constructor(public category: SyncErrorCategory) { super(category); }
@@ -19,8 +19,10 @@ type SyncDependencies = {
   authorize: (request: Request) => Promise<SyncCaller>;
   startRun: (trigger: "manual" | "scheduled") => Promise<string | null>;
   fetchProducts: () => Promise<unknown[]>;
-  fetchShop: () => Promise<ShopProduct[]>;
-  publishToSite: (catalogue: SiteCatalogue) => Promise<void>;
+  /** Gelato products saved by the last good sync, and every option on the site. */
+  savedProductIds: () => Promise<string[]>;
+  siteOptions: () => Promise<SiteOption[]>;
+  updateSite: (changes: SiteChanges) => Promise<void>;
   saveProducts: (rows: GelatoProductRow[]) => Promise<{ removed: number }>;
   finishRun: (runId: string, result: { status: "succeeded" | "failed"; productCount?: number; removedCount?: number; errorCategory?: SyncErrorCategory }) => Promise<void>;
 };
@@ -77,17 +79,20 @@ export function createSyncHandler(deps: SyncDependencies, cors: Record<string, s
       if (!body || Array.isArray(body) || typeof body !== "object" || Object.keys(body).some(key => key !== "action") || body.action !== "sync") return json({ error: "Only the sync action is available." }, 400);
       runId = await deps.startRun(caller === "scheduled" ? "scheduled" : "manual");
       if (!runId) return json({ error: "A catalogue sync has just run. Please wait a minute and try again." }, 409);
-      const rows = (await deps.fetchProducts()).map(mapProduct).filter((row): row is GelatoProductRow => Boolean(row));
-      // An empty answer is treated as a provider problem so a glitch can never wipe the saved catalogue.
+      const answer = await deps.fetchProducts();
+      const rows = answer.map(mapProduct).filter((row): row is GelatoProductRow => Boolean(row));
+      // An empty or incomplete answer is treated as a provider problem so a glitch can never wipe the saved catalogue.
       if (!rows.length) throw new SyncError("empty_catalogue");
+      if (rows.length !== answer.length) throw new SyncError("partial_catalogue");
       const unique = [...new Map(rows.map(row => [row.id, row])).values()];
-      // Prices and photos are read before anything is saved, so a shop problem changes nothing on the site.
-      const site = buildSiteCatalogue(unique, await deps.fetchShop());
-      if (!site.products.length) throw new SyncError("shop_unavailable");
+      const [saved, options] = await Promise.all([deps.savedProductIds(), deps.siteOptions()]);
+      const site = compareWithSite(unique, options);
+      const received = new Set(unique.map(row => row.id));
+      if (looksPartial(saved.filter(id => !received.has(id)).length, saved.length) || looksPartial(site.close.length, options.filter(o => o.is_active).length)) throw new SyncError("partial_catalogue");
       const { removed } = await deps.saveProducts(unique);
-      await deps.publishToSite(site);
+      await deps.updateSite(site);
       await deps.finishRun(runId, { status: "succeeded", productCount: unique.length, removedCount: removed });
-      return json({ synced: unique.length, removed, onSite: site.variants.length, unplaced: site.unplaced });
+      return json({ synced: unique.length, removed, onSite: site.onSite, unplaced: site.unplaced });
     } catch (error) {
       const category: SyncErrorCategory | null = error instanceof SyncError ? error.category : runId ? "save_failed" : null;
       if (runId && category) await deps.finishRun(runId, { status: "failed", errorCategory: category }).catch(() => {});

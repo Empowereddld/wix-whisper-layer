@@ -1,6 +1,7 @@
 // Database and Gelato access for merch orders, shared by merch-checkout and stripe-webhook.
 // deno-lint-ignore-file no-explicit-any
-import type { FulfilDeps, GelatoAnswer, MerchOrder, PrintFile } from "./merchRules.ts";
+import { PRINT_BUCKET } from "./merchTemplates.ts";
+import type { FulfilDeps, GelatoAnswer, MerchOrder, PricedLine, PrintFile } from "./merchRules.ts";
 
 const ORDER_API = "https://order.gelatoapis.com/v4/orders";
 export const ORDER_COLUMNS = "id,status,currency,total_amount,subtotal_amount,shipping_amount,stripe_session_id,items,shipping_address,shipment_method_uid,gelato_order_id,updated_at";
@@ -18,6 +19,21 @@ export async function gelato(path: string, method: "GET" | "POST", body?: unknow
   } catch { return { kind: "unclear" }; }
 }
 
+export async function printBucketIsPrivate(db: any): Promise<boolean> {
+  const { data, error } = await db.storage.getBucket(PRINT_BUCKET);
+  return !error && data?.public === false;
+}
+
+/** True only when every pinned file is really stored, unchanged in size, in the private bucket. */
+export async function artworkAvailable(db: any, lines: PricedLine[]): Promise<boolean> {
+  if (!(await printBucketIsPrivate(db))) return false;
+  for (const file of lines.flatMap(l => l.artwork?.files ?? [])) {
+    const { data, error } = await db.storage.from(PRINT_BUCKET).info(file.path);
+    if (error || data?.size !== file.bytes) return false;
+  }
+  return lines.every(l => l.artwork?.files.length);
+}
+
 export function merchFulfilDeps(db: any): FulfilDeps {
   return {
     getOrder: async id => {
@@ -30,19 +46,18 @@ export function merchFulfilDeps(db: any): FulfilDeps {
       if (error) throw new Error("orders unavailable");
       return data.length === 1;
     },
-    printFiles: async variantIds => {
-      const { data, error } = await db.from("merch_variant_files").select("variant_id,files").in("variant_id", variantIds);
-      if (error) throw new Error("files unavailable");
+    printFiles: async lines => {
+      if (!(await printBucketIsPrivate(db))) throw new Error("files unavailable");
       const result: Record<string, PrintFile[]> = {};
-      for (const row of data) {
+      for (const line of lines) {
         const files: PrintFile[] = [];
-        for (const file of Array.isArray(row.files) ? row.files : []) {
+        for (const file of line.artwork?.files ?? []) {
           // Print files stay private; Gelato gets a link that works for one week.
-          const signed = await db.storage.from("merch-print-files").createSignedUrl(String(file.path), 60 * 60 * 24 * 7);
+          const signed = await db.storage.from(PRINT_BUCKET).createSignedUrl(file.path, 60 * 60 * 24 * 7);
           if (signed.error || !signed.data?.signedUrl) throw new Error("files unavailable");
-          files.push({ type: String(file.type || "default"), url: signed.data.signedUrl });
+          files.push({ type: file.type, url: signed.data.signedUrl });
         }
-        result[row.variant_id] = files;
+        result[line.variantId] = files;
       }
       return result;
     },

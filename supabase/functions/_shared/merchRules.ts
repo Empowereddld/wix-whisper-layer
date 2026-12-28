@@ -1,5 +1,6 @@
-// Rules for merch sold on this site and printed by Gelato. No imports, so the
+// Rules for merch sold on this site and printed by Gelato. No outside packages, so the
 // same code runs in the functions and in the website tests.
+import { needsPageCount, validPageCount } from "./merchTemplates.ts";
 
 const EU = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"];
 /** Each shop region and the delivery countries it covers. */
@@ -10,8 +11,12 @@ export const isUuid = (value: unknown): value is string => typeof value === "str
 
 export type CartLine = { variantId: string; quantity: number };
 export type Address = { firstName: string; lastName: string; email: string; phone: string | null; addressLine1: string; addressLine2: string | null; city: string; state: string | null; postCode: string; country: string };
-export type Variant = { id: string; product_id: string; title: string; product_uid: string; prices: Record<string, { amount: number; currency: string }>; print_ready: boolean; product_title: string };
-export type PricedLine = { variantId: string; productUid: string; title: string; variantTitle: string; quantity: number; unitAmount: number };
+export type Variant = { id: string; product_id: string; title: string; product_uid: string; prices: Record<string, { amount: number; currency: string }>; print_ready: boolean; product_title: string; artwork: SavedArtwork | null };
+export type StoredFile = { type: string; path: string; sha256: string; bytes: number };
+export type SavedArtwork = { product_uid: string | null; page_count: number | null; files: StoredFile[] };
+/** The exact artwork an order was paid with. Stored files never change, so later replacements cannot alter a paid order. */
+export type PinnedArtwork = { files: StoredFile[]; pageCount: number | null };
+export type PricedLine = { variantId: string; productUid: string; title: string; variantTitle: string; quantity: number; unitAmount: number; artwork?: PinnedArtwork };
 export type Failure = { errors: Record<string, string> };
 
 /** Cart from the browser: only option ids and quantities are read, never prices. */
@@ -50,6 +55,15 @@ export function parseAddress(input: unknown, region: string): Address | Failure 
   return Object.keys(errors).length ? { errors } : address as Address;
 }
 
+/** Artwork counts only when it was checked against this option's current Gelato product, with a page count for books. */
+export function pinArtwork(variant: Pick<Variant, "print_ready" | "product_uid" | "artwork">): PinnedArtwork | null {
+  const a = variant.artwork;
+  if (!variant.print_ready || !a || a.product_uid !== variant.product_uid || !Array.isArray(a.files) || !a.files.length) return null;
+  if (a.files.some(f => !f?.type || !f.path || !f.sha256 || !(f.bytes > 0))) return null;
+  if (needsPageCount(variant.product_uid) && !validPageCount(a.page_count)) return null;
+  return { files: a.files.map(({ type, path, sha256, bytes }) => ({ type, path, sha256, bytes })), pageCount: needsPageCount(variant.product_uid) ? a.page_count : null };
+}
+
 /** Prices come only from the saved catalogue for the chosen region. */
 export function priceCart(cart: CartLine[], variants: Variant[], region: string):
   { lines: PricedLine[]; subtotal: number; currency: string } | { problem: "unavailable" | "not_ready" } {
@@ -60,9 +74,10 @@ export function priceCart(cart: CartLine[], variants: Variant[], region: string)
     const price = variant?.prices?.[region];
     if (!variant || !price || !Number.isInteger(price.amount) || price.amount <= 0) return { problem: "unavailable" };
     if (currency && currency !== price.currency) return { problem: "unavailable" };
-    if (!variant.print_ready) return { problem: "not_ready" };
+    const artwork = pinArtwork(variant);
+    if (!artwork) return { problem: "not_ready" };
     currency = price.currency;
-    lines.push({ variantId: variant.id, productUid: variant.product_uid, title: variant.product_title, variantTitle: variant.title, quantity: line.quantity, unitAmount: price.amount });
+    lines.push({ variantId: variant.id, productUid: variant.product_uid, title: variant.product_title, variantTitle: variant.title, quantity: line.quantity, unitAmount: price.amount, artwork });
   }
   return { lines, subtotal: lines.reduce((sum, l) => sum + l.unitAmount * l.quantity, 0), currency };
 }
@@ -94,8 +109,9 @@ export function pickShipment(quote: unknown, currency: string): { amount: number
 export const quoteBody = (reference: string, currency: string, address: Address, lines: PricedLine[]) => ({
   orderReferenceId: reference, customerReferenceId: reference, currency,
   recipient: gelatoAddress(address),
-  products: lines.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, quantity: l.quantity })),
+  products: lines.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, quantity: l.quantity, ...pages(l) })),
 });
+const pages = (l: PricedLine) => l.artwork?.pageCount ? { pageCount: l.artwork.pageCount } : {};
 
 const gelatoAddress = (a: Address) => ({
   country: a.country, firstName: a.firstName, lastName: a.lastName, addressLine1: a.addressLine1,
@@ -115,7 +131,7 @@ export const gelatoReference = (orderId: string) => `EDLD-M-${orderId}`;
 export function buildGelatoOrder(order: MerchOrder, files: Record<string, PrintFile[]>) {
   return {
     orderType: "order", orderReferenceId: gelatoReference(order.id), customerReferenceId: order.id, currency: order.currency,
-    items: order.items.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, files: files[l.variantId], quantity: l.quantity })),
+    items: order.items.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, files: files[l.variantId], quantity: l.quantity, ...pages(l) })),
     ...(order.shipment_method_uid ? { shipmentMethodUid: order.shipment_method_uid } : {}),
     shippingAddress: gelatoAddress(order.shipping_address),
   };
@@ -126,23 +142,31 @@ export type FulfilDeps = {
   getOrder: (id: string) => Promise<MerchOrder | null>;
   /** Changes an order only when it is still in the expected state; true when this caller made the change. */
   transition: (id: string, from: string, patch: Record<string, unknown>) => Promise<boolean>;
-  printFiles: (variantIds: string[]) => Promise<Record<string, PrintFile[]>>;
+  /** Short-lived links for the artwork pinned to these lines. */
+  printFiles: (lines: PricedLine[]) => Promise<Record<string, PrintFile[]>>;
   gelatoCreate: (payload: unknown) => Promise<GelatoAnswer>;
 };
 
 /** Sends a paid order to Gelato. The caller must already hold the order in the "paid" state. */
 export async function sendToGelato(deps: FulfilDeps, order: MerchOrder): Promise<string> {
   const finish = async (status: string, patch: Record<string, unknown> = {}) => { await deps.transition(order.id, "paid", { status, ...patch }); return status; };
-  const files = await deps.printFiles(order.items.map(l => l.variantId)).catch(() => null);
+  const files = await deps.printFiles(order.items).catch(() => null);
   if (!files || order.items.some(l => !files[l.variantId]?.length)) return finish("send_failed", { failure_category: "artwork_missing" });
   const answer = await deps.gelatoCreate(buildGelatoOrder(order, files));
   if (answer.kind === "refused") return finish("send_failed", { failure_category: "gelato_refused" });
   if (answer.kind === "unclear" || typeof answer.data?.id !== "string") return finish("needs_review", { failure_category: "no_clear_answer" });
-  const placed = answer.data.orderType === "order";
-  return finish(placed ? "sent" : "needs_review", {
-    gelato_order_id: answer.data.id, gelato_order_type: String(answer.data.orderType || "").slice(0, 40),
-    gelato_status: String(answer.data.fulfillmentStatus || "").slice(0, 60), failure_category: placed ? null : "not_placed",
+  return recordPlaced(deps, order.id, answer.data);
+}
+
+/** Saves the order Gelato holds for us. */
+export async function recordPlaced(deps: FulfilDeps, orderId: string, data: any): Promise<string> {
+  const placed = data.orderType === "order" && !/cancel/i.test(String(data.fulfillmentStatus || ""));
+  const status = placed ? "sent" : "needs_review";
+  await deps.transition(orderId, "paid", {
+    status, gelato_order_id: data.id, gelato_order_type: String(data.orderType || "").slice(0, 40),
+    gelato_status: String(data.fulfillmentStatus || "").slice(0, 60), failure_category: placed ? null : "not_placed",
   });
+  return status;
 }
 
 type PaidSession = { id: string; mode?: string | null; status?: string | null; payment_status?: string | null; amount_total?: number | null; currency?: string | null; metadata?: Record<string, string> | null; payment_intent?: unknown };

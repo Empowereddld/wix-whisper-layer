@@ -2,7 +2,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
-import { gelato, merchFulfilDeps } from "../_shared/merchBackend.ts";
+import { artworkAvailable, gelato, merchFulfilDeps } from "../_shared/merchBackend.ts";
 import type { Variant } from "../_shared/merchRules.ts";
 import { createCheckoutHandler } from "./handler.ts";
 
@@ -10,7 +10,7 @@ const ALLOWED_ORIGINS = new Set(["https://www.empowereddld.com", "https://empowe
 const service = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 const stripe = () => new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
 
-const handler = createCheckoutHandler({
+export const handler = createCheckoutHandler({
   ...merchFulfilDeps(service()),
   authorize: async request => {
     const header = request.headers.get("Authorization") || "";
@@ -23,11 +23,13 @@ const handler = createCheckoutHandler({
   },
   allow: (request, bucket, max) => allow(service(), [{ bucket, id: clientIp(request), max, windowMin: 60 }]),
   variants: async ids => {
-    const { data, error } = await service().from("merch_variants").select("id,product_id,title,product_uid,prices,print_ready,merch_products!inner(title,is_active)")
+    const { data, error } = await service().from("merch_variants").select("id,product_id,title,product_uid,prices,print_ready,merch_products!inner(title,is_active),merch_variant_files(product_uid,page_count,files)")
       .in("id", ids).eq("is_active", true).eq("merch_products.is_active", true);
     if (error) throw new Error("catalogue unavailable");
-    return data.map((row: any) => ({ ...row, product_title: row.merch_products.title })) as Variant[];
+    return data.map((row: any) => ({ ...row, product_title: row.merch_products.title, artwork: row.merch_variant_files ?? null })) as Variant[];
   },
+  artworkAvailable: lines => artworkAvailable(service(), lines),
+  gelatoFind: reference => gelato(":search", "POST", { orderReferenceId: reference, limit: 5 }),
   gelatoQuote: body => gelato(":quote", "POST", body),
   gelatoGet: orderId => gelato(`/${encodeURIComponent(orderId)}`, "GET"),
   insertOrder: async row => {
