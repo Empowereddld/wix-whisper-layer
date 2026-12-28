@@ -48,7 +48,7 @@ const BookDanSection = () => {
               <a href="https://www.amazon.com/Paper-Airplane-Persian-Camesha-Russell/dp/1069763616" target="_blank" rel="noopener noreferrer" className="underline hover:text-primary transition-colors">Persian</a>.
             </p>
             <p className="mt-1 text-[12px] text-muted-foreground italic">
-              Chinese and Arabic coming soon!
+              Order the Chinese, Arabic and Jamaican Creole editions in <a href="#order-books" className="underline hover:text-primary transition-colors">Order a Printed Book</a>.
             </p>
           </div>
         </div>

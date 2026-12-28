@@ -5,6 +5,9 @@ import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
 import MerchProductGrid from "@/components/merch/MerchProductGrid";
+import BookPicker from "@/components/books/BookPicker";
+import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
+import MerchCartButton from "@/components/merch/MerchCartButton";
 import { GUIDE_VISIBLE } from "@/lib/waitingList";
 import { BOOKS } from "@/lib/booksCatalogue";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
@@ -78,6 +81,8 @@ const ShopAll = () => {
           </div>
         </section>
 
+        <BookPicker />
+
         <section id="guidebook" className="py-16 md:py-24 bg-primary/5 scroll-mt-24">
           <div className="max-w-[1300px] mx-auto px-6 md:px-8">
             <div className="mb-10 md:mb-14">
@@ -119,6 +124,8 @@ const ShopAll = () => {
         <ChoosePathCTA />
       </main>
       <Footer />
+      <MerchCartDrawer />
+      <MerchCartButton />
     </div>
   );
 };
