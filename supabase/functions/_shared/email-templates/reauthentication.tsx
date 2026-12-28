@@ -41,12 +41,12 @@ const container = { padding: '20px 25px' }
 const h1 = {
   fontSize: '22px',
   fontWeight: 'bold' as const,
-  color: 'hsl(0, 0%, 7%)',
+  color: '#121212',
   margin: '0 0 20px',
 }
 const text = {
   fontSize: '14px',
-  color: 'hsl(0, 0%, 33%)',
+  color: '#545454',
   lineHeight: '1.5',
   margin: '0 0 25px',
 }
@@ -54,7 +54,7 @@ const codeStyle = {
   fontFamily: 'Courier, monospace',
   fontSize: '22px',
   fontWeight: 'bold' as const,
-  color: 'hsl(0, 0%, 7%)',
+  color: '#121212',
   margin: '0 0 30px',
 }
-const footer = { fontSize: '12px', color: 'hsl(0, 0%, 33%)', margin: '30px 0 0' }
+const footer = { fontSize: '12px', color: '#545454', margin: '30px 0 0' }

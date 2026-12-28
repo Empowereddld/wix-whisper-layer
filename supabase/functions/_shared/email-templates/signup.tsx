@@ -13,6 +13,7 @@ import {
   Section,
   Text,
 } from 'npm:@react-email/components@0.0.22'
+import { FallbackLink } from './fallback-link.tsx'
 
 interface SignupEmailProps {
   siteName: string
@@ -44,6 +45,7 @@ export const SignupEmail = ({
             Verify Email
           </Button>
         </Section>
+        <FallbackLink href={confirmationUrl} />
         <Text style={footer}>
           If you didn't create an account, you can safely ignore this email.
         </Text>
@@ -67,33 +69,33 @@ const h1 = {
   textAlign: 'left' as const,
   fontSize: '22px',
   fontWeight: 'bold' as const,
-  color: 'hsl(0, 0%, 7%)',
+  color: '#121212',
   lineHeight: '1.3',
   margin: '0 0 24px',
 }
 const text = {
   textAlign: 'left' as const,
   fontSize: '16px',
-  color: 'hsl(0, 0%, 33%)',
+  color: '#545454',
   lineHeight: '1.65',
   margin: '0 0 20px',
 }
 const buttonSection = { padding: '8px 0 0', textAlign: 'center' as const }
 const button = {
-  backgroundColor: 'hsl(258, 50%, 50%)',
+  backgroundColor: '#6640bf',
   color: '#ffffff',
   fontSize: '14px',
-  border: '1px solid hsl(258, 50%, 50%)',
+  border: '1px solid #6640bf',
   borderRadius: '8px',
   padding: '12px 20px',
   textDecoration: 'none',
 }
-const footer = { fontSize: '12px', lineHeight: '1.5', color: 'hsl(0, 0%, 33%)', margin: '28px 0 0' }
+const footer = { fontSize: '12px', lineHeight: '1.5', color: '#545454', margin: '28px 0 0' }
 // Rendered as a text child, which React may HTML-escape: keep this CSS free of >, &, and quotes.
 const darkModeCss = `
   @media (prefers-color-scheme: dark) {
-    .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
+    .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
   }
-  [data-ogsc] .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
-  [data-ogsb] .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
+  [data-ogsc] .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
+  [data-ogsb] .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
 `

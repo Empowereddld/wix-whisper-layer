@@ -12,6 +12,7 @@ import {
   Preview,
   Text,
 } from 'npm:@react-email/components@0.0.22'
+import { FallbackLink } from './fallback-link.tsx'
 
 interface RecoveryEmailProps {
   siteName: string
@@ -37,6 +38,7 @@ export const RecoveryEmail = ({
         <Button className="dm-btn" style={button} href={confirmationUrl}>
           Reset Password
         </Button>
+        <FallbackLink href={confirmationUrl} />
         <Text style={footer}>
           If you didn't request a password reset, you can safely ignore this
           email. Your password will not be changed.
@@ -53,30 +55,30 @@ const container = { padding: '20px 25px' }
 const h1 = {
   fontSize: '22px',
   fontWeight: 'bold' as const,
-  color: 'hsl(0, 0%, 7%)',
+  color: '#121212',
   margin: '0 0 20px',
 }
 const text = {
   fontSize: '14px',
-  color: 'hsl(0, 0%, 33%)',
+  color: '#545454',
   lineHeight: '1.5',
   margin: '0 0 25px',
 }
 const button = {
-  backgroundColor: 'hsl(258, 50%, 50%)',
+  backgroundColor: '#6640bf',
   color: '#ffffff',
   fontSize: '14px',
-  border: '1px solid hsl(258, 50%, 50%)',
+  border: '1px solid #6640bf',
   borderRadius: '8px',
   padding: '12px 20px',
   textDecoration: 'none',
 }
-const footer = { fontSize: '12px', color: 'hsl(0, 0%, 33%)', margin: '30px 0 0' }
+const footer = { fontSize: '12px', color: '#545454', margin: '30px 0 0' }
 // Rendered as a text child, which React may HTML-escape: keep this CSS free of >, &, and quotes.
 const darkModeCss = `
   @media (prefers-color-scheme: dark) {
-    .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
+    .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
   }
-  [data-ogsc] .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
-  [data-ogsb] .dm-btn { background-color: hsl(258, 50%, 50%) !important; color: #ffffff !important; }
+  [data-ogsc] .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
+  [data-ogsb] .dm-btn { background-color: #6640bf !important; color: #ffffff !important; }
 `
