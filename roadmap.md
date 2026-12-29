@@ -10,6 +10,8 @@
 - [x] 2026-12-29: shop runs without Shopify: old carts load only site photos, and the weekly/manual refresh checks this site's product codes directly with Gelato (report only). Frontend waits for the owner to publish.
 - [ ] Disconnect the Shopify store connection and remaining webhook secret only after the new checkout is verified. (Order receiver removed 2026-12-29.)
 - [x] Owner decisions 04:03 UTC: customers pay Gelato's shipping cost; paid orders are sent to Gelato automatically (no approval step).
+- [ ] Book 1 (2026-12-29): Gelato's API holds no original print file for any of its 16 editions (no past book orders, empty print-file lists, previews only). All stay closed until the owner supplies the print PDFs; Arabic stays on hold.
+- [x] 2026-12-29: /shop lists every product with category tabs and sorting.
 - [ ] Owner supplies or confirms print artwork: bottle (recovered file differs from current design), kids T-shirts (back logo size unconfirmed), Book 1 and remaining closed editions. Tote opened 2026-12-29.
 
 ## Mixam automatic Dan & Daria printing (2026-12-13)

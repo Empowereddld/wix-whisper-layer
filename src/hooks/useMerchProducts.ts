@@ -25,7 +25,9 @@ export const useMerchProducts = () => {
         .order("sort_order");
       if (error) throw new Error("Unable to load merch.");
       return (data ?? []).flatMap((p) => {
-        const variants = ((p.merch_variants ?? []) as unknown as VariantRow[])
+        const rows = (p.merch_variants ?? []) as unknown as VariantRow[];
+        const usd = rows.flatMap((v) => v.prices?.US ? [v.prices.US.amount / 100] : []);
+        const variants = rows
           .filter((v) => v.prices?.[region])
           .sort((a, b) => a.sort_order - b.sort_order)
           .map((v) => ({
@@ -38,6 +40,7 @@ export const useMerchProducts = () => {
         return [{ node: {
           id: p.id, kind: p.kind === "book" ? "book" as const : "merch" as const, handle: p.handle, title: p.title, description: p.description ?? "",
           priceRange: { minVariantPrice: cheapest.price },
+          ...(usd.length ? { usdPrice: Math.min(...usd) } : {}),
           images: { edges: siteImages(p.images as unknown as SavedImage[]).map((node) => ({ node })) },
           variants: { edges: variants.map((node) => ({ node })) },
           options: (p.options ?? []) as Array<{ name: string; values: string[] }>,

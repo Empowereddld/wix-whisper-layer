@@ -3,6 +3,9 @@ import WaitingListPromo from "@/components/WaitingListPromo";
 import Footer from "@/components/Footer";
 import ShopHero from "@/components/ShopHero";
 import ShopBrowseByCategory from "@/components/ShopBrowseByCategory";
+import ShopProducts from "@/components/ShopProducts";
+import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
+import MerchCartButton from "@/components/merch/MerchCartButton";
 import ShopGlobalCommunity from "@/components/ShopGlobalCommunity";
 import EveryChildSection from "@/components/EveryChildSection";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
@@ -25,11 +28,14 @@ const Shop = () => {
         <ShopHero />
         <WaitingListPromo />
         <ShopBrowseByCategory />
+        <ShopProducts />
         <ShopGlobalCommunity />
         <EveryChildSection />
         <ChoosePathCTA />
       </main>
       <Footer />
+      <MerchCartDrawer />
+      <MerchCartButton />
     </div>
   );
 };

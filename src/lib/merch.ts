@@ -10,6 +10,8 @@ export interface MerchProduct {
     description: string;
     handle: string;
     priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
+    /** Lowest price in US dollars, only for ordering products priced in different currencies. */
+    usdPrice?: number;
     images: { edges: Array<{ node: { url: string; altText: string | null } }> };
     variants: {
       edges: Array<{
