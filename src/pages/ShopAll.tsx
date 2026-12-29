@@ -20,8 +20,8 @@ const card = "flex flex-col bg-muted rounded-xl border border-border/40 overflow
 const primaryButton = "inline-flex items-center justify-center min-h-11 px-6 bg-deep-purple text-deep-purple-foreground text-[13px] font-semibold rounded-md hover:bg-deep-purple/90 transition-colors duration-200";
 const textLink = "inline-flex items-center min-h-11 text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-primary/80";
 
-/** Opens the printed-book picker further down this page with this book already chosen. */
-const bookOptionsLink = (handle: string) => ({ search: `?book=${encodeURIComponent(handle)}`, hash: "#order-books" });
+/** Every book card opens its own product page, where the language and format can be chosen. */
+const bookProductLink = (handle: string) => `/shop/merch/${encodeURIComponent(handle)}`;
 
 const ShopAll = () => {
   const localPrice = useLocalPrice();
@@ -71,15 +71,15 @@ const ShopAll = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8">
               {BOOKS.map((book) => (
                 <article key={book.id} className={card}>
-                  <Link to={bookOptionsLink(book.merchHandle)} className="relative block aspect-square bg-white overflow-hidden" aria-label={`Choose a language and format for ${book.name}`}>
+                  <Link to={bookProductLink(book.merchHandle)} className="relative block aspect-square bg-white overflow-hidden" aria-label={`Choose a language and format for ${book.name}`}>
                     <img src={book.image} alt={`Cover of ${book.name}`} loading="lazy" className="absolute inset-0 w-full h-full object-contain p-5" />
                   </Link>
                   <div className="p-6 flex flex-col flex-1">
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Book {book.position}</p>
-                    <h3 className="text-[18px] font-bold text-foreground leading-tight mb-2"><Link to={bookOptionsLink(book.merchHandle)} className="hover:text-primary transition-colors">{book.name}</Link></h3>
+                    <h3 className="text-[18px] font-bold text-foreground leading-tight mb-2"><Link to={bookProductLink(book.merchHandle)} className="hover:text-primary transition-colors">{book.name}</Link></h3>
                     <p className="text-[13px] md:text-[14px] text-muted-foreground leading-relaxed mb-5 flex-1">{book.description}</p>
                     <BookCardAddToCart handle={book.merchHandle} name={book.name} className={primaryButton} />
-                    <Link to={bookOptionsLink(book.merchHandle)} className={`${textLink} justify-center`}>More languages and formats</Link>
+                    <Link to={bookProductLink(book.merchHandle)} className={`${textLink} justify-center`}>More languages and formats</Link>
                   </div>
                 </article>
               ))}

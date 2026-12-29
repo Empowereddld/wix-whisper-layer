@@ -27,12 +27,10 @@ const ShopMerchProduct = () => {
   }
 
   if (!product || error) return <Navigate to="/shop/merch" replace />;
-  if (product.kind === "book") return <Navigate to={`/shop/books?book=${product.handle}#order-books`} replace />;
-
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
-        title={`${getMerchDisplayTitle(product.handle, product.title)} | Empowered DLD Merch`}
+        title={`${getMerchDisplayTitle(product.handle, product.title)} | Empowered DLD Shop`}
         description={product.description}
         path={`/shop/merch/${product.handle}`}
         type="product"

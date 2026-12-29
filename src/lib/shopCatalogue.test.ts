@@ -21,6 +21,10 @@ describe("shop catalogue", () => {
     expect(sortShopItems(items, "price-low").map((i) => i.id)).toEqual([GUIDEBOOK, "story", GOALS, "tote"]);
     expect(sortShopItems(items, "price-high").map((i) => i.id)).toEqual(["tote", GOALS, "story", GUIDEBOOK]);
   });
+  it("opens each printed product's own detail page", () => {
+    expect(items.find((i) => i.id === "story")?.to).toBe("/shop/merch/story");
+    expect(items.find((i) => i.id === "tote")?.to).toBe("/shop/merch/tote");
+  });
   it("shows a plain price even when a product has variants at different prices", () => {
     const mixed: MerchProduct = { node: {
       id: "story-mixed", kind: "book", handle: "story-mixed", title: "Story", description: "", usdPrice: 14,

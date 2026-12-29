@@ -55,7 +55,7 @@ export function shopItems(printed: MerchProduct[], digital: DigitalPrice[], regi
     return {
       id: node.id, category: isGuide ? "guides" : isBook ? "books" : "merch", type: isGuide ? "Printed guide" : isBook ? "Storybook" : "Merch",
       title: isBook ? node.title : getMerchDisplayTitle(node.handle, node.title), image: merchImageUrl(getFirstImage(node), 700),
-      to: isBook ? `/shop/all?book=${encodeURIComponent(node.handle)}#order-books` : `/shop/merch/${node.handle}`,
+      to: `/shop/merch/${node.handle}`,
       price: formatMerchPrice(amount, currencyCode), usd: node.usdPrice ?? parseFloat(amount), available: variants.some((v) => v.printReady),
       ...(isBook ? { book: { handle: node.handle, languages: new Set(variants.flatMap((v) => v.selectedOptions.filter((o) => o.name === "Language").map((o) => o.value))).size } } : {}),
     };

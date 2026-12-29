@@ -195,15 +195,9 @@ const MerchProductDetail = ({ product }: Props) => {
     [product.variants.edges]
   );
 
-  const images = useMemo(
-    () => getProductImages(product),
-    [product]
-  );
-
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const activeImage = images[activeImageIndex] ?? images[0];
-
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(() => {
+    const initialVariant = variants.find((variant) => variant.printReady) ?? variants[0];
+    if (initialVariant) return Object.fromEntries(initialVariant.selectedOptions.map((option) => [option.name, option.value]));
     const initial: Record<string, string> = {};
     options.forEach((option) => {
       initial[option.name] = option.values[0] || "";
@@ -221,6 +215,15 @@ const MerchProductDetail = ({ product }: Props) => {
     );
   }, [variants, selectedOptions]);
 
+  // Book editions have their own cover photos; other products use the product gallery.
+  const images = useMemo(
+    () => selectedVariant?.images.length ? selectedVariant.images : getProductImages(product),
+    [product, selectedVariant]
+  );
+
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const activeImage = images[activeImageIndex] ?? images[0];
+
   const { intro, sizeGuide, careInstructions } = useMemo(() => {
     const override = PRODUCT_DESCRIPTION_OVERRIDES[product.handle];
     if (override) {
@@ -236,6 +239,7 @@ const MerchProductDetail = ({ product }: Props) => {
 
   const handleOptionChange = (optionName: string, value: string) => {
     setSelectedOptions((prev) => ({ ...prev, [optionName]: value }));
+    setActiveImageIndex(0);
   };
 
   const handleAdd = async () => {
@@ -262,7 +266,7 @@ const MerchProductDetail = ({ product }: Props) => {
           className="inline-flex items-center gap-1 text-[13px] font-semibold text-muted-foreground hover:text-foreground mb-6"
         >
           <ChevronLeft className="h-4 w-4" />
-          Back to all merch
+          Back to shop
         </button>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
@@ -343,7 +347,7 @@ const MerchProductDetail = ({ product }: Props) => {
           {/* Info */}
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-3">
-              {getMerchCategory(product.handle)}
+              {product.kind === "book" ? "Printed book" : getMerchCategory(product.handle)}
             </p>
             <h1 className="text-[28px] md:text-[36px] lg:text-[40px] font-black text-foreground leading-[1.1] mb-3">
               <MerchProductTitle handle={product.handle} title={product.title} />
