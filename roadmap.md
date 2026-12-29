@@ -15,6 +15,7 @@
 - [ ] First real design-based order: Gelato's acceptance is confirmed by its documentation only; waiting on the owner to approve one real or draft order.
 - [x] 2026-12-29: /shop lists every product with category tabs and sorting.
 - [ ] Owner supplies or confirms print artwork: bottle (recovered file differs from current design), kids T-shirts (back logo size unconfirmed), Book 1 and remaining closed editions. Tote opened 2026-12-29.
+- [ ] Book 1 back cover still prints the old address `www.empowereddldparenting.com` and the old "Empowered Parenting" logo. The artwork lives in Gelato's saved designs, so it must be edited there or replaced with a corrected print file. Owner choosing the path 2026-12-29 19:06 UTC.
 
 ## Mixam automatic Dan & Daria printing (2026-12-13)
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
