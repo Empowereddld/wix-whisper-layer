@@ -1,6 +1,6 @@
 // Rules for merch sold on this site and printed by Gelato. No outside packages, so the
 // same code runs in the functions and in the website tests.
-import { needsPageCount, validPageCount } from "./merchTemplates.ts";
+import { needsPageCount, sidesFor, validPageCount } from "./merchTemplates.ts";
 
 const EU = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"];
 /** Each shop region and the delivery countries it covers. */
@@ -61,6 +61,9 @@ export function pinArtwork(variant: Pick<Variant, "print_ready" | "product_uid" 
   if (!variant.print_ready || !a || a.product_uid !== variant.product_uid || !Array.isArray(a.files) || !a.files.length) return null;
   if (a.files.some(f => !f?.type || !f.path || !f.sha256 || !(f.bytes > 0))) return null;
   if (needsPageCount(variant.product_uid) && !validPageCount(a.page_count)) return null;
+  // A two-sided shirt must never be sold, or printed, with one of its sides missing.
+  const sides = sidesFor(variant.product_uid)?.sides;
+  if (sides && (a.files.length !== sides.length || sides.some(side => a.files.filter(f => f.type === side).length !== 1))) return null;
   return { files: a.files.map(({ type, path, sha256, bytes }) => ({ type, path, sha256, bytes })), pageCount: needsPageCount(variant.product_uid) ? a.page_count : null };
 }
 

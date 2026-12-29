@@ -4,7 +4,7 @@ import { allow } from "../_shared/rateLimit.ts";
 import { printBucketIsPrivate } from "../_shared/merchBackend.ts";
 import { PRINT_BUCKET } from "../_shared/merchTemplates.ts";
 import { type ArtworkVariant, createArtworkHandler } from "./handler.ts";
-import { readPdf } from "./pdf.ts";
+import { lowestPpi, readPdf } from "./pdf.ts";
 
 const service = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 const bucket = () => service().storage.from(PRINT_BUCKET);
@@ -43,6 +43,7 @@ const handler = createArtworkHandler({
     return error || !data ? null : { bytes: new Uint8Array(await data.arrayBuffer()), type: data.type };
   },
   readPdf,
+  lowestPpi: bytes => lowestPpi(bytes).catch(() => undefined),
   coverSize: async (productUid, pageCount) => {
     const key = Deno.env.get("GELATO_API_KEY");
     if (!key) return null;

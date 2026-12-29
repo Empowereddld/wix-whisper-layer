@@ -4,13 +4,16 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { PDFDocument, StandardFonts } from "npm:pdf-lib@1.17.1";
-import { readPdf } from "../merch-artwork/pdf.ts";
+import { lowestPpi, readPdf } from "../merch-artwork/pdf.ts";
 
 const VARIANT = "0354d006-bbc7-4581-a319-dca07d19f5cb", ORDER = "11111111-1111-4111-8111-111111111111", SESSION = "cs_test_1234567890";
-const UID = "photobooks-softcover_test", SECRET = "whsec_offline";
+const BOOK = "photobooks-softcover_test", SECRET = "whsec_offline";
 const FILE = { type: "default", path: `${VARIANT}/${"a".repeat(64)}/default.pdf`, sha256: "a".repeat(64), bytes: 1234 };
 for (const [key, value] of Object.entries({ SUPABASE_URL: "https://db.test", SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: "service", STRIPE_SECRET_KEY: "sk_test_offline", STRIPE_WEBHOOK_SECRET: SECRET, GELATO_API_KEY: "offline", CRON_SECRET: "offline" })) Deno.env.set(key, value);
 
+const TOTE = "bag_product_bsc_tote-bag_bqa_clc_bsi_std-t_bco_natural_bpr_4-0", SHIRT = "apparel_product_gca_t-shirt_gsc_crewneck_gcu_kids_gqa_classic_gsi_l_gco_white_gpr_4-4_gildan_5000b";
+const BACK = { ...FILE, type: "back", path: `${VARIANT}/${"b".repeat(64)}/back.pdf`, sha256: "b".repeat(64) };
+let uid = BOOK, pageCount: number | null = 30, files = [FILE];
 let ready = true, bucketPublic = false, storedBytes = 1234, printReady = true, signFails = false;
 let order: any = null, sessionForm: URLSearchParams | null = null, gelatoOrders: any[] = [], quotes: any[] = [];
 let expiry: number[] = [];
@@ -27,8 +30,8 @@ globalThis.fetch = async (input: any, init?: RequestInit) => {
   if (at === `GET api.stripe.com/v1/checkout/sessions/${SESSION}`) return reply(paidSession());
   if (at === "GET db.test/storage/v1/bucket/merch-print-files") return reply({ id: "merch-print-files", public: bucketPublic });
   if (at.startsWith("GET db.test/storage/v1/object/info/")) return ready ? reply({ id: "f", name: FILE.path, size: storedBytes }) : reply({ message: "not found" }, 404);
-  if (at.startsWith("POST db.test/storage/v1/object/sign/merch-print-files/")) { expiry.push(JSON.parse(text).expiresIn); return signFails ? reply({ message: "no" }, 400) : reply({ signedURL: `/object/sign/merch-print-files/${FILE.path}?token=private` }); }
-  if (at === "GET db.test/rest/v1/merch_variants") return reply([{ id: VARIANT, product_id: "p", title: "English / Paperback", product_uid: UID, print_ready: printReady, prices: { US: { amount: 1400, currency: "USD" } }, merch_products: { title: "Theatre", is_active: true }, merch_variant_files: { product_uid: UID, page_count: 30, files: [FILE] } }]);
+  if (at.startsWith("POST db.test/storage/v1/object/sign/merch-print-files/")) { expiry.push(JSON.parse(text).expiresIn); return signFails ? reply({ message: "no" }, 400) : reply({ signedURL: `${url.pathname.replace("/storage/v1", "")}?token=private` }); }
+  if (at === "GET db.test/rest/v1/merch_variants") return reply([{ id: VARIANT, product_id: "p", title: "English / Paperback", product_uid: uid, print_ready: printReady, prices: { US: { amount: 1400, currency: "USD" } }, merch_products: { title: "Theatre", is_active: true }, merch_variant_files: { product_uid: uid, page_count: pageCount, files } }]);
   if (at.endsWith(" db.test/rest/v1/email_rate_limits")) return reply([], 200, { "content-range": "*/0" });
   if (at === "POST db.test/rest/v1/merch_orders") { order = { id: ORDER, stripe_session_id: null, gelato_order_id: null, ...JSON.parse(text) }; return reply({ id: ORDER }, 201); }
   if (at === "GET db.test/rest/v1/merch_orders") return reply(order);
@@ -56,7 +59,7 @@ async function notice(secret = SECRET) {
   const signature = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret, cryptoProvider: Stripe.createSubtleCryptoProvider() } as any);
   return webhook(new Request("https://x.test", { method: "POST", headers: { "stripe-signature": signature }, body: payload }));
 }
-const reset = () => { ready = printReady = true; bucketPublic = signFails = false; storedBytes = 1234; order = sessionForm = null; gelatoOrders = []; quotes = []; expiry = []; };
+const reset = () => { uid = BOOK; pageCount = 30; files = [FILE]; ready = printReady = true; bucketPublic = signFails = false; storedBytes = 1234; order = sessionForm = null; gelatoOrders = []; quotes = []; expiry = []; };
 const options = { sanitizeOps: false, sanitizeResources: false };
 
 Deno.test("quote, pay, repeated payment notices and the return page send one Gelato order", options, async () => {
@@ -99,6 +102,39 @@ Deno.test("a paid order is kept for staff when its private file cannot be shared
   signFails = true;
   assertEquals((await notice()).status, 200);
   assertEquals([gelatoOrders.length, order.status, order.failure_category], [0, "send_failed", "artwork_missing"]);
+});
+
+Deno.test("a paid tote or two-sided shirt reaches Gelato once with each side labelled and no page count", options, async () => {
+  for (const [product, sides] of [[TOTE, [FILE]], [SHIRT, [FILE, BACK]]] as const) {
+    reset(); uid = product; pageCount = null; files = [...sides];
+    assertEquals((await post({ action: "pay", ...cart })).status, 200);
+    const answers = await Promise.all([notice(), notice(), post({ action: "confirm", session_id: SESSION })]);
+    assertEquals(answers.map(a => a.status), [200, 200, 200]);
+    assertEquals((await notice()).status, 200);
+    assertEquals([gelatoOrders.length, order.status], [1, "sent"]);
+    const [item] = gelatoOrders[0].items;
+    assertEquals([item.productUid, "pageCount" in item, item.files.length], [product, false, sides.length]);
+    sides.forEach((side, i) => { assertEquals(item.files[i].type, side.type); assert(item.files[i].url.includes(side.path)); });
+  }
+});
+
+Deno.test("a two-sided shirt with a missing or repeated side cannot be paid for", options, async () => {
+  for (const wrong of [[FILE], [BACK], [FILE, FILE]]) {
+    reset(); uid = SHIRT; pageCount = null; files = wrong;
+    assertEquals([(await post({ action: "pay", ...cart })).status, order, sessionForm], [409, null, null]);
+  }
+});
+
+Deno.test("picture resolution is measured at print size", options, async () => {
+  const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), c => c.charCodeAt(0));
+  const at = async (points: number) => {
+    const pdf = await PDFDocument.create();
+    pdf.addPage([720, 720]).drawImage(await pdf.embedPng(png), { width: points, height: points });
+    return lowestPpi(await pdf.save());
+  };
+  assertEquals([await at(0.24), await at(0.72)].map(n => Math.round(n!)), [300, 100]);
+  const blank = await PDFDocument.create(); blank.addPage([720, 720]);
+  assertEquals(await lowestPpi(await blank.save()), null);
 });
 
 Deno.test("page sizes are read from the PDF itself, and damaged files are refused", options, async () => {

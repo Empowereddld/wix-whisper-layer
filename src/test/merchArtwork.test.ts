@@ -17,7 +17,7 @@ function fixture(over: Partial<ArtworkVariant> = {}, caller: Caller = { result: 
   const deps = {
     authorize: vi.fn(async () => caller), allow: vi.fn(async () => true), variants: vi.fn(async () => [variant]), bucketIsPrivate: vi.fn(async () => true),
     exists: vi.fn(async () => false), uploadTarget: vi.fn(async () => "token"), download: vi.fn(async (): Promise<{ bytes: Uint8Array; type: string } | null> => ({ bytes, type: "application/pdf" })),
-    readPdf: vi.fn(async (): Promise<PdfPage[] | null> => book()), coverSize: vi.fn(async (): Promise<typeof COVER | null> => COVER), viewUrl: vi.fn(async () => "https://files.example/view"),
+    readPdf: vi.fn(async (): Promise<PdfPage[] | null> => book()), lowestPpi: vi.fn(async (): Promise<number | null | undefined> => 300), coverSize: vi.fn(async (): Promise<typeof COVER | null> => COVER), viewUrl: vi.fn(async () => "https://files.example/view"),
     register: vi.fn(async (_input: unknown) => true), pause: vi.fn(async () => true),
   } satisfies ArtworkDeps;
   const handler = createArtworkHandler(deps, {});
@@ -82,5 +82,48 @@ describe("merch print artwork", () => {
   it("pauses checkout even when the artwork could not be saved today", async () => {
     const f = fixture({ print_ready: true, product_uid: "bag_product" });
     expect(await (await f.post({ action: "pause", variant_id: ID })).json()).toEqual({ open: false });
+  });
+
+  const TOTE = "bag_product_bsc_tote-bag_bqa_clc_bsi_std-t_bco_natural_bpr_4-0";
+  const BOTTLE = "bottle_product_bsz_17-oz_bmat_stainless-steel-white_cl_4-0";
+  const SHIRT = "apparel_product_gca_t-shirt_gsc_crewneck_gcu_kids_gqa_classic_gsi_l_gco_white_gpr_4-4_gildan_5000b";
+  const flat = (uid: string, pages: PdfPage[]) => { const f = fixture({ product_uid: uid }); f.deps.readPdf.mockResolvedValue(pages); return f; };
+
+  it("saves a tote or bottle as one front file without a page count", async () => {
+    for (const [uid, size] of [[TOTE, page(254, 254)], [BOTTLE, page(87, 110)]] as const) {
+      const f = flat(uid, [size]);
+      expect((await f.enable()).status).toBe(200);
+      expect(f.deps.register).toHaveBeenCalledWith(expect.objectContaining({ productUid: uid, pageCount: null, files: [{ type: "default", path: artworkPath(ID, sha), sha256: sha, bytes: bytes.length }] }));
+      expect((await f.enable({ back_sha256: "b".repeat(64) })).status).toBe(400);
+      expect((await f.post({ action: "upload", variant_id: ID, sha256: sha, bytes: 9, content_type: "application/pdf", file_type: "back" })).status).toBe(400);
+    }
+  });
+  it("refuses a print side of the wrong size, turned, cropped, blurry, unreadable or with extra pages", async () => {
+    expect((await flat(TOTE, [page(254.5, 253.5)]).enable()).status).toBe(200);
+    for (const pages of [[page(254.6, 254)], [page(254, 304.8)], [page(254, 254), page(254, 254)], [{ ...page(254, 254), rotated: true }], [{ ...page(254, 254), cropped: true }]]) {
+      const f = flat(TOTE, pages);
+      expect((await f.enable()).status).toBe(422);
+      expect(f.deps.register).not.toHaveBeenCalled();
+    }
+    for (const ppi of [150, undefined]) {
+      const f = flat(TOTE, [page(254, 254)]); f.deps.lowestPpi.mockResolvedValue(ppi);
+      expect((await f.enable()).status).toBe(422);
+    }
+  });
+  it("needs a different front and back file for a two-sided shirt", async () => {
+    const other = new TextEncoder().encode("%PDF-1.7 back");
+    const back = Buffer.from(await webcrypto.subtle.digest("SHA-256", other)).toString("hex");
+    const f = flat(SHIRT, [page(254, 304.8)]);
+    f.deps.download.mockImplementation(async (...args: unknown[]) => ({ bytes: String(args[0]).endsWith("/back.pdf") ? other : bytes, type: "application/pdf" }));
+    expect((await f.enable()).status).toBe(400);
+    expect((await f.enable({ back_sha256: sha })).status).toBe(400);
+    expect(f.deps.register).not.toHaveBeenCalled();
+    expect((await f.enable({ back_sha256: back })).status).toBe(200);
+    expect(f.deps.register).toHaveBeenCalledWith(expect.objectContaining({ pageCount: null, files: [
+      { type: "default", path: `${ID}/${sha}/default.pdf`, sha256: sha, bytes: bytes.length }, { type: "back", path: `${ID}/${back}/back.pdf`, sha256: back, bytes: other.length }] }));
+  });
+  it("accepts only the exact product codes sold here", async () => {
+    for (const uid of [TOTE.replace("natural", "black"), BOTTLE.replace("17-oz", "20-oz"), SHIRT.replace("white", "purple"), SHIRT.replace("4-4", "4-0"), SHIRT.replace("5000b", "5000")])
+      expect((await flat(uid, [page(254, 254)]).enable()).status).toBe(409);
   });
 });
