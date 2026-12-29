@@ -3,12 +3,22 @@ import { Link } from "react-router-dom";
 import listening from "@/assets/waiting-list/listening.webp";
 import { GUIDE_PATH, GUIDE_VISIBLE } from "@/lib/waitingList";
 
-export default function WaitingListPromo() {
+type Props = {
+  /** Overrides the section's own spacing, for when the card sits inside another section. */
+  className?: string;
+  /** Overrides the card's width container, for when it should match a narrower section. */
+  innerClassName?: string;
+};
+
+export default function WaitingListPromo({
+  className = "px-6 md:px-8 py-12 md:py-16",
+  innerClassName = "max-w-[1236px] mx-auto",
+}: Props = {}) {
   if (!GUIDE_VISIBLE) return null;
 
   return (
-    <section id="audio-guide" className="scroll-mt-24 px-6 md:px-8 py-12 md:py-16">
-      <div className="max-w-[1236px] mx-auto rounded-2xl bg-[#fdf8f0] p-6 md:p-10 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12">
+    <section id="audio-guide" className={`scroll-mt-24 ${className}`}>
+      <div className={`${innerClassName} text-left rounded-2xl bg-[#fdf8f0] p-6 md:p-10 flex flex-col md:flex-row items-center justify-center gap-6 md:gap-12`}>
         <img src={listening} alt="" loading="lazy" className="w-full max-w-[290px] md:w-1/3 mix-blend-multiply" />
         <div className="max-w-[570px]">
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary">

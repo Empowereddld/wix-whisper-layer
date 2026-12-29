@@ -1,3 +1,5 @@
+import WaitingListPromo from "@/components/WaitingListPromo";
+
 const stats = [
   { value: "5000", suffix: "+", label: "Community members worldwide" },
   { value: "15", suffix: "+", label: "Countries using our resources" },
@@ -5,10 +7,13 @@ const stats = [
   { value: "1 in 14", suffix: "", label: "Children affected by DLD" },
 ];
 
-const ShopGlobalCommunity = () => {
+const ShopGlobalCommunity = ({ showAudioGuide = false }: { showAudioGuide?: boolean }) => {
   return (
     <section className="bg-muted py-10 md:py-14 lg:py-16">
       <div className="max-w-[1000px] mx-auto px-5 md:px-10 text-center">
+        {showAudioGuide && (
+          <WaitingListPromo className="px-0 pt-0 pb-8 md:pb-12" innerClassName="max-w-[1000px] mx-auto" />
+        )}
         <h2 className="text-[28px] md:text-[36px] font-bold text-midnight leading-[1.1] mb-3">
           A Growing Global Community
         </h2>
