@@ -46,7 +46,7 @@ const BookPicker = () => {
     setParams((previous) => { const next = new URLSearchParams(previous); next.set(key, value); return next; }, { replace: true, preventScrollReset: true });
 
   const add = async () => {
-    if (!choice) return;
+    if (!choice?.variant.printReady) return;
     const { book, variant } = choice;
     await addItem({
       // The cart shows the chosen edition's own cover.
@@ -88,7 +88,7 @@ const BookPicker = () => {
                 <p className="text-[14px] md:text-[15px] text-foreground/80 leading-[1.7]">{choice.book.description}</p>
                 <div className="flex flex-wrap items-center gap-5">
                   <p aria-live="polite" className="text-[24px] md:text-[28px] font-bold text-foreground">{formatMerchPrice(choice.variant.price.amount, choice.variant.price.currencyCode)}</p>
-                  <Button onClick={add} className="h-12 px-8 bg-deep-purple text-deep-purple-foreground hover:bg-deep-purple/90 text-[14px] font-semibold">Add to Cart</Button>
+                  <Button onClick={add} disabled={!choice.variant.printReady} className="h-12 px-8 bg-deep-purple text-deep-purple-foreground hover:bg-deep-purple/90 text-[14px] font-semibold">{choice.variant.printReady ? "Add to Cart" : "Available Soon"}</Button>
                 </div>
                 <p className="text-[13px] text-muted-foreground">Printed to order. Shipping is calculated at checkout.</p>
               </div>

@@ -9,8 +9,9 @@ import NoIndexHead from "@/components/NoIndexHead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMerchPrice, formatMinor, getFirstImage, legacyCheckoutUrl, merchImageUrl, REGION_COUNTRIES } from "@/lib/merch";
+import { formatMerchPrice, formatMinor, getFirstImage, merchImageUrl, REGION_COUNTRIES } from "@/lib/merch";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
+import { useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import { getCountryOption, useRegionStore } from "@/stores/regionStore";
 
@@ -22,19 +23,20 @@ async function call(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke("merch-checkout", { body });
   if (!error) return { data };
   const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
-  return { error: (details?.error as string) || "Something went wrong. You have not been charged. Please try again.", fields: (details?.fields ?? {}) as Record<string, string>, fallback: details?.fallback === true };
+  return { error: (details?.error as string) || "Something went wrong. You have not been charged. Please try again.", fields: (details?.fields ?? {}) as Record<string, string> };
 }
 
 // Delivery details, Gelato's shipping price for that address, then payment.
 const ShopMerchCheckout = () => {
   const items = useMerchCartStore((s) => s.items);
+  const removeItem = useMerchCartStore((s) => s.removeItem);
+  const unavailable = useUnavailableCartItems();
   const region = useRegionStore((s) => s.countryCode);
   const countries = REGION_COUNTRIES[region];
   const [form, setForm] = useState(EMPTY);
   const [country, setCountry] = useState(countries[0]);
   const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
-  const [fallback, setFallback] = useState(false);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState<"quote" | "pay" | null>(null);
 
@@ -53,16 +55,12 @@ const ShopMerchCheckout = () => {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const action = quote ? "pay" : "quote";
-    setBusy(action); setError(null); setFields({}); setFallback(false);
+    setBusy(action); setError(null); setFields({});
     const result = await call({ action, ...payload });
-    if ("error" in result) { setBusy(null); setError(result.error); setFields(result.fields); setFallback(result.fallback); setQuote(null); return; }
+    if ("error" in result) { setBusy(null); setError(result.error); setFields(result.fields); setQuote(null); return; }
     if (action === "pay" && result.data?.url) { window.location.href = result.data.url; return; }
     setBusy(null); setQuote(result.data as Quote);
   };
-
-  // An option paused after it was added to the cart can still be bought through the earlier shop checkout.
-  const legacy = fallback ? legacyCheckoutUrl(items.map((i) => ({ quantity: i.quantity,
-    legacyShopVariantId: i.product.node.variants.edges.find((v) => v.node.id === i.variantId)?.node.legacyShopVariantId ?? null }))) : null;
 
   const field = (key: keyof typeof EMPTY, label: string, autoComplete: string, options: { type?: string; required?: boolean; className?: string } = {}) => (
     <div className={options.className}>
@@ -114,8 +112,8 @@ const ShopMerchCheckout = () => {
                   Delivering somewhere else? Change your region at the top of the merch page; prices and delivery are set per region.
                 </p>
                 {error && <p role="alert" className="text-[14px] text-destructive font-semibold">{error}</p>}
-                {legacy && <a href={legacy} className="inline-flex min-h-11 items-center text-[14px] font-semibold text-primary underline">Continue in our merch shop</a>}
-                <Button type="submit" disabled={!!busy} className="w-full sm:w-auto h-12 px-8 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold">
+                {unavailable.size > 0 && <p role="status" className="text-[14px] text-destructive font-semibold">Some items are not available to order yet. Remove them from your order summary to continue.</p>}
+                <Button type="submit" disabled={!!busy || unavailable.size > 0} className="w-full sm:w-auto h-12 px-8 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : quote ? <Lock className="h-4 w-4 mr-2" /> : null}
                   {quote ? `Pay ${formatMinor(quote.total, quote.currency)} securely` : "Calculate shipping"}
                 </Button>
@@ -132,6 +130,11 @@ const ShopMerchCheckout = () => {
                         <p className="text-[12px] text-muted-foreground">
                           {[...item.selectedOptions.filter((o) => o.value.toLowerCase() !== "default title").map((o) => o.value), `Qty ${item.quantity}`].join(" • ")}
                         </p>
+                        {unavailable.has(item.variantId) && (
+                          <button type="button" onClick={() => { removeItem(item.variantId); setQuote(null); }} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-destructive underline">
+                            Not available yet: remove
+                          </button>
+                        )}
                       </div>
                       <p className="text-[14px] font-semibold text-foreground">{formatMerchPrice((parseFloat(item.price.amount) * item.quantity).toFixed(2), item.price.currencyCode)}</p>
                     </li>

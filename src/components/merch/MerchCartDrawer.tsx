@@ -3,7 +3,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useMerchCartStore } from "@/stores/merchCartStore";
-import { formatMerchPrice, getFirstImage, legacyCheckoutUrl, merchImageUrl } from "@/lib/merch";
+import { formatMerchPrice, getFirstImage, merchImageUrl } from "@/lib/merch";
+import { useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { getMerchDisplayTitle } from "./MerchProductTitle";
 
 const MerchCartDrawer = () => {
@@ -15,17 +16,11 @@ const MerchCartDrawer = () => {
   const subtotal = useMerchCartStore((state) => state.getSubtotal());
   const currencyCode = items[0]?.price.currencyCode || "CAD";
   const navigate = useNavigate();
+  const unavailable = useUnavailableCartItems();
 
   const handleCheckout = () => {
-    const variants = items.map((item) => ({
-      quantity: item.quantity,
-      ...(item.product.node.variants.edges.find((v) => v.node.id === item.variantId)?.node ?? { printReady: false, legacyShopVariantId: null }),
-    }));
     closeCart();
-    // Items whose print artwork is not saved yet still go through the previous shop checkout.
-    const legacy = variants.every((v) => v.printReady) ? null : legacyCheckoutUrl(variants);
-    if (legacy) window.open(legacy, "_blank");
-    else navigate("/shop/merch/checkout");
+    navigate("/shop/merch/checkout");
   };
 
   return (
@@ -64,6 +59,7 @@ const MerchCartDrawer = () => {
                     <p className="text-[12px] text-muted-foreground mt-0.5">
                       {item.selectedOptions.map((o) => o.value).join(" • ")}
                     </p>
+                    {unavailable.has(item.variantId) && <p className="text-[12px] font-semibold text-destructive mt-1">Not available to order yet</p>}
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center gap-1.5 bg-background rounded-md border border-border">
                         <button
@@ -109,9 +105,10 @@ const MerchCartDrawer = () => {
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground">Shipping is calculated at checkout.</p>
+              {unavailable.size > 0 && <p role="status" className="text-[13px] font-semibold text-destructive">Remove the items that are not available yet to continue.</p>}
               <Button
                 onClick={handleCheckout}
-                disabled={items.length === 0}
+                disabled={items.length === 0 || unavailable.size > 0}
                 className="w-full h-12 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold text-[14px]"
               >
                 <Lock className="h-4 w-4 mr-2" />

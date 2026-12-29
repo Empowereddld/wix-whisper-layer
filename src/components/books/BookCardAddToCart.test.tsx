@@ -13,7 +13,7 @@ const book = (handle: string, title: string, variantId: string, selectedOptions:
     id: handle, kind: "book", handle, title, description: "",
     priceRange: { minVariantPrice: { amount: "18.99", currencyCode: "CAD" } },
     images: { edges: [] },
-    variants: { edges: [{ node: { id: variantId, title: selectedOptions.map((o) => o.value).join(" / "), price: { amount: "18.99", currencyCode: "CAD" }, availableForSale: true, selectedOptions, printReady: true, legacyShopVariantId: null, images: [] } }] },
+    variants: { edges: [{ node: { id: variantId, title: selectedOptions.map((o) => o.value).join(" / "), price: { amount: "18.99", currencyCode: "CAD" }, availableForSale: true, selectedOptions, printReady: true, images: [] } }] },
     options: [],
   },
 });
@@ -49,6 +49,15 @@ describe("shop book card add to cart", () => {
     const button = screen.getByRole("button", { name: "Add Dan and the Paper Airplane to cart" });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(button);
+    expect(useMerchCartStore.getState().items).toHaveLength(0);
+  });
+
+  it("adds nothing when that edition cannot be paid for on this site yet", () => {
+    const paused = book("dan-and-the-paper-airplane", "Dan and the Paper Airplane", "v-dan-en-pb", [option("Language", "English"), option("Format", "Paperback")]);
+    paused.node.variants.edges[0].node.printReady = false;
+    catalogue.current = [paused];
+    render(<BookCardAddToCart handle="dan-and-the-paper-airplane" name="Dan and the Paper Airplane" className="" />);
+    fireEvent.click(screen.getByRole("button", { name: "Dan and the Paper Airplane: available soon" }));
     expect(useMerchCartStore.getState().items).toHaveLength(0);
   });
 });

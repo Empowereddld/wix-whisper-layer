@@ -7,7 +7,7 @@ const unique = (values: string[]) => [...new Set(values)];
 
 /** The edition to show: exactly what was asked for when it exists, otherwise the nearest one that can be bought. */
 export function chooseEdition(books: Book[], wanted: { book?: string | null; language?: string | null; format?: string | null }) {
-  const book = books.find((b) => b.handle === wanted.book) ?? books[0];
+  const book = books.find((b) => b.handle === wanted.book) ?? books.find((b) => b.variants.edges.some((e) => e.node.printReady)) ?? books[0];
   if (!book) return null;
   const variants = book.variants.edges.map((e) => e.node);
   const languages = unique(variants.map((v) => option(v, "Language")));

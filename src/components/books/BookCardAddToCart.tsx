@@ -28,7 +28,7 @@ export const BookCardAddToCart = ({ handle, name, className }: { handle: string;
   const variant = book ? englishPaperback(book.variants.edges.map((e) => e.node)) : undefined;
 
   const add = async () => {
-    if (!book || !variant) return;
+    if (!book || !variant?.printReady) return;
     await addItem({
       // The cart shows the chosen edition's own cover.
       product: { node: { ...book, images: { edges: variant.images.slice(0, 1).map((node) => ({ node })) }, variants: { edges: [{ node: variant }] } } },
@@ -43,8 +43,8 @@ export const BookCardAddToCart = ({ handle, name, className }: { handle: string;
   };
 
   return (
-    <button type="button" onClick={add} disabled={!variant} className={className} aria-label={`Add ${name} to cart`}>
-      {isLoading && !variant ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Add to Cart"}
+    <button type="button" onClick={add} disabled={!variant?.printReady} className={`${className} disabled:opacity-60 disabled:cursor-not-allowed`} aria-label={variant && !variant.printReady ? `${name}: available soon` : `Add ${name} to cart`}>
+      {isLoading && !variant ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : variant && !variant.printReady ? "Available Soon" : "Add to Cart"}
     </button>
   );
 };

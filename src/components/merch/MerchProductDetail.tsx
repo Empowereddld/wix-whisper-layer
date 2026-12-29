@@ -239,7 +239,7 @@ const MerchProductDetail = ({ product }: Props) => {
   };
 
   const handleAdd = async () => {
-    if (!selectedVariant) return;
+    if (!selectedVariant?.printReady) return;
     await addItem({
       product: { node: product },
       variantId: selectedVariant.id,
@@ -430,13 +430,13 @@ const MerchProductDetail = ({ product }: Props) => {
 
             <Button
               onClick={handleAdd}
-              disabled={isLoading || !selectedVariant || !selectedVariant.availableForSale}
+              disabled={isLoading || !selectedVariant?.printReady}
               className="w-full sm:w-auto h-12 px-10 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold text-[14px]"
             >
               {isLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin mr-2" />
               ) : null}
-              Add to Cart
+              {selectedVariant && !selectedVariant.printReady ? "Available Soon" : "Add to Cart"}
             </Button>
 
             {/* Trust strip */}
