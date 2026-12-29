@@ -89,7 +89,7 @@ Deno.test("no order or payment starts when artwork is not ready, missing, altere
   for (const spoil of [() => { printReady = false; }, () => { ready = false; }, () => { storedBytes = 1; }, () => { bucketPublic = true; }]) {
     reset(); spoil();
     const answer = await post({ action: "pay", ...cart });
-    assertEquals([answer.status, (await answer.json()).fallback, order, sessionForm], [409, true, null, null]);
+    assertEquals([answer.status, (await answer.json()).url ?? null, order, sessionForm], [409, null, null, null]);
   }
 });
 

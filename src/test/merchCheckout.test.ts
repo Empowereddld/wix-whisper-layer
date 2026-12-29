@@ -64,7 +64,9 @@ describe("merch checkout on this site", () => {
     const { deps, post } = fixture(order(), [variant({ print_ready: false })]);
     const response = await post({ action: "pay", ...cart });
     expect(response.status).toBe(409);
-    expect((await response.json()).fallback).toBe(true);
+    const answer = await response.json();
+    expect(answer.fallback).toBeUndefined(); // no other shop is ever offered
+    expect(answer.url).toBeUndefined();
     expect(deps.createSession).not.toHaveBeenCalled();
   });
 

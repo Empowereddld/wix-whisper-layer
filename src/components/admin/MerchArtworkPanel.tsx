@@ -93,7 +93,7 @@ const MerchArtworkPanel = () => {
 
   return <section className="rounded-lg border border-border bg-background p-5 space-y-3" aria-labelledby="artwork-title">
     <h2 id="artwork-title" className="text-lg font-semibold">Print artwork</h2>
-    <p className="text-sm text-muted-foreground">An option is paid for on this site only after its artwork is checked here. Until then it keeps using the earlier shop checkout.</p>
+    <p className="text-sm text-muted-foreground">Shoppers can buy an option only after its artwork is checked here. Until then it shows as Available Soon in the shop.</p>
     {list.isLoading ? <p>Loading options…</p> : list.error ? <p role="alert" className="text-destructive">{list.error.message}</p>
       : <ul className="divide-y divide-border rounded-lg border border-border">{list.data?.map((o) => <li key={o.id}>
         <button type="button" aria-expanded={selected === o.id} onClick={() => setSelected(selected === o.id ? null : o.id)} className="flex min-h-[44px] w-full flex-wrap items-center justify-between gap-2 px-4 py-2 text-left text-sm hover:bg-muted">

@@ -5,12 +5,12 @@
 - [x] Own catalogue (prices per region saved from the shop, photos copied onto the site), cart on the site.
 - [x] Stripe checkout for merch, order recorded once (webhook and return page), sent to Gelato automatically; 12 tests pass; browser check on desktop and phone reached the Stripe payment page with CA$25.99 + CA$8.37 shipping. No real payment made.
 - [x] Merch Orders admin: send again, status and tracking (not yet seen with a real order).
-- [ ] After artwork: save files privately, mark options print-ready, place one real paid order end to end, then remove the fallback.
+- [ ] After artwork: save files privately, mark options print-ready, place one real paid order end to end. (Old shop fallback removed 2026-12-29; checkout is Stripe only.)
 - [x] 2026-12-28: sync now puts finished Gelato products on the site automatically with shop prices and photos; five books sold through a book, language and format picker on Books and Shop All (34 editions).
 - [ ] Persian Book 1 (paperback and hardcover) is still a draft in Gelato; owner publishes it there, then syncs.
 - [ ] Disconnect Shopify (store connection, order webhook, code, secret) only after the new checkout is verified.
 - [x] Owner decisions 04:03 UTC: customers pay Gelato's shipping cost; paid orders are sent to Gelato automatically (no approval step).
-- [ ] Owner uploads print artwork for tee, bottle, tote and all book editions; until saved, checkout falls back to the existing shop checkout.
+- [ ] Owner uploads print artwork for tee, bottle, tote and all book editions; until saved, those options show Available Soon and cannot be bought.
 
 ## Mixam automatic Dan & Daria printing (2026-12-13)
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
@@ -290,7 +290,7 @@
 ## Gelato catalogue (2026-12-14)
 - [x] Saved Gelato catalogue, weekly automatic sync, admin "Sync from Gelato" button and Gelato Products admin page
 - [ ] Confirm the first weekly automatic sync appears in Recent syncs (runs Monday 04:26 UTC)
-- [x] Checkout choice for Gelato products: owner chose to keep the existing shop checkout (2026-12-14)
+- [x] Checkout choice for Gelato products: Stripe only, never the old shop (owner, 2026-12-29; replaces the 2026-12-14 choice)
 
 ## Story Pros closure retry (2026-12-17)
 - [x] Step 1 attempt rejected by the database and rolled back (custom setting in function headers); nothing applied or deployed.

@@ -22,7 +22,7 @@ export type CheckoutDeps = FulfilDeps & {
 };
 
 const ALLOWED: Record<string, string[]> = { quote: ["action", "region", "items", "address"], pay: ["action", "region", "items", "address"], confirm: ["action", "session_id"], send: ["action", "order_id"], refresh: ["action", "order_id"] };
-const NOT_READY = { error: "Checkout on this site is not open for these items yet.", fallback: true };
+const NOT_READY = { error: "Some items in your cart are not available to order yet. Remove them to continue." };
 const UNAVAILABLE = "Some items in your cart are no longer available. Please review your cart.";
 
 export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, string>) {
