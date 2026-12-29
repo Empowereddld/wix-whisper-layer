@@ -16,8 +16,8 @@
 - [x] 2026-12-29: /shop lists every product with category tabs and sorting.
 - [ ] Owner supplies or confirms print artwork: bottle (recovered file differs from current design), kids T-shirts (back logo size unconfirmed), Book 1 and remaining closed editions. Tote opened 2026-12-29.
 - [x] Book 1 back cover address corrected in Gelato; 12 editions now linked to the corrected saved designs (2026-12-29). Each Gelato edit creates a new design number, so an edited option must be linked again.
-- [ ] Czech paperback and hardcover still use the earlier design (old address): in Gelato's new version the blue patch covers the last line of Czech text. Waits on a smaller or lower patch in Gelato, then link the new designs.
-- [ ] Shop photos of the English and Chinese paperback back cover still show the old address; replace when the owner agrees.
+- [x] Czech paperback and hardcover linked to their fixed Gelato covers; all 14 open Paper Airplane editions now use the corrected designs. 13 shop back cover photos (and the book's main gallery) replaced (2026-12-29).
+- [ ] Arabic and English editions (on hold) still show the old address on their two shop back cover photos and have no corrected cover in Gelato. Waits on the owner correcting them or lifting the hold.
 
 ## Mixam automatic Dan & Daria printing (2026-12-13)
 - [x] Securely save manual API token and region; confirm Dan & Daria books as first physical products.
