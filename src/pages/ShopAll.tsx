@@ -6,13 +6,13 @@ import SEOHead from "@/components/SEOHead";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
 import MerchProductGrid from "@/components/merch/MerchProductGrid";
 import BookPicker from "@/components/books/BookPicker";
+import BookCardAddToCart from "@/components/books/BookCardAddToCart";
 import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
 import MerchCartButton from "@/components/merch/MerchCartButton";
 import { GUIDE_VISIBLE } from "@/lib/waitingList";
 import { BOOKS } from "@/lib/booksCatalogue";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
 
-const AMAZON_URL = "https://mybook.to/nwINcA";
 const eyebrow = "text-[11px] md:text-[12px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-3";
 const heading = "text-[28px] md:text-[36px] lg:text-[42px] font-black text-foreground leading-[1.1]";
 const card = "flex flex-col bg-muted rounded-xl border border-border/40 overflow-hidden";
@@ -73,7 +73,7 @@ const ShopAll = () => {
                     <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground mb-1.5">Book {book.position}</p>
                     <h3 className="text-[18px] font-bold text-foreground leading-tight mb-2">{book.name}</h3>
                     <p className="text-[13px] md:text-[14px] text-muted-foreground leading-relaxed mb-5 flex-1">{book.description}</p>
-                    <a href={AMAZON_URL} target="_blank" rel="noopener noreferrer" className={primaryButton} aria-label={`Buy ${book.name} on Amazon`}>Buy on Amazon</a>
+                    <BookCardAddToCart handle={book.merchHandle} name={book.name} className={primaryButton} />
                   </div>
                 </article>
               ))}
