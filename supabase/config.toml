@@ -41,8 +41,6 @@ project_id = "haafpznzuazanylcelse"
     verify_jwt = false
   [functions.merch-checkout]
     verify_jwt = false
-  [functions.shopify-order-webhook]
-    verify_jwt = false
   [functions.storybuilders-signup]
     verify_jwt = false
   [functions.storypros-launch-notify]
