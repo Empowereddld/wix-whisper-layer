@@ -211,6 +211,13 @@
       "when": 1798490607179,
       "tag": "0029_waiting_list_audio_guide",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798567127047,
+      "tag": "0030_merch_gelato_designs",
+      "breakpoints": true
     }
   ]
 }

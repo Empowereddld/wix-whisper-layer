@@ -17,6 +17,8 @@ let uid = BOOK, pageCount: number | null = 30, files = [FILE];
 let ready = true, bucketPublic = false, storedBytes = 1234, printReady = true, signFails = false;
 let order: any = null, sessionForm: URLSearchParams | null = null, gelatoOrders: any[] = [], quotes: any[] = [];
 let expiry: number[] = [];
+/** When set, replaces the single option above. */
+let catalogue: any[] | null = null, storageCalls = 0, refuseOrder = false, foundOrders: any[] = [];
 const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 const paidSession = () => ({ id: SESSION, object: "checkout.session", mode: "payment", status: "complete", payment_status: "paid", currency: "usd", amount_total: order.total_amount, metadata: { kind: "merch", order_id: ORDER }, payment_intent: "pi_1" });
 
@@ -25,13 +27,18 @@ globalThis.fetch = async (input: any, init?: RequestInit) => {
   const url = new URL(request.url), at = `${request.method} ${url.host}${url.pathname}`;
   const text = request.body ? await request.text() : "";
   if (at === "POST order.gelatoapis.com/v4/orders:quote") { quotes.push(JSON.parse(text)); return reply({ quotes: [{ shipmentMethods: [{ shipmentMethodUid: "ground", type: "normal", price: 6.99, currency: "USD" }] }] }); }
+  if (url.pathname.startsWith("/storage/")) storageCalls++;
+  if (at === "POST order.gelatoapis.com/v4/orders:search") return reply({ orders: foundOrders });
+  if (at === "GET db.test/auth/v1/user") return reply({ id: "admin-1", aud: "authenticated" });
+  if (at === "POST db.test/rest/v1/rpc/has_role") return reply(true);
+  if (at === "POST order.gelatoapis.com/v4/orders" && refuseOrder) return reply({ code: "invalid" }, 400);
   if (at === "POST order.gelatoapis.com/v4/orders") { gelatoOrders.push(JSON.parse(text)); return reply({ id: "gelato-1", orderType: "order", fulfillmentStatus: "created" }); }
   if (at === "POST api.stripe.com/v1/checkout/sessions") { sessionForm = new URLSearchParams(text); return reply({ id: SESSION, url: "https://checkout.stripe.com/c/pay" }); }
   if (at === `GET api.stripe.com/v1/checkout/sessions/${SESSION}`) return reply(paidSession());
   if (at === "GET db.test/storage/v1/bucket/merch-print-files") return reply({ id: "merch-print-files", public: bucketPublic });
   if (at.startsWith("GET db.test/storage/v1/object/info/")) return ready ? reply({ id: "f", name: FILE.path, size: storedBytes }) : reply({ message: "not found" }, 404);
   if (at.startsWith("POST db.test/storage/v1/object/sign/merch-print-files/")) { expiry.push(JSON.parse(text).expiresIn); return signFails ? reply({ message: "no" }, 400) : reply({ signedURL: `${url.pathname.replace("/storage/v1", "")}?token=private` }); }
-  if (at === "GET db.test/rest/v1/merch_variants") return reply([{ id: VARIANT, product_id: "p", title: "English / Paperback", product_uid: uid, print_ready: printReady, prices: { US: { amount: 1400, currency: "USD" } }, merch_products: { title: "Theatre", is_active: true }, merch_variant_files: { product_uid: uid, page_count: pageCount, files } }]);
+  if (at === "GET db.test/rest/v1/merch_variants") return reply(catalogue?.filter(v => url.searchParams.get("id")!.includes(v.id)) ?? [{ id: VARIANT, product_id: "p", title: "English / Paperback", product_uid: uid, print_ready: printReady, prices: { US: { amount: 1400, currency: "USD" } }, merch_products: { title: "Theatre", is_active: true }, merch_variant_files: { product_uid: uid, page_count: pageCount, files } }]);
   if (at.endsWith(" db.test/rest/v1/email_rate_limits")) return reply([], 200, { "content-range": "*/0" });
   if (at === "POST db.test/rest/v1/merch_orders") { order = { id: ORDER, stripe_session_id: null, gelato_order_id: null, ...JSON.parse(text) }; return reply({ id: ORDER }, 201); }
   if (at === "GET db.test/rest/v1/merch_orders") return reply(order);
@@ -59,7 +66,7 @@ async function notice(secret = SECRET) {
   const signature = await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret, cryptoProvider: Stripe.createSubtleCryptoProvider() } as any);
   return webhook(new Request("https://x.test", { method: "POST", headers: { "stripe-signature": signature }, body: payload }));
 }
-const reset = () => { uid = BOOK; pageCount = 30; files = [FILE]; ready = printReady = true; bucketPublic = signFails = false; storedBytes = 1234; order = sessionForm = null; gelatoOrders = []; quotes = []; expiry = []; };
+const reset = () => { uid = BOOK; pageCount = 30; files = [FILE]; ready = printReady = true; bucketPublic = signFails = false; storedBytes = 1234; order = sessionForm = null; gelatoOrders = []; quotes = []; expiry = []; catalogue = null; storageCalls = 0; refuseOrder = false; foundOrders = []; };
 const options = { sanitizeOps: false, sanitizeResources: false };
 
 Deno.test("quote, pay, repeated payment notices and the return page send one Gelato order", options, async () => {
@@ -115,6 +122,93 @@ Deno.test("a paid tote or two-sided shirt reaches Gelato once with each side lab
     const [item] = gelatoOrders[0].items;
     assertEquals([item.productUid, "pageCount" in item, item.files.length], [product, false, sides.length]);
     sides.forEach((side, i) => { assertEquals(item.files[i].type, side.type); assert(item.files[i].url.includes(side.path)); });
+  }
+});
+
+// The 23 options that print from a design saved in Gelato: seven Book 1 editions in two bindings, eight shirts, one bottle.
+const PAPER = "_pt_170-gsm-65lb-coated-silk_cl_4-4_ccl_4-4_bt_glued-left_ct_matt-lamination_prt_1-0_cpt_";
+const PAPERBACK = `photobooks-softcover_pf_200x200-mm-8x8-inch${PAPER}250-gsm-100-lb-cover-coated-silk_ver`;
+const HARDCOVER = `photobooks-hardcover_pf_200x200-mm-8x8-inch${PAPER}130-gsm-65-lb-cover-coated-silk_ver`;
+const BOTTLE = "bottle_product_bsz_17-oz_bmat_stainless-steel-white_cl_4-0";
+const DESIGNED = [
+  ...["English", "French", "Spanish", "Welsh", "Chinese", "Czech", "Jamaican Creole"].flatMap(name => [[`${name} / Paperback`, PAPERBACK], [`${name} / Hardcover`, HARDCOVER]]),
+  ...["ash", "white"].flatMap(colour => ["s", "m", "l", "xl"].map(size => [`${colour} ${size}`, `apparel_product_gca_t-shirt_gsc_crewneck_gcu_kids_gqa_classic_gsi_${size}_gco_${colour}_gpr_4-4_gildan_5000b`])),
+  ["Bottle", BOTTLE],
+].map(([title, product_uid], i) => {
+  const n = String(i + 1).padStart(12, "0"), page_count = product_uid.startsWith("photobooks-") ? 32 : null;
+  return { id: `22222222-2222-4222-8222-${n}`, product_id: "p", title, product_uid, print_ready: true, prices: { US: { amount: 1400, currency: "USD" } }, merch_products: { title, is_active: true },
+    merch_variant_files: { product_uid, page_count, files: [] as unknown[], design_id: `33333333-3333-4333-8333-${n}` as string } };
+});
+const buy = (items: { id: string }[], action = "pay", extra = {}) => post({ action, ...cart, items: items.map(v => ({ variantId: v.id, quantity: 1, ...extra })) });
+
+for (const option of DESIGNED) Deno.test(`design-backed ${option.title}: one paid order, sent once, by design and product code only`, options, async () => {
+  reset(); catalogue = [structuredClone(option)];
+  const saved = option.merch_variant_files;
+  assertEquals((await buy([option])).status, 200);
+  assertEquals(gelatoOrders.length, 0);
+  assertEquals("designId" in quotes[0].products[0], false);
+  assert(!sessionForm!.toString().includes(saved.design_id));
+  // The design changes and the option is paused after payment starts: this order keeps what was paid for.
+  catalogue[0].print_ready = false; catalogue[0].merch_variant_files.design_id = "44444444-4444-4444-8444-444444444444";
+  await Promise.all([notice(), notice(), post({ action: "confirm", session_id: SESSION })]);
+  await notice();
+  const page = await (await post({ action: "confirm", session_id: SESSION })).text();
+  assertEquals([gelatoOrders.length, order.status, storageCalls], [1, "sent", 0]);
+  assertEquals(gelatoOrders[0].items, [{ itemReferenceId: "0", productUid: option.product_uid, designId: saved.design_id, quantity: 1, ...(saved.page_count ? { pageCount: 32 } : {}) }]);
+  assert(!page.includes(saved.design_id));
+});
+
+Deno.test("a mixed cart sends designs and private files together, each its own way", options, async () => {
+  reset();
+  const filed = { ...structuredClone(DESIGNED[0]), id: VARIANT, title: "Tote", product_uid: TOTE, merch_variant_files: { product_uid: TOTE, page_count: null, files: [FILE], design_id: null } };
+  for (const group of [DESIGNED.slice(0, 19), DESIGNED.slice(19)]) {
+    reset(); catalogue = [filed, ...structuredClone(group)];
+    assertEquals((await buy([filed, ...group])).status, 200);
+    assertEquals((await notice()).status, 200);
+    const items = gelatoOrders[0].items;
+    assertEquals([gelatoOrders.length, items.length, expiry.length], [1, group.length + 1, 1]);
+    assertEquals(["designId" in items[0], items[0].files.length, items[0].files[0].type], [false, 1, "default"]);
+    assertEquals(items.slice(1).map((i: any) => [i.productUid, i.designId, i.pageCount ?? null, "files" in i, "fileUrl" in i, "storeProductVariantId" in i]),
+      group.map(v => [v.product_uid, v.merch_variant_files.design_id, v.merch_variant_files.page_count, false, false, false]));
+  }
+});
+
+Deno.test("held, paused, mismatched or malformed designs can never be quoted or paid for", options, async () => {
+  const wrong: ((v: any) => void)[] = [
+    v => { v.print_ready = false; }, v => { v.product_uid = HARDCOVER; }, v => { v.merch_variant_files = null; }, v => { v.merch_variant_files.design_id = null; },
+    v => { v.merch_variant_files.design_id = "not-a-design"; }, v => { v.merch_variant_files.files = [FILE]; }, v => { v.merch_variant_files.page_count = null; },
+    v => { v.merch_variant_files.page_count = 33; }, v => { v.product_uid = v.merch_variant_files.product_uid = `${PAPERBACK}x`; },
+  ];
+  for (const spoil of wrong) for (const action of ["quote", "pay"]) {
+    reset(); catalogue = [structuredClone(DESIGNED[0]), structuredClone(DESIGNED[1])]; spoil(catalogue[0]);
+    assertEquals([(await buy(DESIGNED.slice(0, 2), action)).status, order, sessionForm, quotes.length], [409, null, null, 0]);
+  }
+  reset(); catalogue = [structuredClone(DESIGNED[22])]; catalogue[0].merch_variant_files.page_count = 32;
+  assertEquals((await buy([DESIGNED[22]])).status, 409);
+});
+
+Deno.test("a design, product code, file or price sent by the browser is never used", options, async () => {
+  reset(); catalogue = [structuredClone(DESIGNED[0])];
+  const forged = { designId: "55555555-5555-4555-8555-555555555555", design_id: "55555555-5555-4555-8555-555555555555", productUid: BOTTLE, files: [{ type: "default", url: "https://evil.test/a.pdf" }], pageCount: 200, unitAmount: 1, artwork: { designId: "x" } };
+  assertEquals((await buy([DESIGNED[0]], "pay", forged)).status, 200);
+  await notice();
+  assertEquals(gelatoOrders[0].items, [{ itemReferenceId: "0", productUid: PAPERBACK, designId: DESIGNED[0].merch_variant_files.design_id, quantity: 1, pageCount: 32 }]);
+  assertEquals(order.items[0].unitAmount, 1400);
+  reset(); catalogue = [structuredClone(DESIGNED[0])];
+  assertEquals([(await post({ action: "pay", ...cart, designId: forged.designId })).status, order], [400, null]);
+});
+
+Deno.test("a refused design order waits for staff, and a resend looks for the first order before sending again", options, async () => {
+  const resend = () => checkout(new Request("https://x.test", { method: "POST", headers: { Authorization: "Bearer staff" }, body: JSON.stringify({ action: "send", order_id: ORDER }) }));
+  for (const alreadyThere of [false, true]) {
+    reset(); catalogue = [structuredClone(DESIGNED[0])];
+    await buy([DESIGNED[0]]);
+    refuseOrder = true; await notice(); refuseOrder = false;
+    assertEquals([order.status, order.failure_category, gelatoOrders.length], ["send_failed", "gelato_refused", 0]);
+    if (alreadyThere) foundOrders = [{ id: "gelato-1", orderReferenceId: `EDLD-M-${ORDER}`, orderType: "order", fulfillmentStatus: "created" }];
+    assertEquals([(await resend()).status, order.status, gelatoOrders.length], [200, "sent", alreadyThere ? 0 : 1]);
+    if (!alreadyThere) assertEquals(gelatoOrders[0].items[0].designId, DESIGNED[0].merch_variant_files.design_id);
+    assertEquals((await resend()).status, 409);
   }
 });
 

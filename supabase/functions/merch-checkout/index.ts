@@ -23,7 +23,7 @@ export const handler = createCheckoutHandler({
   },
   allow: (request, bucket, max) => allow(service(), [{ bucket, id: clientIp(request), max, windowMin: 60 }]),
   variants: async ids => {
-    const { data, error } = await service().from("merch_variants").select("id,product_id,title,product_uid,prices,print_ready,merch_products!inner(title,is_active),merch_variant_files(product_uid,page_count,files)")
+    const { data, error } = await service().from("merch_variants").select("id,product_id,title,product_uid,prices,print_ready,merch_products!inner(title,is_active),merch_variant_files(product_uid,page_count,files,design_id)")
       .in("id", ids).eq("is_active", true).eq("merch_products.is_active", true);
     if (error) throw new Error("catalogue unavailable");
     return data.map((row: any) => ({ ...row, product_title: row.merch_products.title, artwork: row.merch_variant_files ?? null })) as Variant[];

@@ -768,6 +768,7 @@ export type Database = {
         Row: {
           confirmed_at: string | null
           confirmed_by: string | null
+          design_id: string | null
           files: NonNullable<Json>
           page_count: number | null
           paused_at: string | null
@@ -780,6 +781,7 @@ export type Database = {
         Insert: {
           confirmed_at?: string | null
           confirmed_by?: string | null
+          design_id?: string | null
           files: NonNullable<Json>
           page_count?: number | null
           paused_at?: string | null
@@ -791,6 +793,7 @@ export type Database = {
         Update: {
           confirmed_at?: string | null
           confirmed_by?: string | null
+          design_id?: string | null
           files?: NonNullable<Json>
           page_count?: number | null
           paused_at?: string | null
@@ -2281,6 +2284,17 @@ export type Database = {
         Args: {
           p_admin_id: string
           p_files: Json
+          p_page_count: number
+          p_product_uid: string
+          p_proof_reference: string
+          p_variant_id: string
+        }
+        Returns: boolean
+      }
+      register_merch_design: {
+        Args: {
+          p_admin_id: string
+          p_design_id: string
           p_page_count: number
           p_product_uid: string
           p_proof_reference: string

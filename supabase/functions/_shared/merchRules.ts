@@ -1,6 +1,6 @@
 // Rules for merch sold on this site and printed by Gelato. No outside packages, so the
 // same code runs in the functions and in the website tests.
-import { needsPageCount, sidesFor, validPageCount } from "./merchTemplates.ts";
+import { needsPageCount, sidesFor, templateFor, validPageCount } from "./merchTemplates.ts";
 
 const EU = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"];
 /** Each shop region and the delivery countries it covers. */
@@ -13,9 +13,9 @@ export type CartLine = { variantId: string; quantity: number };
 export type Address = { firstName: string; lastName: string; email: string; phone: string | null; addressLine1: string; addressLine2: string | null; city: string; state: string | null; postCode: string; country: string };
 export type Variant = { id: string; product_id: string; title: string; product_uid: string; prices: Record<string, { amount: number; currency: string }>; print_ready: boolean; product_title: string; artwork: SavedArtwork | null };
 export type StoredFile = { type: string; path: string; sha256: string; bytes: number };
-export type SavedArtwork = { product_uid: string | null; page_count: number | null; files: StoredFile[] };
-/** The exact artwork an order was paid with. Stored files never change, so later replacements cannot alter a paid order. */
-export type PinnedArtwork = { files: StoredFile[]; pageCount: number | null };
+export type SavedArtwork = { product_uid: string | null; page_count: number | null; files: StoredFile[]; design_id?: string | null };
+/** The exact artwork an order was paid with: stored files, or one design saved in our Gelato account. Later replacements cannot alter a paid order. */
+export type PinnedArtwork = { files: StoredFile[]; designId?: string; pageCount: number | null };
 export type PricedLine = { variantId: string; productUid: string; title: string; variantTitle: string; quantity: number; unitAmount: number; artwork?: PinnedArtwork };
 export type Failure = { errors: Record<string, string> };
 
@@ -58,13 +58,20 @@ export function parseAddress(input: unknown, region: string): Address | Failure 
 /** Artwork counts only when it was checked against this option's current Gelato product, with a page count for books. */
 export function pinArtwork(variant: Pick<Variant, "print_ready" | "product_uid" | "artwork">): PinnedArtwork | null {
   const a = variant.artwork;
-  if (!variant.print_ready || !a || a.product_uid !== variant.product_uid || !Array.isArray(a.files) || !a.files.length) return null;
+  if (!variant.print_ready || !a || a.product_uid !== variant.product_uid || !Array.isArray(a.files)) return null;
+  const pageCount = needsPageCount(variant.product_uid) ? a.page_count : null;
+  if (a.design_id) {
+    // A design stands in for files, only on products whose print format is known here, and never alongside files.
+    if (!isUuid(a.design_id) || a.files.length || !(templateFor(variant.product_uid) || sidesFor(variant.product_uid)) || a.page_count !== pageCount) return null;
+    return needsPageCount(variant.product_uid) && !validPageCount(pageCount) ? null : { files: [], designId: a.design_id, pageCount };
+  }
+  if (!a.files.length) return null;
   if (a.files.some(f => !f?.type || !f.path || !f.sha256 || !(f.bytes > 0))) return null;
   if (needsPageCount(variant.product_uid) && !validPageCount(a.page_count)) return null;
   // A two-sided shirt must never be sold, or printed, with one of its sides missing.
   const sides = sidesFor(variant.product_uid)?.sides;
   if (sides && (a.files.length !== sides.length || sides.some(side => a.files.filter(f => f.type === side).length !== 1))) return null;
-  return { files: a.files.map(({ type, path, sha256, bytes }) => ({ type, path, sha256, bytes })), pageCount: needsPageCount(variant.product_uid) ? a.page_count : null };
+  return { files: a.files.map(({ type, path, sha256, bytes }) => ({ type, path, sha256, bytes })), pageCount };
 }
 
 /** Prices come only from the saved catalogue for the chosen region. */
@@ -134,7 +141,7 @@ export const gelatoReference = (orderId: string) => `EDLD-M-${orderId}`;
 export function buildGelatoOrder(order: MerchOrder, files: Record<string, PrintFile[]>) {
   return {
     orderType: "order", orderReferenceId: gelatoReference(order.id), customerReferenceId: order.id, currency: order.currency,
-    items: order.items.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, files: files[l.variantId], quantity: l.quantity, ...pages(l) })),
+    items: order.items.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, ...(l.artwork?.designId ? { designId: l.artwork.designId } : { files: files[l.variantId] }), quantity: l.quantity, ...pages(l) })),
     ...(order.shipment_method_uid ? { shipmentMethodUid: order.shipment_method_uid } : {}),
     shippingAddress: gelatoAddress(order.shipping_address),
   };
@@ -145,7 +152,7 @@ export type FulfilDeps = {
   getOrder: (id: string) => Promise<MerchOrder | null>;
   /** Changes an order only when it is still in the expected state; true when this caller made the change. */
   transition: (id: string, from: string, patch: Record<string, unknown>) => Promise<boolean>;
-  /** Short-lived links for the artwork pinned to these lines. */
+  /** Short-lived links for the stored files pinned to these lines; lines printed from a Gelato design have none. */
   printFiles: (lines: PricedLine[]) => Promise<Record<string, PrintFile[]>>;
   gelatoCreate: (payload: unknown) => Promise<GelatoAnswer>;
 };
@@ -154,7 +161,7 @@ export type FulfilDeps = {
 export async function sendToGelato(deps: FulfilDeps, order: MerchOrder): Promise<string> {
   const finish = async (status: string, patch: Record<string, unknown> = {}) => { await deps.transition(order.id, "paid", { status, ...patch }); return status; };
   const files = await deps.printFiles(order.items).catch(() => null);
-  if (!files || order.items.some(l => !files[l.variantId]?.length)) return finish("send_failed", { failure_category: "artwork_missing" });
+  if (!files || order.items.some(l => !l.artwork?.designId && !files[l.variantId]?.length)) return finish("send_failed", { failure_category: "artwork_missing" });
   const answer = await deps.gelatoCreate(buildGelatoOrder(order, files));
   if (answer.kind === "refused") return finish("send_failed", { failure_category: "gelato_refused" });
   if (answer.kind === "unclear" || typeof answer.data?.id !== "string") return finish("needs_review", { failure_category: "no_clear_answer" });

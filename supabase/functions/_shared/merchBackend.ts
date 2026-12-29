@@ -24,14 +24,15 @@ export async function printBucketIsPrivate(db: any): Promise<boolean> {
   return !error && data?.public === false;
 }
 
-/** True only when every pinned file is really stored, unchanged in size, in the private bucket. */
+/** True only when every pinned file is really stored, unchanged in size, in the private bucket. Gelato designs need no stored file. */
 export async function artworkAvailable(db: any, lines: PricedLine[]): Promise<boolean> {
-  if (!(await printBucketIsPrivate(db))) return false;
-  for (const file of lines.flatMap(l => l.artwork?.files ?? [])) {
+  const stored = lines.filter(l => !l.artwork?.designId);
+  if (stored.length && !(await printBucketIsPrivate(db))) return false;
+  for (const file of stored.flatMap(l => l.artwork?.files ?? [])) {
     const { data, error } = await db.storage.from(PRINT_BUCKET).info(file.path);
     if (error || data?.size !== file.bytes) return false;
   }
-  return lines.every(l => l.artwork?.files.length);
+  return stored.every(l => l.artwork?.files.length);
 }
 
 export function merchFulfilDeps(db: any): FulfilDeps {
@@ -47,9 +48,10 @@ export function merchFulfilDeps(db: any): FulfilDeps {
       return data.length === 1;
     },
     printFiles: async lines => {
-      if (!(await printBucketIsPrivate(db))) throw new Error("files unavailable");
+      const stored = lines.filter(l => !l.artwork?.designId);
+      if (stored.length && !(await printBucketIsPrivate(db))) throw new Error("files unavailable");
       const result: Record<string, PrintFile[]> = {};
-      for (const line of lines) {
+      for (const line of stored) {
         const files: PrintFile[] = [];
         for (const file of line.artwork?.files ?? []) {
           // Print files stay private; Gelato gets a link that works for one week.
