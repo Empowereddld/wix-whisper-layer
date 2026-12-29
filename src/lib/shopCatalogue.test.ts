@@ -21,4 +21,17 @@ describe("shop catalogue", () => {
     expect(sortShopItems(items, "price-low").map((i) => i.id)).toEqual([GUIDEBOOK, "story", GOALS, "tote"]);
     expect(sortShopItems(items, "price-high").map((i) => i.id)).toEqual(["tote", GOALS, "story", GUIDEBOOK]);
   });
+  it("shows a plain price even when a product has variants at different prices", () => {
+    const mixed: MerchProduct = { node: {
+      id: "story-mixed", kind: "book", handle: "story-mixed", title: "Story", description: "", usdPrice: 14,
+      priceRange: { minVariantPrice: { amount: "18.99", currencyCode: "CAD" } }, images: { edges: [] }, options: [],
+      variants: { edges: [
+        { node: { id: "a", title: "Paperback", price: { amount: "18.99", currencyCode: "CAD" }, availableForSale: true, selectedOptions: [], printReady: true, images: [] } },
+        { node: { id: "b", title: "Hardcover", price: { amount: "24.99", currencyCode: "CAD" }, availableForSale: true, selectedOptions: [], printReady: true, images: [] } },
+      ] },
+    } };
+    const [book] = shopItems([mixed], [], "CA");
+    expect(book.price).not.toMatch(/^From /);
+    expect(book.price).toContain("18.99");
+  });
 });

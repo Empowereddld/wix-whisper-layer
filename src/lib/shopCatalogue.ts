@@ -52,12 +52,11 @@ export function shopItems(printed: MerchProduct[], digital: DigitalPrice[], regi
     const variants = node.variants.edges.map((e) => e.node);
     const { amount, currencyCode } = node.priceRange.minVariantPrice;
     const isBook = node.kind === "book", isGuide = node.handle === PRINTED_GUIDEBOOK;
-    const from = new Set(variants.map((v) => v.price.amount)).size > 1 ? "From " : "";
     return {
       id: node.id, category: isGuide ? "guides" : isBook ? "books" : "merch", type: isGuide ? "Printed guide" : isBook ? "Storybook" : "Merch",
       title: isBook ? node.title : getMerchDisplayTitle(node.handle, node.title), image: merchImageUrl(getFirstImage(node), 700),
       to: isBook ? `/shop/all?book=${encodeURIComponent(node.handle)}#order-books` : `/shop/merch/${node.handle}`,
-      price: from + formatMerchPrice(amount, currencyCode), usd: node.usdPrice ?? parseFloat(amount), available: variants.some((v) => v.printReady),
+      price: formatMerchPrice(amount, currencyCode), usd: node.usdPrice ?? parseFloat(amount), available: variants.some((v) => v.printReady),
       ...(isBook ? { book: { handle: node.handle, languages: new Set(variants.flatMap((v) => v.selectedOptions.filter((o) => o.name === "Language").map((o) => o.value))).size } } : {}),
     };
   });
