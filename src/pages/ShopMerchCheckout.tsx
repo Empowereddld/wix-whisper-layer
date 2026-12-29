@@ -9,9 +9,9 @@ import NoIndexHead from "@/components/NoIndexHead";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMerchPrice, formatMinor, getFirstImage, merchImageUrl, REGION_COUNTRIES } from "@/lib/merch";
+import { formatMerchPrice, formatMinor, REGION_COUNTRIES } from "@/lib/merch";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
-import { useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { useCartItemImage, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import { getCountryOption, useRegionStore } from "@/stores/regionStore";
 
@@ -31,6 +31,7 @@ const ShopMerchCheckout = () => {
   const items = useMerchCartStore((s) => s.items);
   const removeItem = useMerchCartStore((s) => s.removeItem);
   const unavailable = useUnavailableCartItems();
+  const imageOf = useCartItemImage();
   const region = useRegionStore((s) => s.countryCode);
   const countries = REGION_COUNTRIES[region];
   const [form, setForm] = useState(EMPTY);
@@ -124,7 +125,7 @@ const ShopMerchCheckout = () => {
                 <ul className="space-y-4 mb-5">
                   {items.map((item) => (
                     <li key={item.variantId} className="flex gap-3">
-                      <img src={merchImageUrl(getFirstImage(item.product.node), 200) || "/placeholder.svg"} alt="" className="h-16 w-16 rounded-md object-cover bg-white flex-shrink-0" />
+                      <img src={imageOf(item)} alt="" className="h-16 w-16 rounded-md object-cover bg-white flex-shrink-0" />
                       <div className="flex-1 min-w-0">
                         <p className="text-[14px] font-semibold text-foreground leading-tight">{getMerchDisplayTitle(item.product.node.handle, item.product.node.title)}</p>
                         <p className="text-[12px] text-muted-foreground">

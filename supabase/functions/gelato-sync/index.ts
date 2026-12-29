@@ -2,23 +2,33 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { createSyncHandler, SyncError } from "./handler.ts";
+import type { ProductAnswer } from "./productCheck.ts";
 
-const API = "https://ecommerce.gelatoapis.com/v1";
-const PAGE = 100;
+const API = "https://product.gelatoapis.com/v3/products";
+/** A slow provider must not outlive the function, or the run would stay "running" forever. */
+const REQUEST_MS = 10_000;
+const BUDGET_MS = 90_000;
 const service = () => createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
 
-async function gelato(path: string) {
+/** Reads one product. Only a clear "does not exist" counts as missing; every other failure is "no answer". */
+async function askGelato(productUid: string, deadline: number): Promise<ProductAnswer> {
   const key = Deno.env.get("GELATO_API_KEY");
   if (!key) throw new SyncError("provider_auth");
-  let response: Response;
-  try { response = await fetch(`${API}${path}`, { headers: { "X-API-KEY": key }, signal: AbortSignal.timeout(20000) }); }
-  catch { throw new SyncError("provider_unavailable"); }
-  if (response.status === 401 || response.status === 403) throw new SyncError("provider_auth");
-  if (!response.ok) throw new SyncError("provider_unavailable");
-  try { return await response.json(); } catch { throw new SyncError("provider_unavailable"); }
+  for (let attempt = 0; attempt < 2 && Date.now() < deadline; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 1000));
+    try {
+      const response = await fetch(`${API}/${encodeURIComponent(productUid)}`, { headers: { "X-API-KEY": key }, signal: AbortSignal.timeout(REQUEST_MS) });
+      if (response.ok) return { kind: "found", product: await response.json() };
+      await response.body?.cancel();
+      if (response.status === 401 || response.status === 403) throw new SyncError("provider_auth");
+      if (response.status === 404) return { kind: "missing" };
+      if (response.status !== 429 && response.status < 500) break;
+    } catch (error) { if (error instanceof SyncError) throw error; }
+  }
+  return { kind: "no_answer" };
 }
 
-const handler = createSyncHandler({
+const dependencies = (deadline: number): Parameters<typeof createSyncHandler>[0] => ({
   authorize: async request => {
     if (authenticateCronRequest(request) === null) return "scheduled";
     const header = request.headers.get("Authorization") || "";
@@ -40,62 +50,23 @@ const handler = createSyncHandler({
     if (error) throw new Error("Sync history unavailable");
     return data.id;
   },
-  fetchProducts: async () => {
-    const stores = await gelato("/stores");
-    const products: unknown[] = [];
-    if (!Array.isArray(stores?.stores)) throw new SyncError("partial_catalogue");
-    for (const store of stores.stores) {
-      if (store?.status !== "active" || typeof store.id !== "string" || !/^[0-9a-f-]{36}$/i.test(store.id)) continue;
-      for (let offset = 0; ; offset += PAGE) {
-        if (offset >= PAGE * 20) throw new SyncError("partial_catalogue");
-        const page = await gelato(`/stores/${store.id}/products?limit=${PAGE}&offset=${offset}`);
-        if (!Array.isArray(page?.products)) throw new SyncError("partial_catalogue");
-        products.push(...page.products);
-        if (page.products.length < PAGE) break;
-      }
-    }
-    return products;
-  },
-  savedProductIds: async () => {
-    const { data, error } = await service().from("gelato_products").select("id").is("removed_at", null).order("id");
-    if (error) throw new SyncError("save_failed");
-    return data.map(row => row.id);
-  },
   siteOptions: async () => {
-    const { data, error } = await service().from("merch_variants").select("id,product_id,product_uid,is_active").order("id");
+    const { data, error } = await service().from("merch_variants")
+      .select("title,product_uid,merch_products!inner(title),merch_variant_files(page_count)").eq("is_active", true).order("sort_order").order("id");
     if (error) throw new SyncError("save_failed");
-    return data;
+    // deno-lint-ignore no-explicit-any
+    return (data as any[]).map(row => ({
+      name: /default title/i.test(row.title) ? row.merch_products.title : `${row.merch_products.title}: ${row.title}`,
+      product_uid: row.product_uid, page_count: row.merch_variant_files?.page_count ?? null,
+    }));
   },
-  // Prices, photos, wording, print readiness and earlier shop ids are never written here.
-  updateSite: async ({ changedUid, close, reopen }) => {
-    const db = service();
-    const check = ({ error }: { error: unknown }) => { if (error) throw new SyncError("save_failed"); };
-    // Close first, so an option whose product changed is never left open under the old one.
-    if (close.length) check(await db.from("merch_variants").update({ is_active: false }).in("id", close));
-    for (const { id, product_uid } of changedUid) check(await db.from("merch_variants").update({ product_uid }).eq("id", id));
-    if (reopen.length) check(await db.from("merch_variants").update({ is_active: true }).in("id", reopen));
-    if (!close.length && !reopen.length) return;
-    const { data, error } = await db.from("merch_variants").select("product_id").eq("is_active", true).order("id");
-    check({ error });
-    const live = [...new Set((data ?? []).map(row => row.product_id))];
-    if (!live.length) return;
-    check(await db.from("merch_products").update({ is_active: true }).in("id", live));
-    check(await db.from("merch_products").update({ is_active: false }).eq("is_active", true).not("id", "in", `(${live.join(",")})`));
-  },
-  saveProducts: async rows => {
-    const db = service();
-    const now = new Date().toISOString();
-    const saved = await db.from("gelato_products").upsert(rows.map(row => ({ ...row, last_synced_at: now, removed_at: null })), { onConflict: "id" });
-    if (saved.error) throw new SyncError("save_failed");
-    const removed = await db.from("gelato_products").update({ removed_at: now }).is("removed_at", null)
-      .not("id", "in", `(${rows.map(row => row.id).join(",")})`).select("id");
-    if (removed.error) throw new SyncError("save_failed");
-    return { removed: removed.data.length };
-  },
+  askGelato: productUid => askGelato(productUid, deadline),
+  // removed_count stays empty for direct checks; only the retired store sync ever filled it.
   finishRun: async (runId, result) => {
-    await service().from("gelato_sync_runs").update({ status: result.status, product_count: result.productCount ?? null,
-      removed_count: result.removedCount ?? null, error_category: result.errorCategory ?? null, finished_at: new Date().toISOString() }).eq("id", runId);
+    const { error } = await service().from("gelato_sync_runs").update({ status: result.status, product_count: result.productCount ?? null,
+      error_category: result.errorCategory ?? null, finished_at: new Date().toISOString() }).eq("id", runId);
+    if (error) throw new SyncError("save_failed");
   },
-}, corsHeaders);
+});
 
-if (import.meta.main) Deno.serve(handler);
+if (import.meta.main) Deno.serve(request => createSyncHandler(dependencies(Date.now() + BUDGET_MS), corsHeaders)(request));

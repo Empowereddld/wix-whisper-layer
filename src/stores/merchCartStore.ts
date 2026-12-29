@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
-import type { MerchProduct } from "@/lib/merch";
+import { isSiteImage, type MerchProduct } from "@/lib/merch";
 
 export interface CartItem {
   product: MerchProduct;
@@ -25,6 +25,16 @@ interface MerchCartStore {
   getItemCount: () => number;
   getSubtotal: () => number;
 }
+
+/** Drops photo addresses on other hosts from a saved cart before anything can load them. Lines and quantities are kept. */
+const withSiteImagesOnly = (item: CartItem): CartItem => {
+  const node = item.product.node;
+  return { ...item, product: { ...item.product, node: {
+    ...node,
+    images: { edges: (node.images?.edges ?? []).filter((e) => isSiteImage(e?.node?.url)) },
+    variants: { edges: (node.variants?.edges ?? []).filter((e) => e?.node).map((e) => ({ node: { ...e.node, images: (e.node.images ?? []).filter((i) => isSiteImage(i?.url)) } })) },
+  } } };
+};
 
 // The cart lives in this browser only. Prices shown here are a reminder: the
 // amount charged is always worked out again on the server at checkout.
@@ -57,6 +67,7 @@ export const useMerchCartStore = create<MerchCartStore>()(
       name: "edld-merch-cart",
       storage: createJSONStorage(() => localStorage),
       partialize: (state) => ({ items: state.items }),
+      merge: (saved, current) => ({ ...current, items: ((saved as Partial<MerchCartStore> | undefined)?.items ?? []).map(withSiteImagesOnly) }),
     }
   )
 );

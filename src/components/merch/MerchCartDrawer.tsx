@@ -3,8 +3,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useMerchCartStore } from "@/stores/merchCartStore";
-import { formatMerchPrice, getFirstImage, merchImageUrl } from "@/lib/merch";
-import { useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { formatMerchPrice } from "@/lib/merch";
+import { useCartItemImage, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { getMerchDisplayTitle } from "./MerchProductTitle";
 
 const MerchCartDrawer = () => {
@@ -17,6 +17,7 @@ const MerchCartDrawer = () => {
   const currencyCode = items[0]?.price.currencyCode || "CAD";
   const navigate = useNavigate();
   const unavailable = useUnavailableCartItems();
+  const imageOf = useCartItemImage();
 
   const handleCheckout = () => {
     closeCart();
@@ -48,7 +49,7 @@ const MerchCartDrawer = () => {
                   className="flex gap-3 p-3 rounded-lg bg-muted/50"
                 >
                   <img
-                    src={merchImageUrl(getFirstImage(item.product.node), 200) || "/placeholder.svg"}
+                    src={imageOf(item)}
                     alt={getMerchDisplayTitle(item.product.node.handle, item.product.node.title)}
                     className="h-20 w-20 rounded-md object-cover flex-shrink-0 bg-white"
                   />

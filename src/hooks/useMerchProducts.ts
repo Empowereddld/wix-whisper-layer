@@ -1,14 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { MerchProduct } from "@/lib/merch";
-import { useMerchCartStore } from "@/stores/merchCartStore";
+import { getFirstImage, isSiteImage, merchImageUrl, type MerchProduct } from "@/lib/merch";
+import { type CartItem, useMerchCartStore } from "@/stores/merchCartStore";
 import { useRegionStore } from "@/stores/regionStore";
 
 type Price = { amount: number; currency: string };
 type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; images: SavedImage[] | null };
-// site_url is this site's own checked copy; url keeps the earlier address for versions published before the copy existed.
+// site_url is this site's own checked copy. url may be an archived address elsewhere, which is never loaded.
 type SavedImage = { url: string; site_url?: string; alt: string | null };
-const toImage = (i: SavedImage) => ({ url: i.site_url ?? i.url, altText: i.alt });
+const siteImages = (images: SavedImage[] | null) => (images ?? []).flatMap((i) => {
+  const url = [i.site_url, i.url].find(isSiteImage);
+  return url ? [{ url, altText: i.alt }] : [];
+});
 
 /** The merch catalogue for the visitor's region, priced from the saved regional prices. */
 export const useMerchProducts = () => {
@@ -28,14 +31,14 @@ export const useMerchProducts = () => {
           .map((v) => ({
             id: v.id, title: v.title, availableForSale: true, selectedOptions: v.selected_options ?? [],
             price: { amount: (v.prices[region].amount / 100).toFixed(2), currencyCode: v.prices[region].currency },
-            printReady: v.print_ready, images: (v.images ?? []).map(toImage),
+            printReady: v.print_ready, images: siteImages(v.images),
           }));
         if (!variants.length) return [];
         const cheapest = variants.reduce((min, v) => (parseFloat(v.price.amount) < parseFloat(min.price.amount) ? v : min));
         return [{ node: {
           id: p.id, kind: p.kind === "book" ? "book" as const : "merch" as const, handle: p.handle, title: p.title, description: p.description ?? "",
           priceRange: { minVariantPrice: cheapest.price },
-          images: { edges: ((p.images ?? []) as unknown as SavedImage[]).map((i) => ({ node: toImage(i) })) },
+          images: { edges: siteImages(p.images as unknown as SavedImage[]).map((node) => ({ node })) },
           variants: { edges: variants.map((node) => ({ node })) },
           options: (p.options ?? []) as Array<{ name: string; values: string[] }>,
         } }];
@@ -63,4 +66,17 @@ export const useUnavailableCartItems = (): Set<string> => {
   if (!data) return new Set();
   const ready = new Set(data.flatMap((p) => p.node.variants.edges.filter((v) => v.node.printReady).map((v) => v.node.id)));
   return new Set(items.map((i) => i.variantId).filter((id) => !ready.has(id)));
+};
+
+/**
+ * The photo for a cart line, looked up by its option id in the current catalogue. Until that has loaded, or when the
+ * option is no longer sold, it uses the saved photo if this site hosts it, otherwise a neutral placeholder.
+ */
+export const useCartItemImage = () => {
+  const { data } = useMerchProducts();
+  return (item: CartItem): string => {
+    const product = data?.find((p) => p.node.variants.edges.some((v) => v.node.id === item.variantId))?.node;
+    const current = product && (product.variants.edges.find((v) => v.node.id === item.variantId)?.node.images[0]?.url ?? getFirstImage(product));
+    return merchImageUrl(current || getFirstImage(item.product.node), 200) || "/placeholder.svg";
+  };
 };

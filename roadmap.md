@@ -7,7 +7,7 @@
 - [x] Merch Orders admin: send again, status and tracking (not yet seen with a real order).
 - [ ] After artwork: save files privately, mark options print-ready, place one real paid order end to end. (Old shop fallback removed 2026-12-29; checkout is Stripe only.)
 - [x] 2026-12-28: sync now puts finished Gelato products on the site automatically with shop prices and photos; five books sold through a book, language and format picker on Books and Shop All (34 editions).
-- [ ] Persian Book 1 (paperback and hardcover) is still a draft in Gelato; owner publishes it there, then syncs.
+- [x] 2026-12-29: shop runs without Shopify: old carts load only site photos, and the weekly/manual refresh checks this site's product codes directly with Gelato (report only). Frontend waits for the owner to publish.
 - [ ] Disconnect the Shopify store connection and remaining webhook secret only after the new checkout is verified. (Order receiver removed 2026-12-29.)
 - [x] Owner decisions 04:03 UTC: customers pay Gelato's shipping cost; paid orders are sent to Gelato automatically (no approval step).
 - [ ] Owner uploads print artwork for tee, bottle, tote and all book editions; until saved, those options show Available Soon and cannot be bought.

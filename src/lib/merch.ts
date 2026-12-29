@@ -70,8 +70,11 @@ const EXTRA_IMAGES: Record<string, Array<{ url: string; altText: string | null }
   ],
 };
 
+/** Shop photos are only ever loaded from this site; saved carts and old records may still name another host. */
+export const isSiteImage = (url: unknown): url is string => typeof url === "string" && /^\/(?![/\\])/.test(url);
+
 export function getProductImages(product: MerchProduct["node"]) {
-  return [...product.images.edges.map((e) => e.node).filter((n) => !!n?.url), ...(EXTRA_IMAGES[product.handle] ?? [])];
+  return [...(product.images?.edges ?? []).map((e) => e?.node).filter((n) => isSiteImage(n?.url)), ...(EXTRA_IMAGES[product.handle] ?? [])];
 }
 
 export function getFirstImage(product: MerchProduct["node"]) {
@@ -80,6 +83,5 @@ export function getFirstImage(product: MerchProduct["node"]) {
 
 /** Saved photos come in two sizes; small slots load the small one. */
 export function merchImageUrl(url: string, width: number) {
-  if (url.startsWith("https://cdn.shopify.com/")) return `${url}${url.includes("?") ? "&" : "?"}width=${width <= 700 ? 600 : 1200}`;
   return width <= 700 ? url.replace(/-1200\.webp$/, "-600.webp") : url;
 }

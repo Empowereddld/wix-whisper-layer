@@ -8,110 +8,117 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import MerchArtworkPanel from "@/components/admin/MerchArtworkPanel";
 import { Button } from "@/components/ui/button";
 
-type Variant = { id: string; title: string; connected: boolean; hidden: boolean };
-type Option = { name: string; values: string[] };
+type Result = { productUid: string; status: "confirmed" | "unsupported" | "template_changed" | "not_checked"; options: string[] };
+type CheckAnswer = { checked: number; confirmed: number; results: Result[] };
 const when = (value: string | null) => value ? new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "Never";
 const failure: Record<string, string> = {
   provider_auth: "Gelato did not accept the saved API key.",
-  provider_unavailable: "Gelato could not be reached.",
-  empty_catalogue: "Gelato returned no products, so the saved catalogue was kept.",
-  partial_catalogue: "Gelato returned an incomplete list, so nothing was changed.",
-  shop_unavailable: "Prices and photos could not be read from the shop, so nothing was changed.",
-  save_failed: "The products could not be saved.",
+  provider_unavailable: "Gelato did not answer for every product.",
+  unsupported_products: "Gelato no longer prints at least one product.",
+  template_changed: "Gelato's book template no longer matches the one saved here.",
+  empty_catalogue: "There were no products to check.",
+  save_failed: "The check could not be completed.",
 };
+const verdict: Record<Result["status"], { label: string; tone: string }> = {
+  confirmed: { label: "Gelato prints this", tone: "bg-primary/10 text-primary" },
+  unsupported: { label: "Not available at Gelato", tone: "bg-destructive/10 text-destructive" },
+  template_changed: { label: "Book template differs", tone: "bg-destructive/10 text-destructive" },
+  not_checked: { label: "Could not be checked", tone: "bg-destructive/10 text-destructive" },
+};
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function AdminGelato() {
   const queryClient = useQueryClient();
-  const products = useQuery({ queryKey: ["gelato", "products"], queryFn: async () => {
-    const { data, error } = await supabase.from("gelato_products")
-      .select("id,title,handle,status,image_url,thumbnail_url,shop_product_id,variant_options,variants,last_synced_at,removed_at")
-      .order("removed_at", { ascending: true, nullsFirst: true }).order("title");
-    if (error) throw new Error("Unable to load Gelato products.");
+  const site = useQuery({ queryKey: ["gelato", "site-products"], queryFn: async () => {
+    const { data, error } = await supabase.from("merch_products").select("id,title,handle,kind,merch_variants(id,print_ready)").eq("is_active", true).eq("merch_variants.is_active", true).order("sort_order");
+    if (error) throw new Error("Unable to load the shop catalogue.");
+    return data;
+  } });
+  const archive = useQuery({ queryKey: ["gelato", "archive"], queryFn: async () => {
+    // Pictures are left out on purpose: the archived addresses belong to the old shop.
+    const { data, error } = await supabase.from("gelato_products").select("id,title,last_synced_at").order("title").order("id");
+    if (error) throw new Error("Unable to load the archive.");
     return data;
   } });
   const runs = useQuery({ queryKey: ["gelato", "runs"], queryFn: async () => {
     const { data, error } = await supabase.from("gelato_sync_runs")
       .select("id,trigger_source,status,product_count,removed_count,error_category,started_at").order("started_at", { ascending: false }).limit(8);
-    if (error) throw new Error("Unable to load sync history.");
-    return data;
+    if (error) throw new Error("Unable to load the check history.");
+    // Only the retired store sync recorded removed products.
+    return data.map(run => ({ ...run, direct: run.removed_count === null }));
   } });
-  const onSite = useQuery({ queryKey: ["gelato", "on-site"], queryFn: async () => {
-    const { data, error } = await supabase.from("merch_variants").select("id,merch_products!inner(handle,kind)").eq("is_active", true);
-    if (error) throw new Error("Unable to load the site catalogue.");
-    return new Map(data.map(v => [v.id, v.merch_products]));
-  } });
-  const sync = useMutation({
+  const check = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.functions.invoke("gelato-sync", { body: { action: "sync" } });
       if (error) {
         const details = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
-        throw new Error(details?.error || "The Gelato catalogue could not be synced. Please try again.");
+        throw new Error(details?.error || "Gelato could not be checked. Please try again.");
       }
-      return data as { synced: number; removed: number; unplaced: string[] };
+      return data as CheckAnswer;
     },
-    onSuccess: result => toast.success(`Synced ${result.synced} Gelato product${result.synced === 1 ? "" : "s"}.`,
-      result.unplaced?.length ? { description: `${result.unplaced.length} not on the site yet. See the products marked below.` } : undefined),
+    onSuccess: ({ checked, confirmed }) => confirmed === checked ? toast.success(`Gelato prints all ${checked} product types.`)
+      : toast.warning(`${plural(checked - confirmed, "product type")} need${checked - confirmed === 1 ? "s" : ""} attention. See the results below.`),
     onError: (error: Error) => toast.error(error.message),
-    onSettled: () => { queryClient.invalidateQueries({ queryKey: ["gelato"] }); queryClient.invalidateQueries({ queryKey: ["merch-products"] }); },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["gelato", "runs"] }),
   });
-  const lastGood = runs.data?.find(run => run.status === "succeeded");
+  const latest = runs.data?.find(run => run.direct && run.status !== "running");
+  const lastGood = runs.data?.find(run => run.direct && run.status === "succeeded");
 
   return <AdminLayout><div className="space-y-6">
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div><h1 className="text-2xl font-bold text-foreground">Gelato Products</h1>
-        <p className="text-sm text-muted-foreground">Your Gelato catalogue, refreshed automatically once a week.</p></div>
-      <Button className="min-h-[44px]" disabled={sync.isPending} onClick={() => sync.mutate()}>
-        <RefreshCw className={`mr-2 h-4 w-4 ${sync.isPending ? "animate-spin" : ""}`} />{sync.isPending ? "Syncing…" : "Sync from Gelato"}
+        <p className="text-sm text-muted-foreground">Your shop's products, checked directly with Gelato once a week.</p></div>
+      <Button className="min-h-[44px]" disabled={check.isPending} onClick={() => check.mutate()}>
+        <RefreshCw className={`mr-2 h-4 w-4 ${check.isPending ? "animate-spin" : ""}`} />{check.isPending ? "Checking…" : "Check with Gelato"}
       </Button>
     </div>
 
-    <section className="rounded-lg border border-border bg-background p-5 space-y-2" aria-label="Sync status">
-      <h2 className="text-lg font-semibold">Sync status</h2>
-      <p className="text-sm">Last successful sync: {runs.isLoading ? "Loading…" : when(lastGood?.started_at ?? null)}</p>
-      <p className="text-sm text-muted-foreground">Automatic sync runs every Sunday night. Use the button after adding or changing a product in Gelato. Shoppers never trigger Gelato requests.</p>
-      <p className="text-sm text-muted-foreground">Prices, photos and wording come from this site and are never changed by a sync. New Gelato products are listed below as “Not on the site” so you can review them and set a price first.</p>
+    <section className="rounded-lg border border-border bg-background p-5 space-y-3" aria-labelledby="check-title">
+      <h2 id="check-title" className="text-lg font-semibold">Gelato check</h2>
+      <p className="text-sm">Last check with every product confirmed: {runs.isLoading ? "Loading…" : when(lastGood?.started_at ?? null)}</p>
+      {latest?.status === "failed" && <p role="alert" className="text-sm font-semibold text-destructive">The latest check on {when(latest.started_at)} found a problem: {failure[latest.error_category ?? ""] || "It did not finish."}{!check.data && " Press “Check with Gelato” to see each product."}</p>}
+      <p className="text-sm text-muted-foreground">A check only reports. It never changes, hides or opens a product, and it does not use any connected shop. Automatic checks run every Sunday night, and shoppers never trigger them.</p>
+      {check.data && <ul className="divide-y divide-border rounded-lg border border-border" aria-label="Results by product type">
+        {[...check.data.results].sort((a, b) => Number(a.status === "confirmed") - Number(b.status === "confirmed")).map(result => <li key={result.productUid} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3 text-sm">
+          <div className="min-w-0 flex-1"><p className="font-medium">{result.options[0]}{result.options.length > 1 && ` and ${plural(result.options.length - 1, "other option")}`}</p>
+            <p className="break-all text-xs text-muted-foreground">{result.productUid}</p></div>
+          <span className={`rounded-full px-2 py-1 text-xs ${verdict[result.status].tone}`}>{verdict[result.status].label}</span>
+        </li>)}
+      </ul>}
     </section>
 
     <MerchArtworkPanel />
 
-    <section aria-label="Products" className="space-y-3">
-      <h2 className="text-lg font-semibold">Products</h2>
-      {products.isLoading ? <p>Loading Gelato products…</p> : products.error ? <p role="alert" className="text-destructive">{products.error.message}</p>
-        : !products.data?.length ? <p className="text-sm text-muted-foreground">No products saved yet. Press “Sync from Gelato” to load your catalogue.</p>
-        : <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{products.data.map(product => {
-          const variants = ((product.variants ?? []) as Variant[]).filter(variant => !variant.hidden);
-          const options = (product.variant_options ?? []) as Option[];
-          const placed = variants.map(variant => onSite.data?.get(variant.id)).find(Boolean);
-          return <li key={product.id} className="rounded-lg border border-border bg-background overflow-hidden flex flex-col">
-            {product.image_url ? <img src={product.thumbnail_url || product.image_url} alt={product.title} loading="lazy" className="aspect-square w-full object-contain bg-muted" />
-              : <div className="aspect-square w-full bg-muted flex items-center justify-center text-sm text-muted-foreground">No image yet</div>}
-            <div className="p-4 space-y-2 flex-1 flex flex-col">
-              <h3 className="font-semibold text-foreground">{product.title}</h3>
-              <div className="flex flex-wrap gap-2 text-xs">
-                {product.removed_at ? <span className="rounded-full bg-destructive/10 text-destructive px-2 py-1">Removed from Gelato</span>
-                  : <span className="rounded-full bg-primary/10 text-primary px-2 py-1 capitalize">{product.status || "Unknown"}</span>}
-                <span className="rounded-full bg-muted px-2 py-1">{placed ? "On the site" : "Not on the site"}</span>
-              </div>
-              <p className="text-sm text-muted-foreground">{variants.length} option{variants.length === 1 ? "" : "s"} to buy{options.length ? `: ${options.map(option => `${option.name} (${option.values.join(", ")})`).join("; ")}` : ""}</p>
-              <p className="text-xs text-muted-foreground mt-auto">Synced {when(product.last_synced_at)}</p>
-              {placed && <Link to={placed.kind === "book" ? `/shop/books?book=${placed.handle}#order-books` : `/shop/merch/${placed.handle}`} className="text-sm font-medium text-primary underline min-h-[44px] inline-flex items-center">View in shop</Link>}
-            </div>
-          </li>;
-        })}</ul>}
+    <section aria-labelledby="site-title" className="rounded-lg border border-border bg-background p-5 space-y-3">
+      <h2 id="site-title" className="text-lg font-semibold">Products in your shop</h2>
+      {site.isLoading ? <p>Loading products…</p> : site.error ? <p role="alert" className="text-destructive">{site.error.message}</p>
+        : <ul className="divide-y divide-border rounded-lg border border-border">{site.data?.map(product => <li key={product.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+          <div><p className="font-medium">{product.title}</p>
+            <p className="text-muted-foreground">{product.merch_variants.filter(v => v.print_ready).length} of {plural(product.merch_variants.length, "option")} open to buy</p></div>
+          <Link to={product.kind === "book" ? `/shop/books?book=${product.handle}#order-books` : `/shop/merch/${product.handle}`} className="inline-flex min-h-[44px] items-center font-medium text-primary underline">View in shop</Link>
+        </li>)}</ul>}
     </section>
 
-    <section className="rounded-lg border border-border bg-background p-5 space-y-3" aria-label="Sync history">
-      <h2 className="text-lg font-semibold">Recent syncs</h2>
-      {runs.isLoading ? <p>Loading sync history…</p> : runs.error ? <p role="alert" className="text-destructive">{runs.error.message}</p>
-        : !runs.data?.length ? <p className="text-sm text-muted-foreground">No syncs yet.</p>
+    <section className="rounded-lg border border-border bg-background p-5 space-y-3" aria-labelledby="history-title">
+      <h2 id="history-title" className="text-lg font-semibold">Recent checks</h2>
+      {runs.isLoading ? <p>Loading history…</p> : runs.error ? <p role="alert" className="text-destructive">{runs.error.message}</p>
+        : !runs.data?.length ? <p className="text-sm text-muted-foreground">No checks yet.</p>
         : <div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead className="bg-muted"><tr>
-          {["Date", "Started by", "Result", "Products"].map(label => <th className="p-3" key={label}>{label}</th>)}
+          {["Date", "Started by", "Type", "Result", "Products"].map(label => <th className="p-3" key={label}>{label}</th>)}
         </tr></thead><tbody>{runs.data.map(run => <tr className="border-t border-border" key={run.id}>
           <td className="p-3 whitespace-nowrap">{when(run.started_at)}</td>
-          <td className="p-3">{run.trigger_source === "scheduled" ? "Weekly schedule" : "Sync button"}</td>
-          <td className="p-3">{run.status === "succeeded" ? "Succeeded" : run.status === "running" ? "Running" : failure[run.error_category ?? ""] || "Failed"}</td>
-          <td className="p-3">{run.product_count ?? "–"}{run.removed_count ? ` (${run.removed_count} removed)` : ""}</td>
+          <td className="p-3">{run.trigger_source === "scheduled" ? "Weekly schedule" : "Staff"}</td>
+          <td className="p-3">{run.direct ? "Direct check" : "Old store sync"}</td>
+          <td className="p-3">{run.status === "succeeded" ? (run.direct ? "All confirmed" : "Finished") : run.status === "running" ? "Running" : failure[run.error_category ?? ""] || "Failed"}</td>
+          <td className="p-3">{run.product_count === null ? "–" : run.direct ? `${run.product_count} confirmed` : `${run.product_count} listed`}</td>
         </tr>)}</tbody></table></div>}
     </section>
+
+    <details className="rounded-lg border border-border bg-background p-5">
+      <summary className="flex min-h-[44px] cursor-pointer items-center text-lg font-semibold">Old store list (archive)</summary>
+      <p className="mt-2 text-sm text-muted-foreground">A record of what the old connected store listed when it was last read. It is no longer updated and does not show what you sell today.</p>
+      {archive.error ? <p role="alert" className="mt-3 text-destructive">{archive.error.message}</p>
+        : <ul className="mt-3 space-y-1 text-sm">{archive.data?.map(item => <li key={item.id}>{item.title} <span className="text-muted-foreground">(last read {when(item.last_synced_at)})</span></li>)}</ul>}
+    </details>
   </div></AdminLayout>;
 }
