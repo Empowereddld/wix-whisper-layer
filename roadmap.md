@@ -11,7 +11,7 @@
 - [ ] Disconnect the Shopify store connection and remaining webhook secret only after the new checkout is verified. (Order receiver removed 2026-12-29.)
 - [x] Owner decisions 04:03 UTC: customers pay Gelato's shipping cost; paid orders are sent to Gelato automatically (no approval step).
 - [x] 2026-12-29: direct Gelato design ordering live; 13 Book 1 editions open (32 options open, 12 closed). Arabic stays on hold.
-- [ ] Spanish hardcover, eight kids T-shirts and the bottle stay closed: waiting on current Gelato pictures of every printed side (bottle: lower red line is cut off in the design).
+- [x] 2026-12-29: Spanish hardcover, eight kids T-shirts and the bottle opened after the agency checked the current designs in the Gelato editor. 42 options open; only the two Arabic editions stay closed (on hold).
 - [ ] First real design-based order: Gelato's acceptance is confirmed by its documentation only; waiting on the owner to approve one real or draft order.
 - [x] 2026-12-29: /shop lists every product with category tabs and sorting.
 - [ ] Owner supplies or confirms print artwork: bottle (recovered file differs from current design), kids T-shirts (back logo size unconfirmed), Book 1 and remaining closed editions. Tote opened 2026-12-29.
