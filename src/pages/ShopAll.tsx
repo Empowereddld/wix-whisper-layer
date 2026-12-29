@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import SEOHead from "@/components/SEOHead";
 import ChoosePathCTA from "@/components/ChoosePathCTA";
 import MerchProductGrid from "@/components/merch/MerchProductGrid";
+import { BookSetCard } from "@/components/books/BookSet";
 import BookPicker from "@/components/books/BookPicker";
 import BookCardAddToCart from "@/components/books/BookCardAddToCart";
 import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
@@ -84,6 +85,7 @@ const ShopAll = () => {
                 </article>
               ))}
             </div>
+            <BookSetCard className="mt-6 md:mt-8" />
           </div>
         </section>
 

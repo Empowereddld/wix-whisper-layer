@@ -1,5 +1,6 @@
 import type { MerchProduct } from "@/lib/merch";
 import { formatMerchPrice, formatMinor, getFirstImage, merchImageUrl } from "@/lib/merch";
+import { BOOK_SET_PATH, savingLabel } from "@/lib/bookSet";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
 import { GUIDE_PATH, GUIDE_VISIBLE, WAITING_LIST_ID } from "@/lib/waitingList";
 import { digitalPrice } from "../../supabase/functions/_shared/digitalPrices";
@@ -33,6 +34,8 @@ export type ShopItem = {
   available: boolean;
   /** Set for printed books, which can go straight in the cart. */
   book?: { handle: string; languages: number };
+  /** The book set, sold as one item. */
+  set?: { node: MerchProduct["node"]; saving: string | null };
 };
 export type DigitalPrice = { resource_id: string; price: number; currency: string };
 
@@ -51,6 +54,10 @@ export function shopItems(printed: MerchProduct[], digital: DigitalPrice[], regi
   const items = printed.map(({ node }): ShopItem => {
     const variants = node.variants.edges.map((e) => e.node);
     const { amount, currencyCode } = node.priceRange.minVariantPrice;
+    if (node.kind === "set") return {
+      id: node.id, category: "books", type: "Five-book set", title: node.title, image: "", to: BOOK_SET_PATH, price: formatMerchPrice(amount, currencyCode),
+      usd: node.usdPrice ?? parseFloat(amount), available: variants.some((v) => v.printReady), set: { node, saving: savingLabel(node) },
+    };
     const isBook = node.kind === "book", isGuide = node.handle === PRINTED_GUIDEBOOK;
     return {
       id: node.id, category: isGuide ? "guides" : isBook ? "books" : "merch", type: isGuide ? "Printed guide" : isBook ? "Storybook" : "Merch",

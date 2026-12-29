@@ -5,6 +5,7 @@ import { assert, assertEquals } from "jsr:@std/assert@1";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { PDFDocument, StandardFonts } from "npm:pdf-lib@1.17.1";
 import { lowestPpi, readPdf } from "../merch-artwork/pdf.ts";
+import { BOOK_SET } from "../_shared/merchBundles.ts";
 
 const VARIANT = "0354d006-bbc7-4581-a319-dca07d19f5cb", ORDER = "11111111-1111-4111-8111-111111111111", SESSION = "cs_test_1234567890";
 const BOOK = "photobooks-softcover_test", SECRET = "whsec_offline";
@@ -20,13 +21,13 @@ let expiry: number[] = [];
 /** When set, replaces the single option above. */
 let catalogue: any[] | null = null, storageCalls = 0, refuseOrder = false, foundOrders: any[] = [];
 const reply = (body: unknown, status = 200, headers: Record<string, string> = {}) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
-const paidSession = () => ({ id: SESSION, object: "checkout.session", mode: "payment", status: "complete", payment_status: "paid", currency: "usd", amount_total: order.total_amount, metadata: { kind: "merch", order_id: ORDER }, payment_intent: "pi_1" });
+const paidSession = () => ({ id: SESSION, object: "checkout.session", mode: "payment", status: "complete", payment_status: "paid", currency: order.currency.toLowerCase(), amount_total: order.total_amount, metadata: { kind: "merch", order_id: ORDER }, payment_intent: "pi_1" });
 
 globalThis.fetch = async (input: any, init?: RequestInit) => {
   const request = new Request(input, init);
   const url = new URL(request.url), at = `${request.method} ${url.host}${url.pathname}`;
   const text = request.body ? await request.text() : "";
-  if (at === "POST order.gelatoapis.com/v4/orders:quote") { quotes.push(JSON.parse(text)); return reply({ quotes: [{ shipmentMethods: [{ shipmentMethodUid: "ground", type: "normal", price: 6.99, currency: "USD" }] }] }); }
+  if (at === "POST order.gelatoapis.com/v4/orders:quote") { quotes.push(JSON.parse(text)); return reply({ quotes: [{ shipmentMethods: [{ shipmentMethodUid: "ground", type: "normal", price: 6.99, currency: quotes.at(-1).currency }] }] }); }
   if (url.pathname.startsWith("/storage/")) storageCalls++;
   if (at === "POST order.gelatoapis.com/v4/orders:search") return reply({ orders: foundOrders });
   if (at === "GET db.test/auth/v1/user") return reply({ id: "admin-1", aud: "authenticated" });
@@ -210,6 +211,91 @@ Deno.test("a refused design order waits for staff, and a resend looks for the fi
     if (!alreadyThere) assertEquals(gelatoOrders[0].items[0].designId, DESIGNED[0].merch_variant_files.design_id);
     assertEquals((await resend()).status, 409);
   }
+});
+
+// The five-book set: CA$84.95 for one English paperback of each book, sold in Canada only.
+const GUIDE_PAPERBACK = `photobooks-softcover_pf_210x280-mm-8x11-inch${PAPER}250-gsm-100-lb-cover-coated-silk_ver`;
+const SET_DESIGN = "33333333-3333-4333-8333-999999999999";
+const setFile = (id: string) => ({ type: "default", path: `${id}/${"c".repeat(64)}/default.pdf`, sha256: "c".repeat(64), bytes: 1234 });
+const SET_BOOKS = BOOK_SET.contents.map((id, i) => {
+  const product_uid = i === 4 ? GUIDE_PAPERBACK : PAPERBACK;
+  return { id, product_id: `p${i}`, title: "English / Paperback", product_uid, print_ready: true, prices: { CA: { amount: 1899, currency: "CAD" }, US: { amount: 1400, currency: "USD" } }, merch_products: { title: `Book ${i + 1}`, is_active: true },
+    merch_variant_files: { product_uid, page_count: [32, 32, 32, 40, 30][i], files: i ? [setFile(id)] : [] as unknown[], design_id: i ? null : SET_DESIGN } };
+});
+const canada = { firstName: "Test", lastName: "Reader", email: "test@example.invalid", addressLine1: "65 Harwood Avenue South", city: "Ajax", state: "ON", postCode: "L1S 2H9", country: "CA" };
+const buySet = (items: [string, number][], action = "pay", extra = {}) => post({ action, region: "CA", address: canada, items: items.map(([variantId, quantity]) => ({ variantId, quantity, ...extra })) });
+const resetSet = () => { reset(); catalogue = structuredClone(SET_BOOKS); };
+const expected = (quantities: number[]) => SET_BOOKS.map((v, i) => ({ itemReferenceId: String(i), productUid: v.product_uid, pageCount: v.merch_variant_files.page_count, quantity: quantities[i] }));
+
+Deno.test("one set costs CA$84.95 plus one shipping charge and prints each book once, however often payment is reported", options, async () => {
+  resetSet();
+  assertEquals(await (await buySet([[BOOK_SET.id, 1]], "quote")).json(), { currency: "CAD", subtotal: 8495, shipping: 699, total: 9194, delivery: { minDays: null, maxDays: null } });
+  assertEquals((await buySet([[BOOK_SET.id, 1]])).status, 200);
+  assertEquals(quotes[1].products.map((p: any) => ({ ...p })), expected([1, 1, 1, 1, 1]));
+  const line = (i: number, key: string) => sessionForm!.get(`line_items[${i}]${key}`);
+  assertEquals([line(0, "[quantity]"), line(0, "[price_data][unit_amount]"), line(0, "[price_data][currency]"), line(1, "[price_data][unit_amount]"), line(2, "[quantity]")], ["1", "8495", "cad", "699", null]);
+  assertEquals([order.subtotal_amount, order.shipping_amount, order.total_amount, order.items.length], [8495, 699, 9194, 1]);
+  // Artwork replaced and a book paused after payment starts: the paid set still prints what was pinned.
+  for (const v of catalogue!) { v.print_ready = false; v.merch_variant_files = { ...v.merch_variant_files, files: [], design_id: null, page_count: 28 }; }
+  await Promise.all([notice(), notice(), buySetConfirm()]);
+  await notice();
+  const page = await (await buySetConfirm()).json();
+  assertEquals([gelatoOrders.length, order.status, gelatoOrders[0].currency, gelatoOrders[0].orderType], [1, "sent", "CAD", "order"]);
+  assertEquals(gelatoOrders[0].items.map(({ designId: _d, files: _f, ...rest }: any) => rest), expected([1, 1, 1, 1, 1]));
+  assertEquals(gelatoOrders[0].items.map((i: any) => [i.designId ?? null, i.files?.length ?? 0]), [[SET_DESIGN, 0], [null, 1], [null, 1], [null, 1], [null, 1]]);
+  BOOK_SET.contents.slice(1).forEach((id, i) => assert(gelatoOrders[0].items[i + 1].files[0].url.includes(`/${setFile(id).path}?`)));
+  assertEquals(page.order.items, [{ title: BOOK_SET.title, variantTitle: "English / Paperback", quantity: 1, includes: ["Book 1", "Book 2", "Book 3", "Book 4", "Book 5"] }]);
+});
+const buySetConfirm = () => post({ action: "confirm", session_id: SESSION });
+
+Deno.test("sets, copies of the same books and other items keep their own prices and every copy", options, async () => {
+  const TOTE_ID = "66666666-6666-4666-8666-666666666666";
+  const tote = { ...structuredClone(DESIGNED[0]), id: TOTE_ID, title: "Tote", product_uid: TOTE, prices: { CA: { amount: 2599, currency: "CAD" } }, merch_variant_files: { product_uid: TOTE, page_count: null, files: [setFile(TOTE_ID)], design_id: null } };
+  resetSet(); catalogue!.push(tote);
+  // Single copies come before and after the set in the cart.
+  assertEquals((await buySet([[BOOK_SET.contents[1], 2], [BOOK_SET.id, 3], [BOOK_SET.contents[0], 1], [TOTE_ID, 1]])).status, 200);
+  assertEquals([order.subtotal_amount, order.shipping_amount], [2 * 1899 + 3 * 8495 + 1899 + 2599, 699]);
+  await notice(); await notice();
+  assertEquals(gelatoOrders.length, 1);
+  const byProduct = gelatoOrders[0].items.map((i: any) => [i.designId ?? i.files[0].url.match(/merch-print-files\/([^/]+)/)[1], i.quantity, i.pageCount ?? null]);
+  const [, b2, b3, b4, guide] = BOOK_SET.contents;
+  assertEquals(byProduct, [[b2, 5, 32], [SET_DESIGN, 4, 32], [b3, 3, 32], [b4, 3, 40], [guide, 3, 30], [TOTE_ID, 1, null]]);
+  assertEquals(quotes[0].products.map((p: any) => p.quantity), [5, 4, 3, 3, 3, 1]);
+});
+
+Deno.test("five single books get no automatic discount", options, async () => {
+  resetSet();
+  assertEquals((await (await buySet(BOOK_SET.contents.map(id => [id, 1]), "quote")).json()).subtotal, 9495);
+});
+
+Deno.test("a set cannot be bought outside Canada, at another price, past the limit or with a book unavailable", options, async () => {
+  const refused = async (answer: Promise<Response>, status: number) => { const r = await answer; assertEquals([r.status, order, sessionForm, quotes.length], [status, null, null, 0]); };
+  for (const action of ["quote", "pay"]) {
+    resetSet(); await refused(post({ action, ...cart, items: [{ variantId: BOOK_SET.id, quantity: 1 }] }), 409); // United States
+    resetSet(); await refused(post({ action, region: "constructor", address: canada, items: [{ variantId: BOOK_SET.id, quantity: 1 }] }), 400);
+    resetSet(); await refused(post({ action, region: "CA", address: { ...canada, country: "US" }, items: [{ variantId: BOOK_SET.id, quantity: 1 }] }), 400);
+    for (const items of [[[BOOK_SET.id, 11]], [[BOOK_SET.id, 6], [BOOK_SET.id, 5]], [[BOOK_SET.id, 9], [BOOK_SET.contents[2], 2]], [[BOOK_SET.id, 0]], [[BOOK_SET.id, -1]], [[BOOK_SET.id, 1.5]]] as [string, number][][]) {
+      resetSet(); await refused(buySet(items, action), 400);
+    }
+    for (let i = 0; i < 5; i++) {
+      resetSet(); catalogue![i].print_ready = false; await refused(buySet([[BOOK_SET.id, 1]], action), 409); // paused
+      resetSet(); catalogue!.splice(i, 1); await refused(buySet([[BOOK_SET.id, 1]], action), 409); // switched off
+    }
+  }
+  resetSet(); ready = false; await refused(buySet([[BOOK_SET.id, 1]]), 409);
+  resetSet();
+  assertEquals((await buySet([[BOOK_SET.id, 10]], "pay", { price: 1, unitAmount: 1, contents: [], productUid: TOTE })).status, 200);
+  assertEquals([order.subtotal_amount, order.items[0].contents.length], [84950, 5]);
+});
+
+Deno.test("a refused set order can be resent once with the same books", options, async () => {
+  const resend = () => checkout(new Request("https://x.test", { method: "POST", headers: { Authorization: "Bearer staff" }, body: JSON.stringify({ action: "send", order_id: ORDER }) }));
+  resetSet(); await buySet([[BOOK_SET.id, 2]]);
+  refuseOrder = true; await notice(); refuseOrder = false;
+  assertEquals([order.status, gelatoOrders.length], ["send_failed", 0]);
+  assertEquals([(await resend()).status, order.status], [200, "sent"]);
+  assertEquals([gelatoOrders[0].orderReferenceId, gelatoOrders[0].items.map((i: any) => i.quantity)], [`EDLD-M-${ORDER}`, [2, 2, 2, 2, 2]]);
+  assertEquals([(await resend()).status, gelatoOrders.length], [409, 1]);
 });
 
 Deno.test("a two-sided shirt with a missing or repeated side cannot be paid for", options, async () => {

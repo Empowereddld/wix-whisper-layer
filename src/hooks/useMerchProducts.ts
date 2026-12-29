@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { getFirstImage, isSiteImage, merchImageUrl, type MerchProduct } from "@/lib/merch";
+import { BOOK_SET, bookSetProduct } from "@/lib/bookSet";
 import { type CartItem, useMerchCartStore } from "@/stores/merchCartStore";
-import { useRegionStore } from "@/stores/regionStore";
+import { getCountryOption, useRegionStore } from "@/stores/regionStore";
 
 type Price = { amount: number; currency: string };
 type VariantRow = { id: string; title: string; selected_options: Array<{ name: string; value: string }>; prices: Record<string, Price>; print_ready: boolean; sort_order: number; images: SavedImage[] | null };
@@ -24,7 +25,7 @@ export const useMerchProducts = () => {
         .select("id,kind,handle,title,description,options,images,merch_variants(id,title,selected_options,prices,print_ready,sort_order,images)")
         .order("sort_order");
       if (error) throw new Error("Unable to load merch.");
-      return (data ?? []).flatMap((p) => {
+      const products = (data ?? []).flatMap((p): MerchProduct[] => {
         const rows = (p.merch_variants ?? []) as unknown as VariantRow[];
         const usd = rows.flatMap((v) => v.prices?.US ? [v.prices.US.amount / 100] : []);
         const variants = rows
@@ -46,6 +47,8 @@ export const useMerchProducts = () => {
           options: (p.options ?? []) as Array<{ name: string; values: string[] }>,
         } }];
       });
+      const set = bookSetProduct(products, region);
+      return set ? [...products, set] : products;
     },
     staleTime: 1000 * 60 * 5,
     retry: 2,
@@ -79,6 +82,24 @@ export const useCartItemPrice = () => {
   const { data } = useMerchProducts();
   return (item: CartItem): CartItem["price"] =>
     data?.flatMap((p) => p.node.variants.edges).find((v) => v.node.id === item.variantId)?.node.price ?? item.price;
+};
+
+/** True for the book set outside Canada: it has no price there, so it cannot be bought or added up with other items. */
+export const useSetNotSoldHere = () => {
+  const region = useRegionStore((s) => s.countryCode);
+  return (variantId: string) => variantId === BOOK_SET.id && !BOOK_SET.prices[region];
+};
+
+/** The cart total before shipping, in the visitor's currency. */
+export const useCartSubtotal = () => {
+  const priceOf = useCartItemPrice();
+  const notSoldHere = useSetNotSoldHere();
+  const region = useRegionStore((s) => s.countryCode);
+  const items = useMerchCartStore((s) => s.items).filter((i) => !notSoldHere(i.variantId));
+  return {
+    amount: items.reduce((sum, i) => sum + parseFloat(priceOf(i).amount) * i.quantity, 0).toFixed(2),
+    currency: items[0] ? priceOf(items[0]).currencyCode : getCountryOption(region).currency,
+  };
 };
 
 /**

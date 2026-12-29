@@ -16,6 +16,7 @@ import BooksFaqSection from "@/components/books/BooksFaqSection";
 import ContinueExploringSection from "@/components/books/ContinueExploringSection";
 import { BOOKS_FAQ } from "@/components/books/booksFaq";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
+import { BookSetCard } from "@/components/books/BookSet";
 import BookPicker from "@/components/books/BookPicker";
 import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
 import MerchCartButton from "@/components/merch/MerchCartButton";
@@ -128,6 +129,7 @@ const Books = () => {
         <BooksHero />
         <BooksIntro />
         <BookPicker />
+        <div className="max-w-[1100px] mx-auto px-6 md:px-10"><BookSetCard className="mb-10 md:mb-16" /></div>
         <MoreThanAStorySection />
         <BooksGroupHeading title="Living Life with DLD Storybooks" />
         <BookDanSection />

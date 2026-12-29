@@ -1,8 +1,9 @@
 // deno-lint-ignore-file no-explicit-any
 import {
-  type Address, type FulfilDeps, type FulfilResult, type MerchOrder, type PricedLine, type Variant,
-  fulfilMerchSession, gelatoReference, isUuid, parseAddress, parseCart, pickShipment, priceCart, quoteBody, recordPlaced, REGION_COUNTRIES, sendToGelato, summarizeGelato,
+  type Address, type FulfilDeps, type FulfilResult, type MerchOrder, type PricedLine, type PrintLine, type Variant,
+  fulfilMerchSession, gelatoReference, isUuid, parseAddress, parseCart, pickShipment, priceCart, printLines, quoteBody, recordPlaced, REGION_COUNTRIES, sendToGelato, summarizeGelato,
 } from "../_shared/merchRules.ts";
+import { copiesOf } from "../_shared/merchBundles.ts";
 
 export type Caller = { result: "admin" | "unauthorized" | "forbidden" };
 export type CheckoutDeps = FulfilDeps & {
@@ -10,7 +11,7 @@ export type CheckoutDeps = FulfilDeps & {
   allow: (request: Request, bucket: string, max: number) => Promise<boolean>;
   variants: (ids: string[]) => Promise<Variant[]>;
   /** Checks, before any payment, that each pinned print file is stored privately. */
-  artworkAvailable: (lines: PricedLine[]) => Promise<boolean>;
+  artworkAvailable: (lines: PrintLine[]) => Promise<boolean>;
   gelatoFind: (reference: string) => Promise<{ kind: "ok"; data: any } | { kind: "refused" } | { kind: "unclear" }>;
   gelatoQuote: (body: unknown) => Promise<{ kind: "ok"; data: unknown } | { kind: "refused" } | { kind: "unclear" }>;
   gelatoGet: (orderId: string) => Promise<{ kind: "ok"; data: unknown } | { kind: "refused" } | { kind: "unclear" }>;
@@ -23,6 +24,7 @@ export type CheckoutDeps = FulfilDeps & {
 
 const ALLOWED: Record<string, string[]> = { quote: ["action", "region", "items", "address"], pay: ["action", "region", "items", "address"], confirm: ["action", "session_id"], send: ["action", "order_id"], refresh: ["action", "order_id"] };
 const NOT_READY = { error: "Some items in your cart are not available to order yet. Remove them to continue." };
+const NOT_IN_REGION = "The five-book set is only available for delivery in Canada. Remove it to continue.";
 const UNAVAILABLE = "Some items in your cart are no longer available. Please review your cart.";
 
 export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, string>) {
@@ -31,14 +33,14 @@ export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, s
   // Shared by quote and pay, so the amount charged is always worked out again on the server.
   async function price(body: Record<string, unknown>) {
     const region = typeof body.region === "string" ? body.region : "";
-    if (!REGION_COUNTRIES[region]) return { response: json({ error: "Choose your region and try again." }, 400) };
+    if (!Object.keys(REGION_COUNTRIES).includes(region)) return { response: json({ error: "Choose your region and try again." }, 400) };
     const cart = parseCart(body.items);
     if ("errors" in cart) return { response: json({ error: cart.errors.items, fields: cart.errors }, 400) };
     const address = parseAddress(body.address, region);
     if ("errors" in address) return { response: json({ error: "Please check the highlighted fields.", fields: address.errors }, 400) };
-    const priced = priceCart(cart, await deps.variants(cart.map(l => l.variantId)), region);
-    if ("problem" in priced) return { response: json(priced.problem === "not_ready" ? NOT_READY : { error: UNAVAILABLE }, 409) };
-    if (!(await deps.artworkAvailable(priced.lines))) return { response: json(NOT_READY, 409) };
+    const priced = priceCart(cart, await deps.variants([...copiesOf(cart).keys()]), region);
+    if ("problem" in priced) return { response: json(priced.problem === "not_ready" ? NOT_READY : { error: priced.problem === "not_in_region" ? NOT_IN_REGION : UNAVAILABLE }, 409) };
+    if (!(await deps.artworkAvailable(printLines(priced.lines)))) return { response: json(NOT_READY, 409) };
     const quote = await deps.gelatoQuote(quoteBody("EDLD-quote", priced.currency, address, priced.lines));
     if (quote.kind === "unclear") return { response: json({ error: "Shipping could not be calculated just now. Please try again in a moment." }, 503) };
     const shipment = quote.kind === "ok" ? pickShipment(quote.data, priced.currency) : null;
@@ -85,7 +87,7 @@ export function createCheckoutHandler(deps: CheckoutDeps, cors: Record<string, s
         // Only what the buyer already saw: no address or contact details.
         const o = result.order as MerchOrder & { subtotal_amount?: number; shipping_amount?: number };
         return json({ state: "paid", order: { currency: o.currency, total: o.total_amount, subtotal: o.subtotal_amount ?? null, shipping: o.shipping_amount ?? null,
-          items: o.items.map(l => ({ title: l.title, variantTitle: l.variantTitle, quantity: l.quantity })) } });
+          items: o.items.map(l => ({ title: l.title, variantTitle: l.variantTitle, quantity: l.quantity, ...(l.contents ? { includes: l.contents.map(c => c.title) } : {}) })) } });
       }
 
       const caller = await deps.authorize(request);

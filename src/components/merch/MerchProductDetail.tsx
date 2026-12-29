@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Truck, Package, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,9 @@ import {
   type MerchProduct,
 } from "@/lib/merch";
 import { toast } from "sonner";
+import { BookSetCovers } from "@/components/books/BookSet";
+import { savingLabel, setBooks } from "@/lib/bookSet";
+import { useMerchProducts } from "@/hooks/useMerchProducts";
 import {
   getMerchCategory,
   getMerchDisplayTitle,
@@ -188,6 +191,9 @@ const MerchProductDetail = ({ product }: Props) => {
   const addItem = useMerchCartStore((state) => state.addItem);
   const openCart = useMerchCartStore((state) => state.openCart);
   const isLoading = false;
+  const { data: products } = useMerchProducts();
+  const isSet = product.kind === "set";
+  const saving = isSet ? savingLabel(product) : null;
 
   const options = product.options || [];
   const variants = useMemo(
@@ -217,7 +223,7 @@ const MerchProductDetail = ({ product }: Props) => {
 
   // Book editions have their own cover photos; other products use the product gallery.
   const images = useMemo(
-    () => selectedVariant?.images.length ? selectedVariant.images : getProductImages(product),
+    () => product.kind !== "set" && selectedVariant?.images.length ? selectedVariant.images : getProductImages(product),
     [product, selectedVariant]
   );
 
@@ -271,6 +277,7 @@ const MerchProductDetail = ({ product }: Props) => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
           {/* Gallery */}
+          {isSet ? <BookSetCovers covers={images} className="self-start rounded-2xl border border-border/40" /> : (
           <div>
             <div className="relative rounded-2xl overflow-hidden bg-muted aspect-[4/5] group">
               {activeImage ? (
@@ -343,25 +350,45 @@ const MerchProductDetail = ({ product }: Props) => {
               </div>
             )}
           </div>
+          )}
 
           {/* Info */}
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground mb-3">
-              {product.kind === "book" ? "Printed book" : getMerchCategory(product.handle)}
+              {isSet ? "Five-book set" : product.kind === "book" ? "Printed book" : getMerchCategory(product.handle)}
             </p>
             <h1 className="text-[28px] md:text-[36px] lg:text-[40px] font-black text-foreground leading-[1.1] mb-3">
               <MerchProductTitle handle={product.handle} title={product.title} />
             </h1>
-            <p className="text-[24px] md:text-[28px] font-bold text-foreground mb-7">
+            <p className={`text-[24px] md:text-[28px] font-bold text-foreground ${isSet ? "" : "mb-7"}`}>
               {formatMerchPrice(
                 selectedVariant?.price.amount || product.priceRange.minVariantPrice.amount,
                 selectedVariant?.price.currencyCode || product.priceRange.minVariantPrice.currencyCode
               )}
             </p>
 
+            {isSet && (
+              <div className="mt-1 mb-7">
+                {saving && <p className="text-[15px] font-semibold text-primary">{saving}</p>}
+                <p className="text-[14px] text-muted-foreground mt-1">Shipping is calculated at checkout. Delivery in Canada only.</p>
+              </div>
+            )}
+
             {intro && (
               <div className="mb-7">
                 <FormattedText text={intro} />
+              </div>
+            )}
+
+            {isSet && (
+              <div className="mb-7">
+                <h2 className="text-[12px] font-bold uppercase tracking-[0.15em] text-foreground mb-2">What's included</h2>
+                <p className="text-[14px] text-muted-foreground mb-2">One English paperback copy of each:</p>
+                <ol className="divide-y divide-border/50 border-y border-border/50">
+                  {setBooks(products ?? []).map((book) => (
+                    <li key={book.handle}><Link to={`/shop/merch/${book.handle}`} className="flex items-center min-h-11 py-2 text-[15px] font-semibold text-foreground hover:text-primary">{book.title}</Link></li>
+                  ))}
+                </ol>
               </div>
             )}
 
@@ -455,7 +482,7 @@ const MerchProductDetail = ({ product }: Props) => {
               <div className="flex items-start gap-3">
                 <Truck className="h-5 w-5 text-muted-foreground mt-0.5" />
                 <div>
-                  <p className="text-[13px] font-semibold text-foreground">Ships worldwide</p>
+                  <p className="text-[13px] font-semibold text-foreground">{isSet ? "Ships within Canada" : "Ships worldwide"}</p>
                   <p className="text-[12px] text-muted-foreground">5 to 10 business days.</p>
                 </div>
               </div>

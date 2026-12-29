@@ -8,7 +8,7 @@ import NoIndexHead from "@/components/NoIndexHead";
 import { formatMinor } from "@/lib/merch";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 
-type Order = { currency: string; total: number; items: Array<{ title: string; variantTitle: string; quantity: number }> };
+type Order = { currency: string; total: number; items: Array<{ title: string; variantTitle: string; quantity: number; includes?: string[] }> };
 
 // Merch order confirmation: the payment is checked on the server before anything is shown.
 const ShopMerchOrderConfirmed = () => {
@@ -56,7 +56,7 @@ const ShopMerchOrderConfirmed = () => {
             <ul className="text-left bg-muted/50 rounded-lg border border-border/40 p-5 space-y-2 text-[14px]">
               {order.items.map((item, i) => (
                 <li key={i} className="flex justify-between gap-4">
-                  <span>{item.quantity} × {item.title}{/default title/i.test(item.variantTitle) ? "" : ` (${item.variantTitle})`}</span>
+                  <span>{item.quantity} × {item.title}{/default title/i.test(item.variantTitle) ? "" : ` (${item.variantTitle})`}{item.includes && <span className="block text-[13px] text-muted-foreground">Includes: {item.includes.join(", ")}</span>}</span>
                 </li>
               ))}
               <li className="flex justify-between font-bold border-t border-border/50 pt-2"><span>Total paid</span><span>{formatMinor(order.total, order.currency)}</span></li>

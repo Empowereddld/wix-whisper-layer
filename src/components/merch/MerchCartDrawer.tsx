@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import { formatMerchPrice } from "@/lib/merch";
-import { useCartItemImage, useCartItemPrice, useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { COPIES_MESSAGE, tooManyCopies } from "../../../supabase/functions/_shared/merchBundles";
+import { useCartItemImage, useCartItemPrice, useCartSubtotal, useSetNotSoldHere, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { getMerchDisplayTitle } from "./MerchProductTitle";
 
 const MerchCartDrawer = () => {
@@ -14,8 +15,9 @@ const MerchCartDrawer = () => {
   const updateQuantity = useMerchCartStore((state) => state.updateQuantity);
   const removeItem = useMerchCartStore((state) => state.removeItem);
   const priceOf = useCartItemPrice();
-  const subtotal = items.reduce((sum, item) => sum + parseFloat(priceOf(item).amount) * item.quantity, 0);
-  const currencyCode = items[0] ? priceOf(items[0]).currencyCode : "CAD";
+  const subtotal = useCartSubtotal();
+  const notSoldHere = useSetNotSoldHere();
+  const overLimit = tooManyCopies(items);
   const navigate = useNavigate();
   const unavailable = useUnavailableCartItems();
   const imageOf = useCartItemImage();
@@ -61,7 +63,7 @@ const MerchCartDrawer = () => {
                     <p className="text-[12px] text-muted-foreground mt-0.5">
                       {item.selectedOptions.map((o) => o.value).join(" • ")}
                     </p>
-                    {unavailable.has(item.variantId) && <p className="text-[12px] font-semibold text-destructive mt-1">Not available to order yet</p>}
+                    {unavailable.has(item.variantId) && <p className="text-[12px] font-semibold text-destructive mt-1">{notSoldHere(item.variantId) ? "Available for delivery in Canada only" : "Not available to order yet"}</p>}
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center gap-1.5 bg-background rounded-md border border-border">
                         <button
@@ -103,14 +105,15 @@ const MerchCartDrawer = () => {
               <div className="flex items-center justify-between">
                 <span className="text-[14px] text-muted-foreground">Subtotal</span>
                 <span className="text-[18px] font-bold text-foreground">
-                  {formatMerchPrice(subtotal.toFixed(2), currencyCode)}
+                  {formatMerchPrice(subtotal.amount, subtotal.currency)}
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground">Shipping is calculated at checkout.</p>
-              {unavailable.size > 0 && <p role="status" className="text-[13px] font-semibold text-destructive">Remove the items that are not available yet to continue.</p>}
+              {unavailable.size > 0 && <p role="status" className="text-[13px] font-semibold text-destructive">Remove the items that are not available {[...unavailable].every(notSoldHere) ? "in your region" : "yet"} to continue.</p>}
+              {overLimit && <p role="status" className="text-[13px] font-semibold text-destructive">{COPIES_MESSAGE} Lower a quantity to continue.</p>}
               <Button
                 onClick={handleCheckout}
-                disabled={items.length === 0 || unavailable.size > 0}
+                disabled={items.length === 0 || unavailable.size > 0 || overLimit}
                 className="w-full h-12 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold text-[14px]"
               >
                 <Lock className="h-4 w-4 mr-2" />

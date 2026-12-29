@@ -1,7 +1,7 @@
 // Database and Gelato access for merch orders, shared by merch-checkout and stripe-webhook.
 // deno-lint-ignore-file no-explicit-any
 import { PRINT_BUCKET } from "./merchTemplates.ts";
-import type { FulfilDeps, GelatoAnswer, MerchOrder, PricedLine, PrintFile } from "./merchRules.ts";
+import type { FulfilDeps, GelatoAnswer, MerchOrder, PrintLine, PrintFile } from "./merchRules.ts";
 
 const ORDER_API = "https://order.gelatoapis.com/v4/orders";
 export const ORDER_COLUMNS = "id,status,currency,total_amount,subtotal_amount,shipping_amount,stripe_session_id,items,shipping_address,shipment_method_uid,gelato_order_id,updated_at";
@@ -25,7 +25,7 @@ export async function printBucketIsPrivate(db: any): Promise<boolean> {
 }
 
 /** True only when every pinned file is really stored, unchanged in size, in the private bucket. Gelato designs need no stored file. */
-export async function artworkAvailable(db: any, lines: PricedLine[]): Promise<boolean> {
+export async function artworkAvailable(db: any, lines: PrintLine[]): Promise<boolean> {
   const stored = lines.filter(l => !l.artwork?.designId);
   if (stored.length && !(await printBucketIsPrivate(db))) return false;
   for (const file of stored.flatMap(l => l.artwork?.files ?? [])) {

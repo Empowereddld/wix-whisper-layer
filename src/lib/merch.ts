@@ -5,13 +5,15 @@ import toteFlatlay from "@/assets/tote-flatlay-desk.png.asset.json";
 export interface MerchProduct {
   node: {
     id: string;
-    kind: "merch" | "book";
+    kind: "merch" | "book" | "set";
     title: string;
     description: string;
     handle: string;
     priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
     /** Lowest price in US dollars, only for ordering products priced in different currencies. */
     usdPrice?: number;
+    /** Only for a set: what its items cost bought one by one, in minor units. */
+    separately?: number;
     images: { edges: Array<{ node: { url: string; altText: string | null } }> };
     variants: {
       edges: Array<{

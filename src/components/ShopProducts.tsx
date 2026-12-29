@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import BookCardAddToCart from "@/components/books/BookCardAddToCart";
+import { BookSetAddToCart, BookSetCovers } from "@/components/books/BookSet";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMerchProducts } from "@/hooks/useMerchProducts";
 import { supabase } from "@/integrations/supabase/client";
@@ -82,6 +83,7 @@ const ShopProducts = () => {
               {shown.map((item) => (
                 <li key={item.id} className="group flex flex-col bg-muted rounded-xl border border-border/40 overflow-hidden">
                   <Link to={item.to} tabIndex={-1} aria-hidden="true" className="relative block aspect-square bg-white overflow-hidden">
+                    {item.set && <BookSetCovers covers={item.set.node.images.edges.map((e) => e.node)} decorative className="absolute inset-0 group-hover:scale-[1.03] transition-transform duration-300" />}
                     {item.image && <img src={item.image} alt="" loading="lazy" className={cn("absolute inset-0 w-full h-full group-hover:scale-[1.03] transition-transform duration-300", item.category === "merch" ? "object-cover" : "object-contain p-5")} />}
                     {!item.available && <span className="absolute top-3 left-3 rounded-md bg-background px-3 py-1 text-[12px] font-bold text-deep-purple shadow-sm">Available Soon</span>}
                   </Link>
@@ -89,10 +91,15 @@ const ShopProducts = () => {
                     <p className="text-[12px] text-muted-foreground mb-1">{item.type}</p>
                     <h3 className="text-[17px] font-bold text-foreground leading-tight mb-2"><Link to={item.to} className="hover:text-primary transition-colors">{item.title}</Link></h3>
                     <p className="text-[16px] font-bold text-foreground">{item.price}</p>
+                    {item.set?.saving && <p className="text-[13px] font-semibold text-primary mt-1">{item.set.saving}</p>}
                     <div className="mt-auto pt-5">
                       {item.book
                         ? <BookCardAddToCart handle={item.book.handle} name={item.title} className={button} />
+                        : item.set ? <BookSetAddToCart node={item.set.node} className={button} />
                         : <Link to={item.to} aria-label={`View details for ${item.title}`} className={button}>View Details</Link>}
+                      {item.set && (
+                        <Link to={item.to} className="flex items-center justify-center min-h-11 text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-primary/80">See what's included</Link>
+                      )}
                       {item.book && (
                         <Link to={item.to} aria-label={`${item.book.languages > 1 ? "More languages and formats" : "Choose a format"} for ${item.title}`}
                           className="flex items-center justify-center min-h-11 text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-primary/80">

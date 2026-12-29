@@ -46,6 +46,7 @@ const staticEntries: SitemapEntry[] = [
     ? [{ path: "/shop/while-youre-on-a-waiting-list", changefreq: "monthly" as const, priority: "0.8" }]
     : []),
   { path: "/shop/merch", changefreq: "weekly", priority: "0.8" },
+  { path: "/shop/merch/living-life-with-dld-five-book-set", changefreq: "monthly", priority: "0.7" },
   { path: "/shop/bulk-orders", changefreq: "monthly", priority: "0.7" },
   { path: "/shop/educational-app", changefreq: "monthly", priority: "0.7" },
   { path: "/work-with-us", changefreq: "monthly", priority: "0.7" },

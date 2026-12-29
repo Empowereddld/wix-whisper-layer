@@ -44,7 +44,7 @@ export const handler = createCheckoutHandler({
     const session = await stripe().checkout.sessions.create({
       mode: "payment", customer_email: email,
       line_items: [
-        ...lines.map(l => ({ quantity: l.quantity, price_data: { currency: cur, unit_amount: l.unitAmount, product_data: { name: /default title/i.test(l.variantTitle) ? l.title : `${l.title} (${l.variantTitle})` } } })),
+        ...lines.map(l => ({ quantity: l.quantity, price_data: { currency: cur, unit_amount: l.unitAmount, product_data: { name: /default title/i.test(l.variantTitle) ? l.title : `${l.title} (${l.variantTitle})`, ...(l.contents ? { description: `Includes: ${l.contents.map(c => c.title).join(", ")}` } : {}) } } })),
         { quantity: 1, price_data: { currency: cur, unit_amount: shipping, product_data: { name: "Shipping" } } },
       ],
       payment_intent_data: { receipt_email: email, metadata: { kind: "merch", order_id: orderId } },

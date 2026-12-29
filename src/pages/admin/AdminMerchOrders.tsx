@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 
-type Item = { title: string; variantTitle?: string | null; variant?: string | null; quantity: number };
+type Item = { title: string; variantTitle?: string | null; variant?: string | null; quantity: number; contents?: Array<{ title: string; quantity: number }> };
 type Tracking = { code: string | null; url: string | null };
 const STATUS: Record<string, { label: string; tone: string }> = {
   recorded: { label: "Shop order", tone: "bg-muted text-foreground" },
@@ -75,7 +75,7 @@ const AdminMerchOrders = () => {
                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${status.tone}`}>{status.label}</span>
                   </div>
                   <div className="text-sm">
-                    {((o.items ?? []) as Item[]).map((i, k) => <div key={k}>{i.quantity} × {i.title}{variantOf(i)}</div>)}
+                    {((o.items ?? []) as Item[]).map((i, k) => <div key={k}>{i.quantity} × {i.title}{variantOf(i)}{i.contents && <span className="block text-muted-foreground">Prints: {i.contents.map((c) => `${c.quantity * i.quantity} × ${c.title}`).join(", ")}</span>}</div>)}
                   </div>
                   <p className="text-sm text-foreground">
                     <span className="font-semibold">{o.total_price != null ? `${Number(o.total_price).toFixed(2)} ${o.currency ?? ""}` : ""}</span>

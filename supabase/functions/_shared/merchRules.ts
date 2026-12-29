@@ -1,5 +1,6 @@
 // Rules for merch sold on this site and printed by Gelato. No outside packages, so the
 // same code runs in the functions and in the website tests.
+import { COPIES_MESSAGE, findBundle, tooManyCopies } from "./merchBundles.ts";
 import { needsPageCount, sidesFor, templateFor, validPageCount } from "./merchTemplates.ts";
 
 const EU = ["AT","BE","BG","HR","CY","CZ","DK","EE","FI","FR","DE","GR","HU","IE","IT","LV","LT","LU","MT","NL","PL","PT","RO","SK","SI","ES","SE"];
@@ -16,7 +17,10 @@ export type StoredFile = { type: string; path: string; sha256: string; bytes: nu
 export type SavedArtwork = { product_uid: string | null; page_count: number | null; files: StoredFile[]; design_id?: string | null };
 /** The exact artwork an order was paid with: stored files, or one design saved in our Gelato account. Later replacements cannot alter a paid order. */
 export type PinnedArtwork = { files: StoredFile[]; designId?: string; pageCount: number | null };
-export type PricedLine = { variantId: string; productUid: string; title: string; variantTitle: string; quantity: number; unitAmount: number; artwork?: PinnedArtwork };
+export type PricedLine = { variantId: string; productUid: string; title: string; variantTitle: string; quantity: number; unitAmount: number; artwork?: PinnedArtwork;
+  /** A set sold at one price: the items printed for each set, with their artwork pinned. The line itself has nothing to print. */
+  contents?: PrintLine[] };
+export type PrintLine = Pick<PricedLine, "variantId" | "productUid" | "title" | "quantity" | "artwork">;
 export type Failure = { errors: Record<string, string> };
 
 /** Cart from the browser: only option ids and quantities are read, never prices. */
@@ -28,8 +32,8 @@ export function parseCart(input: unknown): CartLine[] | Failure {
     if (!isUuid(item.variantId) || !Number.isInteger(item.quantity) || (item.quantity as number) < 1) return { errors: { items: "Your cart could not be read. Please refresh and try again." } };
     merged.set(item.variantId.toLowerCase(), (merged.get(item.variantId.toLowerCase()) || 0) + (item.quantity as number));
   }
-  if ([...merged.values()].some(quantity => quantity > 10)) return { errors: { items: "You can order up to 10 of each item." } };
-  return [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));
+  const cart = [...merged].map(([variantId, quantity]) => ({ variantId, quantity }));
+  return tooManyCopies(cart) ? { errors: { items: COPIES_MESSAGE } } : cart;
 }
 
 export function parseAddress(input: unknown, region: string): Address | Failure {
@@ -76,10 +80,28 @@ export function pinArtwork(variant: Pick<Variant, "print_ready" | "product_uid" 
 
 /** Prices come only from the saved catalogue for the chosen region. */
 export function priceCart(cart: CartLine[], variants: Variant[], region: string):
-  { lines: PricedLine[]; subtotal: number; currency: string } | { problem: "unavailable" | "not_ready" } {
+  { lines: PricedLine[]; subtotal: number; currency: string } | { problem: "unavailable" | "not_ready" | "not_in_region" } {
   const lines: PricedLine[] = [];
   let currency = "";
   for (const line of cart) {
+    const bundle = findBundle(line.variantId);
+    if (bundle) {
+      const price = Object.keys(bundle.prices).includes(region) ? bundle.prices[region] : null;
+      if (!price) return { problem: "not_in_region" };
+      if (currency && currency !== price.currency) return { problem: "unavailable" };
+      const contents: PrintLine[] = [];
+      // One unavailable book makes the whole set unavailable: a set is never sold short.
+      for (const id of bundle.contents) {
+        const variant = variants.find(v => v.id === id);
+        if (!variant || !variant.prices?.[region]) return { problem: "unavailable" };
+        const artwork = pinArtwork(variant);
+        if (!artwork) return { problem: "not_ready" };
+        contents.push({ variantId: id, productUid: variant.product_uid, title: variant.product_title, quantity: 1, artwork });
+      }
+      currency = price.currency;
+      lines.push({ variantId: bundle.id, productUid: "", title: bundle.title, variantTitle: bundle.variantTitle, quantity: line.quantity, unitAmount: price.amount, contents });
+      continue;
+    }
     const variant = variants.find(v => v.id === line.variantId);
     const price = variant?.prices?.[region];
     if (!variant || !price || !Number.isInteger(price.amount) || price.amount <= 0) return { problem: "unavailable" };
@@ -90,6 +112,17 @@ export function priceCart(cart: CartLine[], variants: Variant[], region: string)
     lines.push({ variantId: variant.id, productUid: variant.product_uid, title: variant.product_title, variantTitle: variant.title, quantity: line.quantity, unitAmount: price.amount, artwork });
   }
   return { lines, subtotal: lines.reduce((sum, l) => sum + l.unitAmount * l.quantity, 0), currency };
+}
+
+/** What Gelato prints for these lines: sets become their items, and copies of the same item are printed as one line. */
+export function printLines(lines: PricedLine[]): PrintLine[] {
+  const merged = new Map<string, PrintLine>();
+  for (const line of lines) for (const item of line.contents ?? [line]) {
+    const quantity = line.contents ? item.quantity * line.quantity : item.quantity;
+    const same = merged.get(item.variantId);
+    merged.set(item.variantId, same ? { ...same, quantity: same.quantity + quantity } : { ...item, quantity });
+  }
+  return [...merged.values()];
 }
 
 /** Gelato's cheapest standard delivery for the whole cart, plus its surcharges, in minor units. */
@@ -119,9 +152,9 @@ export function pickShipment(quote: unknown, currency: string): { amount: number
 export const quoteBody = (reference: string, currency: string, address: Address, lines: PricedLine[]) => ({
   orderReferenceId: reference, customerReferenceId: reference, currency,
   recipient: gelatoAddress(address),
-  products: lines.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, quantity: l.quantity, ...pages(l) })),
+  products: printLines(lines).map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, quantity: l.quantity, ...pages(l) })),
 });
-const pages = (l: PricedLine) => l.artwork?.pageCount ? { pageCount: l.artwork.pageCount } : {};
+const pages = (l: PrintLine) => l.artwork?.pageCount ? { pageCount: l.artwork.pageCount } : {};
 
 const gelatoAddress = (a: Address) => ({
   country: a.country, firstName: a.firstName, lastName: a.lastName, addressLine1: a.addressLine1,
@@ -141,7 +174,7 @@ export const gelatoReference = (orderId: string) => `EDLD-M-${orderId}`;
 export function buildGelatoOrder(order: MerchOrder, files: Record<string, PrintFile[]>) {
   return {
     orderType: "order", orderReferenceId: gelatoReference(order.id), customerReferenceId: order.id, currency: order.currency,
-    items: order.items.map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, ...(l.artwork?.designId ? { designId: l.artwork.designId } : { files: files[l.variantId] }), quantity: l.quantity, ...pages(l) })),
+    items: printLines(order.items).map((l, i) => ({ itemReferenceId: String(i), productUid: l.productUid, ...(l.artwork?.designId ? { designId: l.artwork.designId } : { files: files[l.variantId] }), quantity: l.quantity, ...pages(l) })),
     ...(order.shipment_method_uid ? { shipmentMethodUid: order.shipment_method_uid } : {}),
     shippingAddress: gelatoAddress(order.shipping_address),
   };
@@ -153,15 +186,16 @@ export type FulfilDeps = {
   /** Changes an order only when it is still in the expected state; true when this caller made the change. */
   transition: (id: string, from: string, patch: Record<string, unknown>) => Promise<boolean>;
   /** Short-lived links for the stored files pinned to these lines; lines printed from a Gelato design have none. */
-  printFiles: (lines: PricedLine[]) => Promise<Record<string, PrintFile[]>>;
+  printFiles: (lines: PrintLine[]) => Promise<Record<string, PrintFile[]>>;
   gelatoCreate: (payload: unknown) => Promise<GelatoAnswer>;
 };
 
 /** Sends a paid order to Gelato. The caller must already hold the order in the "paid" state. */
 export async function sendToGelato(deps: FulfilDeps, order: MerchOrder): Promise<string> {
   const finish = async (status: string, patch: Record<string, unknown> = {}) => { await deps.transition(order.id, "paid", { status, ...patch }); return status; };
-  const files = await deps.printFiles(order.items).catch(() => null);
-  if (!files || order.items.some(l => !l.artwork?.designId && !files[l.variantId]?.length)) return finish("send_failed", { failure_category: "artwork_missing" });
+  const lines = printLines(order.items);
+  const files = await deps.printFiles(lines).catch(() => null);
+  if (!files || lines.some(l => !l.artwork?.designId && !files[l.variantId]?.length)) return finish("send_failed", { failure_category: "artwork_missing" });
   const answer = await deps.gelatoCreate(buildGelatoOrder(order, files));
   if (answer.kind === "refused") return finish("send_failed", { failure_category: "gelato_refused" });
   if (answer.kind === "unclear" || typeof answer.data?.id !== "string") return finish("needs_review", { failure_category: "no_clear_answer" });

@@ -11,9 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMerchPrice, formatMinor, REGION_COUNTRIES } from "@/lib/merch";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
-import { useCartItemImage, useCartItemPrice, useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { COPIES_MESSAGE, tooManyCopies } from "../../supabase/functions/_shared/merchBundles";
+import { useCartItemImage, useCartItemPrice, useCartSubtotal, useSetNotSoldHere, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { useMerchCartStore } from "@/stores/merchCartStore";
-import { getCountryOption, useRegionStore } from "@/stores/regionStore";
+import { useRegionStore } from "@/stores/regionStore";
 
 type Quote = { currency: string; subtotal: number; shipping: number; total: number; delivery: { minDays: number | null; maxDays: number | null } };
 const EMPTY = { firstName: "", lastName: "", email: "", phone: "", addressLine1: "", addressLine2: "", city: "", state: "", postCode: "" };
@@ -46,8 +47,9 @@ const ShopMerchCheckout = () => {
   const payload = useMemo(() => ({
     region, items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })), address: { ...form, country: deliveryCountry },
   }), [region, items, form, deliveryCountry]);
-  const subtotal = items.reduce((sum, i) => sum + parseFloat(priceOf(i).amount) * i.quantity, 0);
-  const currency = (items[0] && priceOf(items[0]).currencyCode) ?? getCountryOption(region).currency;
+  const subtotal = useCartSubtotal();
+  const notSoldHere = useSetNotSoldHere();
+  const overLimit = tooManyCopies(items);
 
   const change = (key: keyof typeof EMPTY, value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -114,8 +116,9 @@ const ShopMerchCheckout = () => {
                   Delivering somewhere else? Change your region at the top of the merch page; prices and delivery are set per region.
                 </p>
                 {error && <p role="alert" className="text-[14px] text-destructive font-semibold">{error}</p>}
-                {unavailable.size > 0 && <p role="status" className="text-[14px] text-destructive font-semibold">Some items are not available to order yet. Remove them from your order summary to continue.</p>}
-                <Button type="submit" disabled={!!busy || unavailable.size > 0} className="w-full sm:w-auto h-12 px-8 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold">
+                {unavailable.size > 0 && <p role="status" className="text-[14px] text-destructive font-semibold">Some items are not available to order {[...unavailable].every(notSoldHere) ? "in your region" : "yet"}. Remove them from your order summary to continue.</p>}
+                {overLimit && <p role="status" className="text-[14px] text-destructive font-semibold">{COPIES_MESSAGE} Go back to your cart and lower a quantity.</p>}
+                <Button type="submit" disabled={!!busy || unavailable.size > 0 || overLimit} className="w-full sm:w-auto h-12 px-8 bg-deep-purple text-white hover:bg-deep-purple/90 font-semibold">
                   {busy ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : quote ? <Lock className="h-4 w-4 mr-2" /> : null}
                   {quote ? `Pay ${formatMinor(quote.total, quote.currency)} securely` : "Calculate shipping"}
                 </Button>
@@ -134,7 +137,7 @@ const ShopMerchCheckout = () => {
                         </p>
                         {unavailable.has(item.variantId) && (
                           <button type="button" onClick={() => { removeItem(item.variantId); setQuote(null); }} className="inline-flex min-h-11 items-center text-[13px] font-semibold text-destructive underline">
-                            Not available yet: remove
+                            {notSoldHere(item.variantId) ? "Canada only: remove" : "Not available yet: remove"}
                           </button>
                         )}
                       </div>
@@ -143,7 +146,7 @@ const ShopMerchCheckout = () => {
                   ))}
                 </ul>
                 <dl className="space-y-2 text-[14px] border-t border-border/50 pt-4">
-                  <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd className="font-semibold">{quote ? formatMinor(quote.subtotal, quote.currency) : formatMerchPrice(subtotal.toFixed(2), currency)}</dd></div>
+                  <div className="flex justify-between"><dt className="text-muted-foreground">Subtotal</dt><dd className="font-semibold">{quote ? formatMinor(quote.subtotal, quote.currency) : formatMerchPrice(subtotal.amount, subtotal.currency)}</dd></div>
                   <div className="flex justify-between"><dt className="text-muted-foreground">Shipping</dt><dd className="font-semibold">{quote ? formatMinor(quote.shipping, quote.currency) : "Enter your address"}</dd></div>
                   {quote && (
                     <div className="flex justify-between text-[17px] font-bold border-t border-border/50 pt-3"><dt>Total</dt><dd>{formatMinor(quote.total, quote.currency)}</dd></div>
