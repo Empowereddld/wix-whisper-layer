@@ -15,7 +15,6 @@ import motherDaughterReading from "@/assets/mother-daughter-reading.webp";
 import page4 from "@/assets/guidebook-p4.webp";
 import page6 from "@/assets/guidebook-p6.webp";
 
-const PRICE = "$9.99 USD";
 
 const PAGES = [
   {

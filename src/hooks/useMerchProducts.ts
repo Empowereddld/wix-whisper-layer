@@ -72,6 +72,16 @@ export const useUnavailableCartItems = (): Set<string> => {
 };
 
 /**
+ * The price for a cart line in the visitor's current region, looked up by its option id. The saved price may be older
+ * or in another currency, so it is only used until the catalogue has loaded or when the option is no longer sold.
+ */
+export const useCartItemPrice = () => {
+  const { data } = useMerchProducts();
+  return (item: CartItem): CartItem["price"] =>
+    data?.flatMap((p) => p.node.variants.edges).find((v) => v.node.id === item.variantId)?.node.price ?? item.price;
+};
+
+/**
  * The photo for a cart line, looked up by its option id in the current catalogue. Until that has loaded, or when the
  * option is no longer sold, it uses the saved photo if this site hosts it, otherwise a neutral placeholder.
  */

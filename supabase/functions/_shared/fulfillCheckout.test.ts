@@ -149,6 +149,32 @@ Deno.test("simultaneous return and webhook fulfilment create exactly one entitle
 
 import { WAITING_LIST_ID, waitingListOrigin, waitingListOpen, waitingListPriceMatches, LISTEN_PATH } from "./waitingList.ts";
 import { waitingListEmail } from "./guidebookEmail.ts";
+import { digitalPrice } from "./digitalPrices.ts";
+
+Deno.test("a Canadian pays Canadian dollars and the exact local price is required", async () => {
+  const paid = session({ currency: "cad", amount_subtotal: 1399, amount_total: 1399,
+    metadata: { user_id: A, resource_id: RES, product_id: PROD, amount: "1399", currency: "CAD", price_region: "CA" },
+    line_items: { data: [{ quantity: 1, price: { id: "price_inline", unit_amount: 1399 } }] } });
+  const db = fakeDb([product]);
+  // Even if the owner changes the price between checkout and payment.
+  assertEquals((await fulfillCheckout(fakeDb([{ ...product, price: 1999 }]), paid)).kind, "ok");
+  assertEquals((await fulfillCheckout(db, paid)).kind, "ok");
+  assertEquals([db.purchases[0].amount_paid, db.purchases[0].currency], [1399, "CAD"]);
+  for (const change of [{ currency: "usd" }, { currency: "aud" },
+    { line_items: { data: [{ quantity: 1, price: { id: "price_inline", unit_amount: 100 } }] } },
+    { metadata: { ...paid.metadata, price_region: "XX" } }, { metadata: { ...paid.metadata, price_region: undefined } }]) {
+    assertEquals((await fulfillCheckout(fakeDb([product]), { ...paid, ...change })).kind, "invalid");
+  }
+});
+
+Deno.test("the audio guide settles at its local price and refuses any other amount", async () => {
+  const price = digitalPrice(1599, "USD", "GB");
+  const paid = session({ currency: "gbp", amount_subtotal: price.amount, amount_total: price.amount,
+    metadata: { user_id: A, resource_id: WAITING_LIST_ID, product_id: PROD, amount: String(price.amount), price_region: "GB" },
+    line_items: { data: [{ quantity: 1, price: { id: "price_inline", unit_amount: price.amount } }] } });
+  assertEquals((await fulfillCheckout(fakeDb([guideProduct]), { ...paid, amount_total: price.amount - 1 })).kind, "invalid");
+  assertEquals((await fulfillCheckout(fakeDb([guideProduct]), paid)).kind, "ok");
+});
 
 const guideProduct = { ...product, resource_id: WAITING_LIST_ID, price: 1599, is_active: true };
 

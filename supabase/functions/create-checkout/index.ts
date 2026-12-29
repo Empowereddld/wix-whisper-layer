@@ -1,6 +1,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
+import { digitalPrice } from "../_shared/digitalPrices.ts";
 import {
   LISTEN_PATH, OVERVIEW_PATH, WAITING_LIST_ID, waitingListOrigin, waitingListOpen, waitingListPriceMatches, waitingListTestInbox,
   AUDIO_CHECKOUT_VERSION, audioCheckoutAppearance, audioSalesSetting,
@@ -148,6 +149,17 @@ Deno.serve(async (req) => {
         .eq("id", product.id);
     }
 
+    // Outside the US the buyer pays the fixed local price the store shows. The region only selects from our own
+    // price table; an unknown or missing one pays the US price.
+    const charge = digitalPrice(product.price, product.currency, body.region);
+    const isLocal = charge.currency !== String(product.currency).toUpperCase();
+    const lineItem = isLocal
+      ? { quantity: 1, price_data: {
+        currency: charge.currency.toLowerCase(), unit_amount: charge.amount,
+        product: String((await stripe.prices.retrieve(stripePriceId)).product),
+      } }
+      : { quantity: 1, price: stripePriceId };
+
     // Check for existing Stripe customer (signed-in members only)
     let customerId: string | undefined;
     if (user?.email) {
@@ -168,7 +180,8 @@ Deno.serve(async (req) => {
             payment_intent_data: { receipt_email: user.email },
           }
         : {}),
-      line_items: [{ price: stripePriceId, quantity: 1 }],
+      line_items: [lineItem],
+      ...(isLocal ? { adaptive_pricing: { enabled: false } } : {}),
       mode: "payment",
       ...(isAudioGuide ? audioCheckoutAppearance(origin) : {}),
       success_url: `${origin}${isAudioGuide ? LISTEN_PATH : user ? "/hub/payment-success" : "/shop/payment-success"}?session_id={CHECKOUT_SESSION_ID}`,
@@ -177,8 +190,9 @@ Deno.serve(async (req) => {
         ...(user ? { user_id: user.id } : { guest: "true" }),
         resource_id,
         product_id: product.id,
-        amount: String(product.price),
-        currency: product.currency,
+        amount: String(charge.amount),
+        currency: charge.currency,
+        ...(isLocal ? { price_region: String(body.region) } : {}),
         newsletter_opt_in: newsletterOptIn ? "true" : "false",
       },
     }, isAudioGuide ? { apiVersion: AUDIO_CHECKOUT_VERSION } : {});

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMerchProducts } from "@/hooks/useMerchProducts";
 import { supabase } from "@/integrations/supabase/client";
 import { type DigitalPrice, SHOP_CATEGORIES, SHOP_SORTS, shopItems, sortShopItems } from "@/lib/shopCatalogue";
+import { useRegionStore } from "@/stores/regionStore";
 import { cn } from "@/lib/utils";
 
 const button = "inline-flex w-full items-center justify-center min-h-11 px-6 bg-deep-purple text-deep-purple-foreground text-[13px] font-semibold rounded-md hover:bg-deep-purple/90 transition-colors duration-200";
@@ -25,6 +26,7 @@ const useDigitalPrices = () => useQuery<DigitalPrice[], Error>({
 const ShopProducts = () => {
   const printed = useMerchProducts();
   const digital = useDigitalPrices();
+  const region = useRegionStore((s) => s.countryCode);
   const [params, setParams] = useSearchParams();
   const sortId = useId();
 
@@ -35,7 +37,7 @@ const ShopProducts = () => {
 
   const loading = printed.isLoading || digital.isLoading;
   const failed = printed.isError || digital.isError;
-  const items = shopItems(printed.data ?? [], digital.data ?? []);
+  const items = shopItems(printed.data ?? [], digital.data ?? [], region);
   const count = (id: string) => id === "all" ? items.length : items.filter((i) => i.category === id).length;
   const shown = sortShopItems(items.filter((i) => category === "all" || i.category === category), sort);
 
@@ -86,8 +88,8 @@ const ShopProducts = () => {
                   <div className="p-5 flex flex-col flex-1">
                     <p className="text-[12px] text-muted-foreground mb-1">{item.type}</p>
                     <h3 className="text-[17px] font-bold text-foreground leading-tight mb-2"><Link to={item.to} className="hover:text-primary transition-colors">{item.title}</Link></h3>
-                    <p className="text-[16px] font-bold text-foreground mb-5">{item.price}</p>
-                    <div className="mt-auto">
+                    <p className="text-[16px] font-bold text-foreground">{item.price}</p>
+                    <div className="mt-auto pt-5">
                       {item.book
                         ? <BookCardAddToCart handle={item.book.handle} name={item.title} className={button} />
                         : <Link to={item.to} aria-label={`View details for ${item.title}`} className={button}>View Details</Link>}

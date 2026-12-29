@@ -8,9 +8,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Lock } from "lucide-react";
+import { useLocalPrice } from "@/hooks/useLocalPrice";
 import type { Resource } from "@/hooks/useResources";
 import type { Product } from "@/hooks/usePurchases";
 import { supabase } from "@/integrations/supabase/client";
+import { useRegionStore } from "@/stores/regionStore";
 import { toast } from "sonner";
 
 interface PurchaseModalProps {
@@ -22,12 +24,14 @@ interface PurchaseModalProps {
   userId?: string;
 }
 
-const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-
 const PurchaseModal = ({ resource, product, open, onClose, onPurchased, userId }: PurchaseModalProps) => {
   const [purchasing, setPurchasing] = useState(false);
+  const localPrice = useLocalPrice();
+  const region = useRegionStore((s) => s.countryCode);
 
   if (!resource || !product) return null;
+
+  const price = localPrice(product.price, product.currency).label;
 
   const handlePurchase = async () => {
     if (!userId) return;
@@ -35,7 +39,7 @@ const PurchaseModal = ({ resource, product, open, onClose, onPurchased, userId }
 
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { resource_id: resource.id },
+        body: { resource_id: resource.id, region },
       });
 
       if (error || !data?.url) {
@@ -85,7 +89,7 @@ const PurchaseModal = ({ resource, product, open, onClose, onPurchased, userId }
           <div className="flex items-center justify-center gap-4 p-4 rounded-xl bg-midnight/5">
             <span className="text-sm font-medium text-midnight">Total</span>
             <span className="text-2xl font-bold text-midnight">
-              {formatPrice(product.price)}
+              {price}
             </span>
           </div>
 
@@ -95,7 +99,7 @@ const PurchaseModal = ({ resource, product, open, onClose, onPurchased, userId }
             onClick={handlePurchase}
             disabled={purchasing}
           >
-            {purchasing ? "Redirecting to checkout…" : `Purchase for ${formatPrice(product.price)} →`}
+            {purchasing ? "Redirecting to checkout…" : `Purchase for ${price} →`}
           </Button>
 
           <div className="flex items-center justify-center gap-2 text-xs text-stone-ui">

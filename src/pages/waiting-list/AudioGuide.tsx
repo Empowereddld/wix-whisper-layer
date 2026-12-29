@@ -5,7 +5,9 @@ import { Clock, Files, Headphones, ShieldCheck, ArrowRight } from "lucide-react"
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLocalPrice } from "@/hooks/useLocalPrice";
 import { useProducts, usePurchases } from "@/hooks/usePurchases";
+import { useRegionStore } from "@/stores/regionStore";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { GUIDE_PATH, LISTEN_PATH, WAITING_LIST_ID, waitingListPriceLabel } from "@/lib/waitingList";
@@ -22,6 +24,8 @@ export default function AudioGuide() {
   const { user, loading } = useAuth();
   const { priceMap, loading: pricing } = useProducts();
   const { purchasedResourceIds, loading: checking } = usePurchases(user?.id);
+  const localPrice = useLocalPrice();
+  const region = useRegionStore((s) => s.countryCode);
   const product = priceMap[WAITING_LIST_ID];
   const owns = purchasedResourceIds.has(WAITING_LIST_ID);
   const [redirecting, setRedirecting] = useState(false);
@@ -29,7 +33,7 @@ export default function AudioGuide() {
     setRedirecting(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { resource_id: WAITING_LIST_ID },
+        body: { resource_id: WAITING_LIST_ID, region },
       });
       if (error || !data?.url || new URL(data.url).origin !== "https://checkout.stripe.com")
         throw new Error();
@@ -39,7 +43,7 @@ export default function AudioGuide() {
       setRedirecting(false);
     }
   }
-  const priceLabel = waitingListPriceLabel(product?.price, product?.currency);
+  const priceLabel = waitingListPriceLabel(product?.price, product?.currency) && localPrice(product.price, product.currency).label;
   const ready = !!priceLabel && product.stripe_price_id?.startsWith("price_");
   const buy = owns ? (
     <Link className="cta" to={LISTEN_PATH}>

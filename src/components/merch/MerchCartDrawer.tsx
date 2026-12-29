@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Minus, Plus, Trash2, ShoppingBag, Lock } from "lucide-react";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import { formatMerchPrice } from "@/lib/merch";
-import { useCartItemImage, useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { useCartItemImage, useCartItemPrice, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { getMerchDisplayTitle } from "./MerchProductTitle";
 
 const MerchCartDrawer = () => {
@@ -13,8 +13,9 @@ const MerchCartDrawer = () => {
   const items = useMerchCartStore((state) => state.items);
   const updateQuantity = useMerchCartStore((state) => state.updateQuantity);
   const removeItem = useMerchCartStore((state) => state.removeItem);
-  const subtotal = useMerchCartStore((state) => state.getSubtotal());
-  const currencyCode = items[0]?.price.currencyCode || "CAD";
+  const priceOf = useCartItemPrice();
+  const subtotal = items.reduce((sum, item) => sum + parseFloat(priceOf(item).amount) * item.quantity, 0);
+  const currencyCode = items[0] ? priceOf(items[0]).currencyCode : "CAD";
   const navigate = useNavigate();
   const unavailable = useUnavailableCartItems();
   const imageOf = useCartItemImage();
@@ -81,8 +82,8 @@ const MerchCartDrawer = () => {
                       </div>
                       <p className="text-[14px] font-bold text-foreground">
                         {formatMerchPrice(
-                          (parseFloat(item.price.amount) * item.quantity).toFixed(2),
-                          item.price.currencyCode
+                          (parseFloat(priceOf(item).amount) * item.quantity).toFixed(2),
+                          priceOf(item).currencyCode
                         )}
                       </p>
                     </div>

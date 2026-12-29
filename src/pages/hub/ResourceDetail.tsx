@@ -19,6 +19,7 @@ import { secureDownload } from "@/lib/secureDownload";
 import { relatedResources, translationGroup, resourceFormat } from "@/lib/resourceOrganization";
 import { safeResourceReturn, clearResourceReturn } from "@/lib/resourceReturn";
 import type { Resource } from "@/hooks/useResources";
+import { useLocalPrice } from "@/hooks/useLocalPrice";
 import { useProducts, usePurchases } from "@/hooks/usePurchases";
 
 type DetailTab = "description" | "who_is_this_for";
@@ -31,8 +32,6 @@ const typeIcons: Record<string, React.ElementType> = {
 const audienceLabels: Record<string, string> = {
   parent: "Parents", slp: "Therapists", educator: "Educators", school_leader: "School Leaders",
 };
-
-const formatPrice = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 
 const ResourceDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +46,7 @@ const ResourceDetail = () => {
   const [showPurchase, setShowPurchase] = useState(false);
   const [activeTab, setActiveTab] = useState<DetailTab>("description");
   const { priceMap } = useProducts();
+  const localPrice = useLocalPrice();
   const { purchasedResourceIds, loading: loadingPurchases, refetch: refetchPurchases } = usePurchases(user?.id);
 
   useEffect(() => {
@@ -66,6 +66,7 @@ const ResourceDetail = () => {
 
   const product = resource ? priceMap[resource.id] : undefined;
   const isPaid = product && product.price > 0;
+  const priceText = localPrice(product?.price ?? 0, product?.currency).label;
   const isUnlocked = !isPaid || purchasedResourceIds.has(resource?.id || "");
 
   const suggestedResources = useMemo(() => resource ? relatedResources(resource, allResources) : [], [resource, allResources]);
@@ -170,7 +171,7 @@ const ResourceDetail = () => {
             <div className="mb-4">
               {isPaid && !isUnlocked ? (
                 <span className="inline-block text-sm px-3 py-1 rounded-full bg-deep-purple text-white font-semibold">
-                  {formatPrice(product?.price ?? 0)}
+                  {priceText}
                 </span>
               ) : isPaid && isUnlocked ? (
                 <span className="inline-block text-sm px-3 py-1 rounded-full bg-emerald-500 text-white font-medium">
@@ -235,7 +236,7 @@ const ResourceDetail = () => {
                   className="bg-deep-purple text-white hover:bg-deep-purple/90 h-12 px-10 w-full sm:w-auto"
                   onClick={() => { setPurchaseTarget(resource); setShowPurchase(true); }}
                 >
-                  <Lock className="h-5 w-5 mr-2" /> Unlock for {formatPrice(product?.price ?? 0)}
+                  <Lock className="h-5 w-5 mr-2" /> Unlock for {priceText}
                 </Button>
               )}
             </div>

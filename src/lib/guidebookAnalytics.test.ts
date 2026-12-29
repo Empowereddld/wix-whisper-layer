@@ -56,11 +56,11 @@ describe("guidebook campaign measurement", () => {
     expect(redirect).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
   });
-  it("rejects missing payment evidence and invalid USD purchase data", async () => {
+  it("rejects missing payment evidence and invalid purchase data", async () => {
     saveAnalyticsChoice(true);
     const ga = await import("./guidebookAnalytics");
     expect(ga.trackVerifiedGuidebookPurchase(undefined)).toBe(false);
-    expect(ga.trackVerifiedGuidebookPurchase({ ...verified, currency: "CAD" })).toBe(false);
+    expect(ga.trackVerifiedGuidebookPurchase({ ...verified, currency: "JPY" })).toBe(false);
     expect(ga.trackVerifiedGuidebookPurchase({ ...verified, transaction_id: "cs_live_secret" })).toBe(false);
     expect(ga.trackVerifiedGuidebookPurchase({ ...verified, value: 0 })).toBe(false);
     expect(events()).toEqual([]);

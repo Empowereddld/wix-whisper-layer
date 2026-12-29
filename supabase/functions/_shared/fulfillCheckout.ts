@@ -5,6 +5,7 @@
 import type Stripe from "https://esm.sh/stripe@18.5.0";
 import { escapeHtml } from "./html.ts";
 import { sendGuidebookConfirmation } from "./guidebookEmail.ts";
+import { localCurrency, money } from "./digitalPrices.ts";
 import { WAITING_LIST_ID } from "./waitingList.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,13 +62,19 @@ export async function fulfillCheckout(admin: any, session: Stripe.Checkout.Sessi
   if (!product) return { kind: "invalid", reason: "product" };
 
   const items = session.line_items?.data ?? [];
-  const itemOk = items.length === 1 && (items[0].quantity ?? 0) === 1 &&
-    !!product.stripe_price_id && items[0].price?.id === product.stripe_price_id;
-  const currencyOk = (session.currency || "").toLowerCase() === String(product.currency).toLowerCase();
+  // A local price was fixed by create-checkout when the session was made, so a later price change never blocks a paid order.
+  const isLocal = !!metadata.price_region;
+  const expected = isLocal
+    ? { amount: Number(metadata.amount), currency: localCurrency(metadata.price_region) ?? "" }
+    : { amount: product.price, currency: String(product.currency) };
+  const itemOk = items.length === 1 && (items[0].quantity ?? 0) === 1 && (isLocal
+    ? Number.isSafeInteger(expected.amount) && expected.amount > 0 && items[0].price?.unit_amount === expected.amount
+    : !!product.stripe_price_id && items[0].price?.id === product.stripe_price_id);
+  const currencyOk = !!expected.currency && (session.currency || "").toLowerCase() === expected.currency.toLowerCase();
   const amountPaid = session.amount_total ?? 0;
-  // The audio guide is sold at one fixed price with no tax or discounts added.
+  // The audio guide is sold at one fixed price per region with no tax or discounts added.
   const isAudioGuide = product.resource_id === WAITING_LIST_ID;
-  const amountOk = !isAudioGuide || (session.amount_subtotal === product.price && amountPaid === product.price &&
+  const amountOk = !isAudioGuide || (session.amount_subtotal === expected.amount && amountPaid === expected.amount &&
     (session.total_details?.amount_tax ?? 0) === 0 && (session.total_details?.amount_discount ?? 0) === 0);
   if (!itemOk || !currencyOk || amountPaid <= 0 || !amountOk) {
     console.warn("fulfill mismatch", { itemOk, currencyOk, amountOk });
@@ -174,7 +181,7 @@ async function sendReceipt(admin: any, p: {
   try {
     const { data: resource } = await admin.from("resources").select("title").eq("id", p.resourceId).maybeSingle();
     const title = escapeHtml(resource?.title || "Resource");
-    const amountStr = `$${(p.amountPaid / 100).toFixed(2)} ${p.currency.toUpperCase()}`;
+    const amountStr = money(p.amountPaid, p.currency.toUpperCase());
     const accessBlock = `<p>Your resource is now unlocked in your Resource Library.</p>
          <p><a href="https://www.empowereddld.com/hub/resource/${p.resourceId}" style="display:inline-block;background:#5B2D8E;color:#fff;padding:12px 24px;text-decoration:none;border-radius:6px;font-weight:600;">Access Your Resource</a></p>`;
     await admin.functions.invoke("send-email", {

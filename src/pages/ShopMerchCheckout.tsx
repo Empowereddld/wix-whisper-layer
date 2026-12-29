@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatMerchPrice, formatMinor, REGION_COUNTRIES } from "@/lib/merch";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
-import { useCartItemImage, useUnavailableCartItems } from "@/hooks/useMerchProducts";
+import { useCartItemImage, useCartItemPrice, useUnavailableCartItems } from "@/hooks/useMerchProducts";
 import { useMerchCartStore } from "@/stores/merchCartStore";
 import { getCountryOption, useRegionStore } from "@/stores/regionStore";
 
@@ -32,6 +32,7 @@ const ShopMerchCheckout = () => {
   const removeItem = useMerchCartStore((s) => s.removeItem);
   const unavailable = useUnavailableCartItems();
   const imageOf = useCartItemImage();
+  const priceOf = useCartItemPrice();
   const region = useRegionStore((s) => s.countryCode);
   const countries = REGION_COUNTRIES[region];
   const [form, setForm] = useState(EMPTY);
@@ -45,8 +46,8 @@ const ShopMerchCheckout = () => {
   const payload = useMemo(() => ({
     region, items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })), address: { ...form, country: deliveryCountry },
   }), [region, items, form, deliveryCountry]);
-  const subtotal = items.reduce((sum, i) => sum + parseFloat(i.price.amount) * i.quantity, 0);
-  const currency = items[0]?.price.currencyCode ?? getCountryOption(region).currency;
+  const subtotal = items.reduce((sum, i) => sum + parseFloat(priceOf(i).amount) * i.quantity, 0);
+  const currency = (items[0] && priceOf(items[0]).currencyCode) ?? getCountryOption(region).currency;
 
   const change = (key: keyof typeof EMPTY, value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -137,7 +138,7 @@ const ShopMerchCheckout = () => {
                           </button>
                         )}
                       </div>
-                      <p className="text-[14px] font-semibold text-foreground">{formatMerchPrice((parseFloat(item.price.amount) * item.quantity).toFixed(2), item.price.currencyCode)}</p>
+                      <p className="text-[14px] font-semibold text-foreground">{formatMerchPrice((parseFloat(priceOf(item).amount) * item.quantity).toFixed(2), priceOf(item).currencyCode)}</p>
                     </li>
                   ))}
                 </ul>

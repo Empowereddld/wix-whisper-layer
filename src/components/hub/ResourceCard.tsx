@@ -5,6 +5,7 @@ import { GUIDE_PATH, GUIDE_VISIBLE, LISTEN_PATH, WAITING_LIST_ID, waitingListPri
 import listening from "@/assets/waiting-list/listening.webp";
 import SharePopover from "./SharePopover";
 import type { Resource } from "@/hooks/useResources";
+import { useLocalPrice } from "@/hooks/useLocalPrice";
 import { resourcePreviewUrl } from "@/lib/resourcePreview";
 
 const typeIcons: Record<string, React.ElementType> = {
@@ -39,10 +40,6 @@ interface ResourceCardProps {
   isNew?: boolean;
 }
 
-const formatPrice = (cents: number) => {
-  return `$${(cents / 100).toFixed(2)}`;
-};
-
 const ResourceCard = ({
   resource,
   onView,
@@ -59,6 +56,7 @@ const ResourceCard = ({
 }: ResourceCardProps) => {
   const isGuide = resource.id === WAITING_LIST_ID;
   const Icon = isGuide ? Headphones : typeIcons[resource.resource_type] || FileText;
+  const localPrice = useLocalPrice();
   const navigate = useNavigate();
   const location = useLocation();
   const viewResource = () => {
@@ -69,9 +67,8 @@ const ResourceCard = ({
   if (isGuide && !GUIDE_VISIBLE && !isPurchased) return null;
   // A missing or loading catalogue price must never expose a free file action.
   const isPaid = isGuide || (price != null && price > 0);
-  const priceLabel = isGuide
-    ? waitingListPriceLabel(price, currency) ?? "Audio guide"
-    : price != null && price > 0 ? formatPrice(price) : null;
+  const localLabel = price != null && price > 0 ? localPrice(price, currency).label : null;
+  const priceLabel = isGuide ? (waitingListPriceLabel(price, currency) && localLabel) ?? "Audio guide" : localLabel;
   const isUnlocked = !isPaid || isPurchased;
   const share = (!isGuide || GUIDE_VISIBLE) && (
     <SharePopover resourceId={resource.id} resourceTitle={resource.title} userId={userId} />

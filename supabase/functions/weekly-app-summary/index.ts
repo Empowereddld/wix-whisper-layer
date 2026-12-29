@@ -3,6 +3,7 @@
 // Compares last 7 days vs prior 7 days across signups, waitlist, downloads,
 // purchases, leads, contact form submissions, and top resources.
 
+import { salesTotal } from "../_shared/digitalPrices.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { escapeHtml as escHtml } from "../_shared/html.ts";
 
@@ -135,8 +136,7 @@ Deno.serve(async (req) => {
       .eq("status", "completed")
       .gte("purchased_at", cur.start)
       .lt("purchased_at", cur.end);
-    const revenueCents = (revRows ?? []).reduce((s: number, r: any) => s + (r.amount_paid ?? 0), 0);
-    const revenue = `CA$${(revenueCents / 100).toFixed(2)}`;
+    const revenue = salesTotal(revRows ?? []);
 
     // Top downloads this week
     const { data: dlRows } = await supa

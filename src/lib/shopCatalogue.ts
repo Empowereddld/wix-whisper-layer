@@ -2,6 +2,7 @@ import type { MerchProduct } from "@/lib/merch";
 import { formatMerchPrice, formatMinor, getFirstImage, merchImageUrl } from "@/lib/merch";
 import { getMerchDisplayTitle } from "@/components/merch/MerchProductTitle";
 import { GUIDE_PATH, GUIDE_VISIBLE, WAITING_LIST_ID } from "@/lib/waitingList";
+import { digitalPrice } from "../../supabase/functions/_shared/digitalPrices";
 import guidebookCover from "@/assets/book-parent-guidebook.webp";
 import audioGuideCover from "@/assets/waiting-list/guide.webp";
 import goalBuilder from "@/assets/resource-previews/iep-goal-builder-thumbnail.webp";
@@ -46,7 +47,7 @@ const DIGITAL: Array<{ id: string; category: ShopItem["category"]; type: string;
 const PRINTED_GUIDEBOOK = "parent-guidebook-dan-and-the-paper-airplane";
 
 /** Everything the shop sells, in featured order: storybooks, guides, printables, then merch. */
-export function shopItems(printed: MerchProduct[], digital: DigitalPrice[]): ShopItem[] {
+export function shopItems(printed: MerchProduct[], digital: DigitalPrice[], region = "US"): ShopItem[] {
   const items = printed.map(({ node }): ShopItem => {
     const variants = node.variants.edges.map((e) => e.node);
     const { amount, currencyCode } = node.priceRange.minVariantPrice;
@@ -63,7 +64,9 @@ export function shopItems(printed: MerchProduct[], digital: DigitalPrice[]): Sho
   for (const item of DIGITAL) {
     // No live price means it is not on sale, so it is left out.
     const price = digital.find((p) => p.resource_id === item.id);
-    if (price) items.push({ ...item, price: formatMinor(price.price, price.currency.toUpperCase()), usd: price.price / 100, available: true });
+    if (!price) continue;
+    const local = digitalPrice(price.price, price.currency, region);
+    items.push({ ...item, price: formatMinor(local.amount, local.currency), usd: price.price / 100, available: true });
   }
   const order = SHOP_CATEGORIES.map((c) => c.id as string);
   return items.sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category));

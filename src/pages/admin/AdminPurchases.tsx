@@ -1,3 +1,4 @@
+import { money, salesTotal, usdEquivalent } from "../../../supabase/functions/_shared/digitalPrices";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { downloadSafeCsv } from "@/lib/safeCsv";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -44,7 +45,6 @@ const AdminPurchases = () => {
       const weekPurchases = completed.filter((r) => isAfter(new Date(r.purchased_at), weekStart));
       const monthPurchases = completed.filter((r) => isAfter(new Date(r.purchased_at), monthStart));
 
-      const sum = (arr: typeof completed) => arr.reduce((s, r) => s + (r.amount_paid || 0), 0);
 
       // Last 7 days breakdown for trend
       const last7Days = Array.from({ length: 7 }, (_, i) => {
@@ -58,19 +58,20 @@ const AdminPurchases = () => {
           label: format(day, "EEE"),
           date: format(day, "MMM d"),
           count: dayPurchases.length,
-          revenue: sum(dayPurchases),
+          revenue: salesTotal(dayPurchases),
+          size: dayPurchases.reduce((total, r) => total + usdEquivalent(r), 0),
         };
       });
 
       return {
         rows,
-        totalRevenue: sum(completed),
+        totalRevenue: salesTotal(completed),
         totalPurchases: completed.length,
-        todayRevenue: sum(todayPurchases),
+        todayRevenue: salesTotal(todayPurchases),
         todayCount: todayPurchases.length,
-        weekRevenue: sum(weekPurchases),
+        weekRevenue: salesTotal(weekPurchases),
         weekCount: weekPurchases.length,
-        monthRevenue: sum(monthPurchases),
+        monthRevenue: salesTotal(monthPurchases),
         monthCount: monthPurchases.length,
         last7Days,
       };
@@ -106,17 +107,15 @@ const AdminPurchases = () => {
     accepted: "Email sent", pending: "Email pending", sending: "Sending", failed: "Retrying", gave_up: "Email failed",
   };
 
-  const formatPrice = (cents: number) => `CA$${(cents / 100).toFixed(2)}`;
-
   const exportCSV = () => {
     if (!data?.rows.length) return;
     downloadSafeCsv("purchases.csv", [
       ["Purchase ID", "Customer", "Product", "Amount", "Status", "Date"],
-      ...data.rows.map((r) => [r.id, r.customer_name, r.product_title, formatPrice(r.amount_paid), r.status, format(new Date(r.purchased_at), "yyyy-MM-dd")]),
+      ...data.rows.map((r) => [r.id, r.customer_name, r.product_title, money(r.amount_paid, r.currency.toUpperCase()), r.status, format(new Date(r.purchased_at), "yyyy-MM-dd")]),
     ]);
   };
 
-  const maxDayRevenue = data ? Math.max(...data.last7Days.map((d) => d.revenue), 1) : 1;
+  const maxDayRevenue = data ? Math.max(...data.last7Days.map((d) => d.size), 1) : 1;
 
   return (
     <AdminLayout>
@@ -129,10 +128,10 @@ const AdminPurchases = () => {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <StatsCard title="Today" value={data ? formatPrice(data.todayRevenue) : "—"} icon={DollarSign} subtitle={data ? `${data.todayCount} purchase${data.todayCount !== 1 ? "s" : ""}` : undefined} />
-        <StatsCard title="This Week" value={data ? formatPrice(data.weekRevenue) : "—"} icon={TrendingUp} subtitle={data ? `${data.weekCount} purchase${data.weekCount !== 1 ? "s" : ""}` : undefined} />
-        <StatsCard title="This Month" value={data ? formatPrice(data.monthRevenue) : "—"} icon={Calendar} subtitle={data ? `${data.monthCount} purchase${data.monthCount !== 1 ? "s" : ""}` : undefined} />
-        <StatsCard title="All Time" value={data ? formatPrice(data.totalRevenue) : "—"} icon={DollarSign} subtitle={data ? `${data.totalPurchases} total purchase${data.totalPurchases !== 1 ? "s" : ""}` : undefined} />
+        <StatsCard title="Today" value={data ? data.todayRevenue : "—"} icon={DollarSign} subtitle={data ? `${data.todayCount} purchase${data.todayCount !== 1 ? "s" : ""}` : undefined} />
+        <StatsCard title="This Week" value={data ? data.weekRevenue : "—"} icon={TrendingUp} subtitle={data ? `${data.weekCount} purchase${data.weekCount !== 1 ? "s" : ""}` : undefined} />
+        <StatsCard title="This Month" value={data ? data.monthRevenue : "—"} icon={Calendar} subtitle={data ? `${data.monthCount} purchase${data.monthCount !== 1 ? "s" : ""}` : undefined} />
+        <StatsCard title="All Time" value={data ? data.totalRevenue : "—"} icon={DollarSign} subtitle={data ? `${data.totalPurchases} total purchase${data.totalPurchases !== 1 ? "s" : ""}` : undefined} />
       </div>
 
       {/* 7-day mini chart */}
@@ -142,14 +141,14 @@ const AdminPurchases = () => {
           <div className="flex items-end gap-2 h-24">
             {data.last7Days.map((day) => (
               <div key={day.date} className="flex-1 flex flex-col items-center gap-1">
-                <span className="text-[10px] text-muted-foreground">{day.revenue > 0 ? formatPrice(day.revenue) : ""}</span>
+                <span className="text-[10px] text-muted-foreground">{day.size > 0 ? day.revenue : ""}</span>
                 <div
                   className="w-full bg-primary/20 rounded-t transition-all relative group"
-                  style={{ height: `${Math.max((day.revenue / maxDayRevenue) * 100, 4)}%` }}
+                  style={{ height: `${Math.max((day.size / maxDayRevenue) * 100, 4)}%` }}
                 >
                   <div
                     className="absolute bottom-0 left-0 right-0 bg-primary rounded-t"
-                    style={{ height: `${Math.max((day.revenue / maxDayRevenue) * 100, day.revenue > 0 ? 20 : 4)}%` }}
+                    style={{ height: `${Math.max((day.size / maxDayRevenue) * 100, day.size > 0 ? 20 : 4)}%` }}
                   />
                 </div>
                 <span className="text-[10px] text-muted-foreground">{day.label}</span>
@@ -198,7 +197,7 @@ const AdminPurchases = () => {
                   <TableCell className="font-mono text-xs">{r.id.slice(0, 8)}…</TableCell>
                   <TableCell>{r.user_id ? r.customer_name : (r.customer_email || "Guest")}</TableCell>
                   <TableCell>{r.product_title}</TableCell>
-                  <TableCell>{formatPrice(r.amount_paid)}</TableCell>
+                  <TableCell>{money(r.amount_paid, r.currency.toUpperCase())}</TableCell>
                   <TableCell>{format(new Date(r.purchased_at), "MMM d, yyyy")}</TableCell>
                   <TableCell>
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${r.status === "completed" ? "bg-emerald-100 text-emerald-700" : r.status === "refunded" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"}`}>

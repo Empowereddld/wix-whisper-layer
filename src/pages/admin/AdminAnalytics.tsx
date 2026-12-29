@@ -1,3 +1,4 @@
+import { salesTotal, usdEquivalent } from "../../../supabase/functions/_shared/digitalPrices";
 import { useState } from "react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { useQuery } from "@tanstack/react-query";
@@ -65,14 +66,14 @@ const AdminAnalytics = () => {
       // Revenue data
       const allPurchases = purchasesRes.data || [];
       const completedPurchases = allPurchases.filter((p) => p.status === "completed");
-      const totalRevenue = completedPurchases.reduce((s, p) => s + (p.amount_paid || 0), 0);
+      const totalRevenue = salesTotal(completedPurchases);
 
       const now = new Date();
       const thisMonthPurchases = completedPurchases.filter((p) => {
         const d = new Date(p.purchased_at);
         return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
       });
-      const monthRevenue = thisMonthPurchases.reduce((s, p) => s + (p.amount_paid || 0), 0);
+      const monthRevenue = salesTotal(thisMonthPurchases);
 
       // Revenue by product
       const { data: products } = await supabase.from("products").select("id, resource_id");
@@ -82,7 +83,7 @@ const AdminAnalytics = () => {
       const revenueByProduct: Record<string, number> = {};
       completedPurchases.forEach((p) => {
         const title = resMap[p.resource_id] || "Unknown";
-        revenueByProduct[title] = (revenueByProduct[title] || 0) + (p.amount_paid || 0);
+        revenueByProduct[title] = (revenueByProduct[title] || 0) + usdEquivalent(p);
       });
       const revenueChart = Object.entries(revenueByProduct)
         .sort(([, a], [, b]) => b - a)
@@ -95,8 +96,6 @@ const AdminAnalytics = () => {
       return { signupsChart, downloadsChart, roleChart, totalRevenue, monthRevenue, revenueChart, refundRate, totalOrders: allPurchases.length };
     },
   });
-
-  const fmtPrice = (cents: number) => `CA$${(cents / 100).toFixed(2)}`;
 
   return (
     <AdminLayout>
@@ -113,8 +112,8 @@ const AdminAnalytics = () => {
 
       {/* Revenue Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-        <StatsCard title="Total Revenue" value={data ? fmtPrice(data.totalRevenue) : "—"} icon={DollarSign} />
-        <StatsCard title="This Month" value={data ? fmtPrice(data.monthRevenue) : "—"} icon={TrendingUp} />
+        <StatsCard title="Total Revenue" value={data ? data.totalRevenue : "—"} icon={DollarSign} />
+        <StatsCard title="This Month" value={data ? data.monthRevenue : "—"} icon={TrendingUp} />
         <StatsCard title="Total Orders" value={data?.totalOrders?.toString() ?? "—"} icon={UsersIcon} />
         <StatsCard title="Refund Rate" value={data ? `${data.refundRate}%` : "—"} icon={Download} />
       </div>
@@ -141,7 +140,7 @@ const AdminAnalytics = () => {
 
           {/* Revenue by product */}
           <div className="bg-card rounded-lg border border-border p-5">
-            <h2 className="font-semibold mb-4">Revenue by Product</h2>
+            <h2 className="font-semibold mb-4">Revenue by Product (US dollar value)</h2>
             {data?.revenueChart?.length ? (
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={data.revenueChart} layout="vertical">

@@ -23,7 +23,6 @@ interface MerchCartStore {
   removeItem: (variantId: string) => Promise<void>;
   clearCart: () => void;
   getItemCount: () => number;
-  getSubtotal: () => number;
 }
 
 /** Drops photo addresses on other hosts from a saved cart before anything can load them. Lines and quantities are kept. */
@@ -61,7 +60,6 @@ export const useMerchCartStore = create<MerchCartStore>()(
       removeItem: async (variantId) => { set({ items: get().items.filter((i) => i.variantId !== variantId) }); },
       clearCart: () => set({ items: [] }),
       getItemCount: () => get().items.reduce((sum, item) => sum + item.quantity, 0),
-      getSubtotal: () => get().items.reduce((sum, item) => sum + parseFloat(item.price.amount) * item.quantity, 0),
     }),
     {
       name: "edld-merch-cart",

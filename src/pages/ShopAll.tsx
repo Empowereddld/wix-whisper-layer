@@ -9,6 +9,7 @@ import BookPicker from "@/components/books/BookPicker";
 import BookCardAddToCart from "@/components/books/BookCardAddToCart";
 import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
 import MerchCartButton from "@/components/merch/MerchCartButton";
+import { useLocalPrice } from "@/hooks/useLocalPrice";
 import { GUIDE_VISIBLE } from "@/lib/waitingList";
 import { BOOKS } from "@/lib/booksCatalogue";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
@@ -23,6 +24,7 @@ const textLink = "inline-flex items-center min-h-11 text-[13px] font-semibold te
 const bookOptionsLink = (handle: string) => ({ search: `?book=${encodeURIComponent(handle)}`, hash: "#order-books" });
 
 const ShopAll = () => {
+  const localPrice = useLocalPrice();
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
@@ -103,7 +105,7 @@ const ShopAll = () => {
                 <p className="text-[14px] md:text-[15px] text-muted-foreground leading-relaxed max-w-[560px] mb-4">
                   A practical companion for parents with conversation prompts, strategies, and confidence-building activities to use alongside Dan and the Paper Airplane.
                 </p>
-                <p className="text-[17px] font-bold text-foreground mb-5">$9.99 USD</p>
+                <p className="text-[17px] font-bold text-foreground mb-5">{localPrice(999).label}</p>
                 <div><Link to="/shop/parent-guidebook" className={primaryButton}>View the Parent Guidebook</Link></div>
               </div>
             </article>

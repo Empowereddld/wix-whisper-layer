@@ -10,13 +10,16 @@ import ScrollToTop from "./components/ScrollToTop";
 import AnnouncementBar from "./components/AnnouncementBar";
 import AnalyticsPrivacy from "./components/AnalyticsPrivacy";
 import { useRegionStore } from "@/stores/regionStore";
-import { detectBuyerCountry } from "@/lib/merch";
+import { detectBuyerCountry, guessBuyerCountry } from "@/lib/merch";
 
 function RegionDetect() {
   useEffect(() => {
     const { hasUserChosen, detectAndSetCountry } = useRegionStore.getState();
     if (hasUserChosen) return;
-    detectAndSetCountry(detectBuyerCountry());
+    const firstVisit = !useRegionStore.persist.getOptions().storage?.getItem("empowered-region");
+    if (firstVisit) detectAndSetCountry(guessBuyerCountry());
+    // Ignored if the visitor picks a region themselves in the meantime.
+    detectBuyerCountry().then((country) => { if (country) detectAndSetCountry(country); });
   }, []);
   return null;
 }

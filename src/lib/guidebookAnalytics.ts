@@ -1,3 +1,4 @@
+import { DIGITAL_CURRENCIES } from "../../supabase/functions/_shared/digitalPrices";
 import { analyticsAllowed } from "./analyticsConsent";
 
 export const GUIDEBOOK_ID = "1d54403b-1185-46dd-8307-b918a731e580";
@@ -110,12 +111,12 @@ export function trackGuidebookVisit() {
   if (event("page_view", { page_path: "/shop/parent-guidebook" })) lastPage = page;
 }
 
-export function trackGuidebookCheckout(redirect: () => void) {
+export function trackGuidebookCheckout(redirect: () => void, price = { amount: 999, currency: "USD" }) {
   // Checkout has actually returned a Stripe URL; a failed button click is not a start.
   let redirected = false;
   const once = () => { if (!redirected) { redirected = true; redirect(); } };
   const fallback = window.setTimeout(once, 1000);
-  event("begin_checkout", { currency: "USD", value: 9.99, items: [{ ...item, price: 9.99 }] }, () => {
+  event("begin_checkout", { currency: price.currency, value: price.amount / 100, items: [{ ...item, price: price.amount / 100 }] }, () => {
     clearTimeout(fallback); once();
   });
 }
@@ -123,13 +124,13 @@ export function trackGuidebookCheckout(redirect: () => void) {
 export type VerifiedPurchase = { transaction_id: string; resource_id: string; currency: string; value: number };
 export function trackVerifiedGuidebookPurchase(payload: unknown) {
   const p = payload as Partial<VerifiedPurchase> | null;
-  if (!p || p.resource_id !== GUIDEBOOK_ID || p.currency !== "USD" ||
+  if (!p || p.resource_id !== GUIDEBOOK_ID || !DIGITAL_CURRENCIES.includes(p.currency ?? "") ||
       typeof p.value !== "number" || !Number.isFinite(p.value) || p.value <= 0 ||
       typeof p.transaction_id !== "string" || !/^guidebook_[a-f0-9]{64}$/.test(p.transaction_id)) return false;
   const key = `edld_ga_purchase_${p.transaction_id}`;
   try { if (localStorage.getItem(key)) return false; } catch { /* GA transaction ID still deduplicates */ }
   if (sent.has(key)) return false;
-  if (!event("purchase", { transaction_id: p.transaction_id, currency: "USD", value: p.value, items: [{ ...item, price: p.value }] })) return false;
+  if (!event("purchase", { transaction_id: p.transaction_id, currency: p.currency, value: p.value, items: [{ ...item, price: p.value }] })) return false;
   sent.add(key);
   try { localStorage.setItem(key, "sent"); } catch { /* GA transaction ID still deduplicates */ }
   return true;

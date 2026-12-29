@@ -43,15 +43,40 @@ export const REGION_COUNTRIES: Record<RegionCode, string[]> = {
   CA: ["CA"], US: ["US"], GB: ["GB"], IE: [...EU_ISO_CODES].sort(), AU: ["AU"], NZ: ["NZ"],
 };
 
-/** Best first guess of the visitor's region from their browser language; they can change it any time. */
-export function detectBuyerCountry(): RegionCode {
-  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
-    const iso = (tag || "").split("-")[1]?.toUpperCase();
-    if (!iso) continue;
-    if (iso === "CA" || iso === "US" || iso === "GB" || iso === "AU" || iso === "NZ") return iso;
-    if (EU_ISO_CODES.has(iso)) return "IE";
+const regionFor = (iso: string): RegionCode | null =>
+  EU_ISO_CODES.has(iso) ? "IE" : iso in REGION_COUNTRIES ? (iso as RegionCode) : null;
+
+// The clock is a better clue than the language: many people in Canada use a browser set to US English.
+const ZONES: Array<[RegionCode, RegExp]> = [
+  ["CA", /^(Canada\/|America\/(Toronto|Montreal|Vancouver|Edmonton|Calgary|Winnipeg|Halifax|St_Johns|Regina|Moncton|Whitehorse|Yellowknife|Iqaluit|Thunder_Bay|Glace_Bay|Goose_Bay|Swift_Current|Dawson|Fort_Nelson|Inuvik|Cambridge_Bay|Rankin_Inlet|Resolute|Blanc-Sablon|Creston|Atikokan|Dawson_Creek)$)/],
+  ["GB", /^Europe\/(London|Belfast)$/], ["AU", /^Australia\//], ["NZ", /^Pacific\/(Auckland|Chatham)$/],
+];
+
+/** Instant guess from the browser's clock and language, used until the network answers or when it cannot. */
+export function guessBuyerCountry(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone, languages = navigator.languages?.length ? navigator.languages : [navigator.language]): RegionCode {
+  const zone = ZONES.find(([, pattern]) => pattern.test(timeZone ?? ""));
+  if (zone) return zone[0];
+  for (const tag of languages) {
+    const region = regionFor((tag || "").split("-")[1]?.toUpperCase() ?? "");
+    if (region) return region;
   }
   return "US";
+}
+
+/** The country the visitor is connecting from, answered by the site's own network. Null when it cannot tell. */
+export async function detectBuyerCountry(): Promise<RegionCode | null> {
+  const abort = new AbortController(), timer = setTimeout(() => abort.abort(), 3000);
+  try {
+    const response = await fetch("/cdn-cgi/trace", { signal: abort.signal });
+    const iso = (await response.text()).match(/^loc=([A-Z]{2})$/m)?.[1];
+    if (!iso || iso === "XX") return null;
+    // Countries without their own prices see US dollars.
+    return regionFor(iso) ?? "US";
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export function formatMerchPrice(amount: string, currencyCode: string) {

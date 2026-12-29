@@ -13,8 +13,9 @@ describe("verified guidebook purchase payload", () => {
     expect(first?.currency).toBe("USD");
     expect(JSON.stringify(first)).not.toContain("cs_live");
   });
-  it("does not measure CAD or unrelated products as guidebook purchases", async () => {
-    expect(await guidebookMeasurement("session", "1d54403b-1185-46dd-8307-b918a731e580", "cad", 999)).toBeUndefined();
+  it("measures local-currency sales in the currency paid, never unsupported currencies or unrelated products as guidebook purchases", async () => {
+    expect(await guidebookMeasurement("session", "1d54403b-1185-46dd-8307-b918a731e580", "cad", 1399)).toMatchObject({ currency: "CAD", value: 13.99 });
+    expect(await guidebookMeasurement("session", "1d54403b-1185-46dd-8307-b918a731e580", "jpy", 999)).toBeUndefined();
     expect(await guidebookMeasurement("session", "other", "usd", 999)).toBeUndefined();
   });
 });

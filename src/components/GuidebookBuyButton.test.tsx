@@ -18,11 +18,11 @@ describe("existing guidebook checkout wiring", () => {
     await waitFor(() => expect(mocks.track).toHaveBeenCalledTimes(1));
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
     expect(mocks.invoke).toHaveBeenCalledWith("create-checkout", {
-      body: { resource_id: "1d54403b-1185-46dd-8307-b918a731e580" },
+      body: { resource_id: "1d54403b-1185-46dd-8307-b918a731e580", region: "US" },
     });
     fireEvent.click(screen.getByRole("button"));
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
-    expect(mocks.track).toHaveBeenCalledWith(expect.any(Function));
+    expect(mocks.track).toHaveBeenCalledWith(expect.any(Function), expect.objectContaining({ amount: 999, currency: "USD" }));
   });
 
   it("does not track a failed checkout and allows retry", async () => {

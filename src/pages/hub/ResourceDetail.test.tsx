@@ -29,7 +29,7 @@ describe("recommended paid-resource selection", () => {
     expect(within(dialog).getByRole("button", { name: /Purchase for \$9\.99/ })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, hidden: true }).textContent).toBe(current.title);
     fireEvent.click(within(dialog).getByRole("button", { name: /Purchase for \$9\.99/ }));
-    await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("create-checkout", { body: { resource_id: recommended.id } }));
+    await waitFor(() => expect(mocks.invoke).toHaveBeenCalledWith("create-checkout", { body: { resource_id: recommended.id, region: "US" } }));
     expect(mocks.invoke).toHaveBeenCalledTimes(1);
     expect(product.price).toBe(999);
   });

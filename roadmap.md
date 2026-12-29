@@ -299,3 +299,4 @@
 - [x] Corrected closure change prepared and tested in an isolated database; original left untouched for comparison.
 - [x] Owner approved: rejected 0023 switched off, corrected change applied once (registration closed 2026-12-17 03:22:27 UTC), 18 Story Pros functions deployed, read-only checks passed, members unchanged.
 - [ ] Closing action (ends point earning, starts 14-day grace) awaits separate owner approval; not run.
+- [x] Digital items charge real local prices (Dec 29 2026, owner request): no estimates. Live once published; a real local-currency payment is still untested.

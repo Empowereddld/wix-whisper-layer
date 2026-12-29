@@ -43,3 +43,4 @@
 - Email-queue RPCs run only as service_role; `increment_download_count` counts only signed-in callers once per resource/hour (`download_count_ledger`); `send-email` templates send only to the verified recipient with one uniform public reply, so queues, counts and form presence cannot be abused.
 - `has_role` answers others' roles only for service_role/DB/admins; verification resends share a per-member daily cap; referral clicks credit at most 3 members per network daily (points unchanged).
 - Email/resend/referral-click limits use atomic, fail-closed claims; Unicode-safe email text bounds prevent races and injection.
+- Digital items keep one USD base price; other regions are charged the fixed price from `_shared/digitalPrices.ts`, imported by both the storefront and `create-checkout`, and fulfilment checks the amount stamped at checkout, so shown and charged prices cannot differ. Sales in different currencies are never summed.

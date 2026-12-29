@@ -15,7 +15,7 @@ export const COUNTRY_OPTIONS: CountryOption[] = [
   { code: "GB", label: "United Kingdom", currency: "GBP" },
   { code: "IE", label: "European Union", currency: "EUR" },
   { code: "AU", label: "Australia", currency: "AUD" },
-  { code: "NZ", label: "New Zealand", currency: "NZD" },
+  { code: "NZ", label: "New Zealand", currency: "AUD" },
 ];
 
 interface RegionStore {
