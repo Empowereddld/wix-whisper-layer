@@ -16,6 +16,9 @@ import BooksFaqSection from "@/components/books/BooksFaqSection";
 import ContinueExploringSection from "@/components/books/ContinueExploringSection";
 import { BOOKS_FAQ } from "@/components/books/booksFaq";
 import coverGuide from "@/assets/book-parent-guidebook.webp";
+import BookPicker from "@/components/books/BookPicker";
+import MerchCartDrawer from "@/components/merch/MerchCartDrawer";
+import MerchCartButton from "@/components/merch/MerchCartButton";
 import { BOOKS } from "@/lib/booksCatalogue";
 
 const PAGE_URL = `${BASE_URL}/shop/books`;
@@ -124,6 +127,7 @@ const Books = () => {
       <main className="flex-1">
         <BooksHero />
         <BooksIntro />
+        <BookPicker />
         <MoreThanAStorySection />
         <BooksGroupHeading title="Living Life with DLD Storybooks" />
         <BookDanSection />
@@ -138,6 +142,8 @@ const Books = () => {
         <ChoosePathCTA />
       </main>
       <Footer />
+      <MerchCartDrawer />
+      <MerchCartButton />
     </div>
   );
 };
