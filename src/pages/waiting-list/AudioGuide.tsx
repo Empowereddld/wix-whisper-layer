@@ -152,9 +152,6 @@ export default function AudioGuide() {
               </p>
             </details>
           ))}
-          <p className="fine">
-            Written by Jinean Cheng and Camesha Russell. Narrated by Lulu, an AI voice from ElevenLabs.
-          </p>
         </section>
         <section className="copy printshow">
           <div className="kicker">Included with your audio</div>
