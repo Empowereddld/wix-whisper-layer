@@ -3,6 +3,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { LISTEN_PATH, WAITING_LIST_ID } from "@/lib/waitingList";
+import { safeResourceReturn } from "@/lib/resourceReturn";
 import Listen from "./Listen";
 import { readAccess } from "./access";
 
@@ -24,7 +25,7 @@ afterEach(() => {
 it("opens a personal link pasted into the existing recovery tab and clears the address", async () => {
   history.replaceState(null, "", LISTEN_PATH);
   render(<MemoryRouter><HelmetProvider><Listen /></HelmetProvider></MemoryRouter>);
-  expect(await screen.findByText("Find your audio guide")).toBeInTheDocument();
+  expect(await screen.findByText("Let’s get you back to your guide")).toBeInTheDocument();
 
   function openFragment(fragment: string) {
     act(() => {
@@ -40,6 +41,27 @@ it("opens a personal link pasted into the existing recovery tab and clears the a
   openFragment("#t=" + pass);
   expect(await screen.findByText("Guest player")).toBeInTheDocument();
   expect(readAccess().pass).toBe(pass);
+});
+
+it("returns members to the player and keeps guest recovery private and correctable", async () => {
+  history.replaceState(null, "", LISTEN_PATH);
+  invoke.mockResolvedValue({ data: { ok: true } });
+  render(<MemoryRouter><HelmetProvider><Listen /></HelmetProvider></MemoryRouter>);
+  const login = await screen.findByRole("link", { name: "Open My Library" });
+  expect(login).toHaveAttribute("href", "/hub/login?next=" + encodeURIComponent(LISTEN_PATH));
+  expect(safeResourceReturn(LISTEN_PATH)).toBe(LISTEN_PATH);
+  for (const extension of ["#t=" + link, "?session_id=secret", "/../admin", "//external"])
+    expect(safeResourceReturn(LISTEN_PATH + extension)).toBeNull();
+  expect(screen.queryByText("Try again")).toBeNull();
+  const email = "parent@example.invalid";
+  fireEvent.change(screen.getByLabelText("Email used at checkout"), { target: { value: email } });
+  fireEvent.click(screen.getByRole("button", { name: "Email me a listening link" }));
+  expect(await screen.findByRole("status")).toHaveTextContent(/If there’s a guest purchase/);
+  expect(invoke).toHaveBeenCalledWith("recover-audio-guide", { body: { email } });
+  expect(invoke).toHaveBeenCalledTimes(1);
+  expect(location.href + JSON.stringify(sessionStorage)).not.toContain(email);
+  fireEvent.click(screen.getByText("Use a different email"));
+  expect(screen.getByLabelText("Email used at checkout")).toHaveValue(email);
 });
 
 const checkout = () => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { WAITING_LIST_ID } from "@/lib/waitingList";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -53,28 +53,53 @@ export function useProducts() {
 }
 
 export function usePurchases(userId?: string) {
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [result, setResult] = useState<{
+    userId: string;
+    purchases: Purchase[];
+    guide: "owned" | "none" | "unknown";
+  }>();
+  const request = useRef(0);
 
   const fetchPurchases = useCallback(async () => {
-    if (!userId) { setLoading(false); return; }
-    const { data } = await supabase
-      .from("purchases")
-      .select("*")
-      .eq("user_id", userId)
-      .eq("status", "completed");
-    if (data) setPurchases(data as Purchase[]);
-    setLoading(false);
+    const current = ++request.current;
+    if (!userId) { setResult(undefined); return; }
+    let purchases: Purchase[] = [];
+    let guide: "owned" | "none" | "unknown" = "unknown";
+    try {
+      const { data } = await supabase.from("purchases").select("*")
+        .eq("user_id", userId).eq("status", "completed");
+      if (current !== request.current) return;
+      purchases = (data as Purchase[] | null) ?? [];
+      if (purchases.some((p) => p.user_id === userId && p.resource_id === WAITING_LIST_ID && p.access_status === "active")) {
+        guide = "owned";
+      } else {
+        // Guest orders stay private. Never query orders by an email from the browser.
+        const check = await supabase.functions.invoke("generate-download-url", {
+          body: { resource_id: WAITING_LIST_ID, check_access: true },
+        });
+        if (!check.error && typeof check.data?.has_access === "boolean")
+          guide = check.data.has_access ? "owned" : "none";
+      }
+    } catch {
+      // A failed check must not invite an existing buyer to pay again.
+    }
+    if (current === request.current) setResult({ userId, purchases, guide });
   }, [userId]);
 
-  useEffect(() => { fetchPurchases(); }, [fetchPurchases]);
+  useEffect(() => {
+    void fetchPurchases();
+    return () => { request.current++; };
+  }, [fetchPurchases]);
 
-  const purchasedResourceIds = useMemo(
-    () => new Set(purchases
-      .filter((p) => p.resource_id !== WAITING_LIST_ID || (p.user_id === userId && p.access_status === "active"))
-      .map((p) => p.resource_id)),
-    [purchases, userId]
-  );
-
-  return { purchases, purchasedResourceIds, loading, refetch: fetchPurchases };
+  const active = userId && result?.userId === userId ? result : undefined;
+  const purchasedResourceIds = useMemo(() => {
+    const ids = new Set(active?.purchases.map((p) => p.resource_id));
+    if (active?.guide === "owned") ids.add(WAITING_LIST_ID);
+    else ids.delete(WAITING_LIST_ID);
+    return ids;
+  }, [active]);
+  return {
+    purchases: active?.purchases ?? [], purchasedResourceIds, loading: !!userId && !active,
+    guideCheckFailed: active?.guide === "unknown", refetch: fetchPurchases,
+  };
 }

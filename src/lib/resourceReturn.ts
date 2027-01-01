@@ -1,5 +1,9 @@
+import { LISTEN_PATH } from "./waitingList";
+
 const KEY = "resource-library-return";
 export function safeResourceReturn(value: string | null | undefined): string | null {
+  // Only the bare player route may survive sign-in. Never carry a pass or a checkout session.
+  if (value === LISTEN_PATH) return value;
   if (!value || !/^\/hub(?:\?[^#]*|\/resource\/[0-9a-f-]+(?:\?[^#]*)?)?$/i.test(value)) return null;
   return value;
 }

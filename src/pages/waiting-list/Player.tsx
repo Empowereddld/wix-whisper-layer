@@ -1,4 +1,7 @@
-import { type ReactNode, useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
+import { authPath } from "@/lib/resourceReturn";
+import { LISTEN_PATH } from "@/lib/waitingList";
 import {
   Files,
   ListMusic,
@@ -18,7 +21,7 @@ import Transcript from "./Transcript";
 import { deliverResourceFile } from "@/lib/resourceFile";
 import guide from "@/assets/waiting-list/guide.webp";
 import workbook from "@/assets/waiting-list/workbook.webp";
-import { authorize } from "./access";
+import { authorize, GuideAccessRequired } from "./access";
 import { episodes, time, number } from "./episodes";
 import { Wave } from "./Wave";
 
@@ -46,7 +49,9 @@ function readPosition() {
   return { index: 0, seconds: 0, rate: 1 };
 }
 
-export default function Player({ pass, recovery }: { pass: string | null; recovery: ReactNode }) {
+type Props = { pass: string | null; guestOnly: boolean; onAccessDenied: () => void };
+
+export default function Player({ pass, guestOnly, onAccessDenied }: Props) {
   const [initial] = useState(readPosition);
   const [index, setIndex] = useState(initial.index);
   const [seconds, setSeconds] = useState(initial.seconds);
@@ -94,8 +99,10 @@ export default function Player({ pass, recovery }: { pass: string | null; recove
         if (auto.current) play(a);
         auto.current = false;
       })
-      .catch(() => {
-        if (active) setFailure(true);
+      .catch((error) => {
+        if (!active) return;
+        if (error instanceof GuideAccessRequired) onAccessDenied();
+        else setFailure(true);
       });
     return () => {
       active = false;
@@ -103,7 +110,7 @@ export default function Player({ pass, recovery }: { pass: string | null; recove
       a.removeAttribute("src");
       a.load();
     };
-  }, [index, pass, retry]);
+  }, [index, pass, retry, onAccessDenied]);
 
   function select(i: number) {
     if (i < 0 || i >= episodes.length) return;
@@ -196,13 +203,13 @@ export default function Player({ pass, recovery }: { pass: string | null; recove
         }}
       />
       {failure ? (
-        <>
-          <p role="alert">We couldn’t open the audio. Check your connection or use your purchase email.</p>
+        <div className="playback-problem">
+          <p role="alert">We couldn’t load this episode. Check your connection and try again.</p>
           <button className="cta" onClick={() => setRetry((x) => x + 1)}>
             Try again
           </button>
-          {recovery}
-        </>
+          <a href="mailto:hello@empowereddld.com">Contact Empowered DLD</a>
+        </div>
       ) : !loaded ? (
         <p role="status">Opening episode {index + 1}…</p>
       ) : (
@@ -210,7 +217,10 @@ export default function Player({ pass, recovery }: { pass: string | null; recove
           <section className="player" aria-label="Audio player">
             <div className="landscape" />
             <div className="console">
-              <div className="label">Episode {index + 1} of 10</div>
+              <div className="label">
+                Episode {index + 1} of 10
+                {!playing && seconds >= 1 && <span> · Resume at {time(seconds)}</span>}
+              </div>
               <h2 aria-live="polite">{ep.title}</h2>
               <div className="wave">
                 <span id="audioWave">
@@ -360,6 +370,13 @@ export default function Player({ pass, recovery }: { pass: string | null; recove
           <p className="fine">
             Your place is saved in this browser. To listen offline, select an episode and tap Save MP3.
           </p>
+          {guestOnly && (
+            <p className="library-invite">
+              Want this guide in My Library? <Link to={authPath("/hub/login", LISTEN_PATH)}>Sign in</Link> or{" "}
+              <Link to={authPath("/hub/signup", LISTEN_PATH)}>create a free account</Link> and verify the email
+              you used at checkout. You can always keep listening with your email link.
+            </p>
+          )}
         </>
       )}
       {transcript && !failure && (

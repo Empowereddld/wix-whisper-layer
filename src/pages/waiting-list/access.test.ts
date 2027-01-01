@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WAITING_LIST_ID, LISTEN_PATH } from "@/lib/waitingList";
-import { readAccess, storePass, authorize, verifyPurchase } from "./access";
+import { readAccess, storePass, authorize, verifyPurchase, GuideAccessRequired } from "./access";
 
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({
@@ -14,6 +14,14 @@ beforeEach(() => {
   history.replaceState(null, "", LISTEN_PATH);
 });
 describe("waiting list access", () => {
+  it.each([401, 403])("requests recovery only for access failures (%s)", async (status) => {
+    invoke.mockResolvedValue({ error: { context: { status } } });
+    await expect(authorize("01.mp3", token)).rejects.toBeInstanceOf(GuideAccessRequired);
+  });
+  it.each([429, 503, undefined])("keeps a retry available for temporary failures (%s)", async (status) => {
+    invoke.mockResolvedValue({ error: { context: { status } } });
+    await expect(authorize("01.mp3", token)).rejects.not.toBeInstanceOf(GuideAccessRequired);
+  });
   it("keeps a guest link separate from the original guidebook and only in this tab", () => {
     sessionStorage.setItem("gb_access_pass", "original");
     expect(readAccess().pass).toBeNull();

@@ -2,6 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { memberHasActivePurchase } from "../_shared/memberPurchaseAccess.ts";
+import { type AudioMember, verifiedGuestAudioPurchase } from "../_shared/guestAudioPurchase.ts";
 import { verifyAccessToken } from "../_shared/guidebookAccess.ts";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
 import { WAITING_LIST_ID } from "../_shared/waitingList.ts";
@@ -33,10 +34,9 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // The only alternative to a verified member is an exact, revocable guest
-    // purchase for this bundle. Never use customer email as proof of ownership.
+    // A guest pass and a server-verified account are separate access paths.
     const guest = isBundle && body.access_token != null;
-    let userId: string | undefined;
+    let member: AudioMember | undefined;
     if (!guest) {
       const authHeader = req.headers.get("Authorization");
       if (!authHeader) return json({ error: "Unauthorized" }, 401);
@@ -44,11 +44,22 @@ Deno.serve(async (req) => {
         global: { headers: { Authorization: authHeader } },
       });
       const { data: { user }, error: authError } = await userClient.auth.getUser();
+      if (isBundle && authError && (!authError.status || authError.status >= 500))
+        return json({ error: "Access check unavailable" }, 503);
       if (authError || !user) return json({ error: "Unauthorized" }, 401);
-      userId = user.id;
+      member = user;
     }
 
     if (isBundle) {
+      const hasAccess = async () => !!member && (
+        await memberHasActivePurchase(admin, member.id, WAITING_LIST_ID) ||
+        await verifiedGuestAudioPurchase(admin, member)
+      );
+      // The library gets only a boolean, never an order, pass or signed URL.
+      if (body.check_access === true) {
+        if (guest) return json({ error: "Sign in required" }, 401);
+        return json({ has_access: await hasAccess() });
+      }
       const media = waitingListMedia(body.asset, body.download);
       if (!media) return json({ error: "Invalid asset" }, 400);
       if (guest) {
@@ -62,7 +73,7 @@ Deno.serve(async (req) => {
           .eq("id", pass.purchaseId).maybeSingle();
         if (error) return json({ error: "Access check unavailable" }, 500);
         if (!grantsGuestMedia(data, pass)) return json({ error: "Access required" }, 403);
-      } else if (!userId || !await memberHasActivePurchase(admin, userId, WAITING_LIST_ID)) {
+      } else if (!await hasAccess()) {
         return json({ error: "Purchase required" }, 403);
       }
       const { data, error } = await admin.storage.from("resources-private")
@@ -71,6 +82,7 @@ Deno.serve(async (req) => {
       return json({ url: data.signedUrl, expires_in: media.ttl });
     }
 
+    const userId = member?.id;
     if (!userId) return json({ error: "Unauthorized" }, 401);
     if (typeof resource_id !== "string" || !UUID_RE.test(resource_id)) {
       return json({ error: "resource_id required" }, 400);

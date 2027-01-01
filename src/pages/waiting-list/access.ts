@@ -47,6 +47,8 @@ export async function verifyPurchase(session: string) {
   } as const;
 }
 
+export class GuideAccessRequired extends Error {}
+
 export async function authorize(asset: string, pass: string | null, download = false) {
   const { data, error } = await supabase.functions.invoke("generate-download-url", {
     body: {
@@ -56,6 +58,8 @@ export async function authorize(asset: string, pass: string | null, download = f
       ...(pass ? { access_token: pass } : {}),
     },
   });
+  if (error?.context?.status === 401 || error?.context?.status === 403)
+    throw new GuideAccessRequired("Listening link or sign-in required");
   if (error || !data?.url)
     throw new Error("Could not open this file. Please check your access link and try again.");
   return { url: String(data.url), refreshAt: Date.now() + Math.max(1, Number(data.expires_in) - 60) * 1000 };

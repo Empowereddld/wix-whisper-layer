@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import SEOHead from "@/components/SEOHead";
 import { Clock, Files, Headphones, ShieldCheck, ArrowRight } from "lucide-react";
 import { toast } from "sonner";
@@ -16,18 +16,23 @@ import guide from "@/assets/waiting-list/guide.webp";
 import workbook from "@/assets/waiting-list/workbook.webp";
 import founders from "@/assets/founders-circle.webp";
 import SamplePlayer from "./SamplePlayer";
+import { readAccess } from "./access";
 import { episodes, time, number } from "./episodes";
 import "./waiting.css";
 import "./landing-details.css";
 
 export default function AudioGuide() {
   const { user, loading } = useAuth();
+  const navigate = useNavigate();
+  // A previously opened link is a shortcut, never proof of access. The player
+  // validates the pass again and clears it if the link is no longer valid.
+  const [returningGuest] = useState(() => !location.hash && !!readAccess().pass);
   const { priceMap, loading: pricing } = useProducts();
-  const { purchasedResourceIds, loading: checking } = usePurchases(user?.id);
+  const { purchasedResourceIds, loading: checking, guideCheckFailed, refetch } = usePurchases(user?.id);
   const localPrice = useLocalPrice();
   const region = useRegionStore((s) => s.countryCode);
   const product = priceMap[WAITING_LIST_ID];
-  const owns = purchasedResourceIds.has(WAITING_LIST_ID);
+  const canReturn = returningGuest || purchasedResourceIds.has(WAITING_LIST_ID);
   const [redirecting, setRedirecting] = useState(false);
   async function checkout() {
     setRedirecting(true);
@@ -35,6 +40,10 @@ export default function AudioGuide() {
       const { data, error } = await supabase.functions.invoke("create-checkout", {
         body: { resource_id: WAITING_LIST_ID, region },
       });
+      if (error?.context?.status === 400 && (await error.context.json()).error === "Already purchased") {
+        navigate(LISTEN_PATH);
+        return;
+      }
       if (error || !data?.url || new URL(data.url).origin !== "https://checkout.stripe.com")
         throw new Error();
       window.location.assign(data.url);
@@ -45,10 +54,12 @@ export default function AudioGuide() {
   }
   const priceLabel = waitingListPriceLabel(product?.price, product?.currency) && localPrice(product.price, product.currency).label;
   const ready = !!priceLabel && product.stripe_price_id?.startsWith("price_");
-  const buy = owns ? (
+  const buy = canReturn ? (
     <Link className="cta" to={LISTEN_PATH}>
       Continue listening <ArrowRight />
     </Link>
+  ) : guideCheckFailed ? (
+    <button className="cta" onClick={() => void refetch()}>Check my access again</button>
   ) : (
     <button
       className="cta"
@@ -117,13 +128,14 @@ export default function AudioGuide() {
           </div>
           <SamplePlayer src={import.meta.env.VITE_WAITING_LIST_SAMPLE_URL} />
           {buy}
-          {!owns && ready && (
+          {!canReturn && guideCheckFailed && <p role="alert">We couldn’t check your library. Please try again before buying.</p>}
+          {!canReturn && ready && !guideCheckFailed && (
             <div className="assurance">
               <ShieldCheck />
               One-time purchase <span>·</span> Instant access
             </div>
           )}
-          {!owns && (
+          {!canReturn && (
             <div className="owned">
               Already purchased? <Link to={LISTEN_PATH}>Open my guide</Link>
             </div>
@@ -187,8 +199,9 @@ export default function AudioGuide() {
           <details>
             <summary>Do I need an account?</summary>
             <p>
-              No. After checkout you’ll receive a personal link by email. Save it so you can return on another
-              device. Your listening position stays in the browser you used.
+              No. If you check out as a guest, use the link in your email on any device.
+              Want the guide in My Library? Sign in or create a free account and verify the email
+              you used at checkout. Your listening position stays in the browser you used.
             </p>
           </details>
           <details>

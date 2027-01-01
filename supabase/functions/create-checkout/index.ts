@@ -2,6 +2,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { allow, clientIp } from "../_shared/rateLimit.ts";
 import { digitalPrice } from "../_shared/digitalPrices.ts";
+import { type AudioMember, verifiedGuestAudioPurchase } from "../_shared/guestAudioPurchase.ts";
 import {
   LISTEN_PATH, OVERVIEW_PATH, WAITING_LIST_ID, waitingListOrigin, waitingListOpen, waitingListPriceMatches, waitingListTestInbox,
   AUDIO_CHECKOUT_VERSION, audioCheckoutAppearance, audioSalesSetting,
@@ -45,7 +46,7 @@ Deno.serve(async (req) => {
 
     // Optional auth: a valid token means a signed-in member, otherwise guest.
     const authHeader = req.headers.get("Authorization");
-    let user: { id: string; email?: string } | null = null;
+    let user: AudioMember | null = null;
     if (authHeader) {
       const userClient = createClient(supabaseUrl, supabaseAnonKey, {
         global: { headers: { Authorization: authHeader } },
@@ -102,16 +103,17 @@ Deno.serve(async (req) => {
 
     // Signed-in members cannot buy the same resource twice.
     if (user) {
-      const { data: existing } = await admin
+      const { data: existing, error: lookupError } = await admin
         .from("purchases")
         .select("id")
         .eq("user_id", user.id)
         .eq("resource_id", resource_id)
         .eq("status", "completed")
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (existing) {
+      if (isAudioGuide && lookupError) return json({ error: "Access check unavailable" }, 503);
+      if (existing || (isAudioGuide && await verifiedGuestAudioPurchase(admin, user))) {
         return json({ error: "Already purchased" }, 400);
       }
     }

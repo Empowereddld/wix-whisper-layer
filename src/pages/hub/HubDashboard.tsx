@@ -138,11 +138,13 @@ const HubDashboard = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {/* Keep a route for existing owners even when the listing is unpublished. */}
-        {ownsGuide && !loading && !allResources.some((r) => r.id === WAITING_LIST_ID) && (
-          <Link to={LISTEN_PATH} className="mb-6 inline-flex items-center gap-3 rounded-xl bg-thistle/30 p-4 font-semibold text-midnight">
-            <Headphones aria-hidden="true" className="h-5 w-5 shrink-0" />
-            Continue listening to While You’re on a Waiting List
+        {/* A direct return stays above search and survives library filters. */}
+        {ownsGuide && (
+          <Link to={LISTEN_PATH} className="mb-6 flex max-w-2xl items-center gap-4 rounded-2xl bg-thistle/30 p-4 text-midnight hover:bg-thistle/50">
+            <span className="rounded-full bg-deep-purple p-3 text-white"><Headphones aria-hidden="true" className="h-5 w-5" /></span>
+            <span className="font-semibold">While You’re on a Waiting List
+              <span className="block text-sm text-deep-purple underline underline-offset-4">Continue listening</span>
+            </span>
           </Link>
         )}
 

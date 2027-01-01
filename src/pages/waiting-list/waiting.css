@@ -683,39 +683,146 @@
 .wl .art {
   height: auto;
 }
-.wl #listener,
-.wl .recovery {
+.wl #listener {
   width: 100%;
   max-width: 560px;
   margin: auto;
   padding-bottom: 40px;
 }
-.wl .recovery {
-  padding: 32px 18px;
-  background: var(--soft);
-  border-radius: 20px;
-  margin-top: 15px;
+.wl .return-page {
+  min-height: calc(100dvh - 80px);
+  background: linear-gradient(168deg, var(--cream) 10%, #f6f0ff);
+  padding: clamp(16px, 4vh, 48px) 14px 32px;
 }
-.wl .recovery h2 {
-  font-size: 25px;
+.wl .recovery,
+.wl .playback-problem {
+  max-width: 480px;
+  margin: auto;
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 12px 42px #35245b0a;
 }
-.wl .recovery p {
-  margin: 14px 0;
+.wl .return-cover {
+  background: var(--dark);
+  color: #fff;
+}
+.wl .return-cover .landscape {
+  height: clamp(68px, 23vw, 112px);
+  width: 100%;
+  background-position: center 59%;
+}
+.wl .return-cover h1 {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px 19px;
+  font-size: clamp(16px, 4.7vw, 23px);
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+.wl .return-cover h1 svg {
+  color: var(--sun);
+}
+.wl .return-body,
+.wl .playback-problem {
+  padding: clamp(22px, 5vw, 32px) clamp(16px, 5vw, 36px) 22px;
+}
+.wl .return-body h2 {
+  font-size: clamp(26px, 6vw, 32px);
+  text-wrap: balance;
+}
+.wl .return-body p,
+.wl .playback-problem p {
+  margin: 12px auto 18px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.wl .recovery .cta {
+  white-space: normal;
+  font-size: 16px;
+  min-height: 52px;
+  border-radius: 14px;
+}
+.wl .return-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px 0 16px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.wl .return-divider::before,
+.wl .return-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--line);
+}
+.wl .recovery label {
+  text-align: left;
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
 }
 .wl .recovery input {
+  cursor: text;
   display: block;
-  padding: 12px;
-  border-radius: 10px;
-  border: 1px solid var(--muted);
   width: 100%;
-  margin: 6px 0 16px;
+  padding: 12px 14px;
+  font-size: 16px;
+  font-weight: 400;
+  border-radius: 12px;
+  border: 1px solid #afa4c1;
+  margin: 6px 0 12px;
+}
+.wl .recovery .request-link {
+  background: var(--soft);
+  color: #5931a6;
+  box-shadow: none;
+}
+.wl .return-sent {
+  overflow-wrap: anywhere;
+  background: var(--soft);
+  border-radius: 14px;
+  padding: 14px;
+}
+.wl .return-sent p {
+  margin: 0 auto;
+}
+.wl .return-sent button {
+  color: var(--main);
+  font-weight: 700;
+  min-height: 44px;
+}
+.wl .recovery .return-help {
+  font-size: 14px;
+  margin: 20px auto 0;
+}
+.wl .playback-problem a {
+  display: inline-block;
+  margin-top: 22px;
+}
+.wl .library-invite {
+  border-radius: 14px;
+  margin: 10px auto 0;
+  padding: 14px 20px;
+  background: var(--soft);
+  max-width: 610px;
+  font-size: 14px;
+  text-align: center;
 }
 .wl .copy h3 {
   font-size: 1.2rem;
   font-weight: 700;
 }
 .wl .owned a,
-.wl .recovery a {
+.wl .library-invite a,
+.wl .return-help a,
+.wl .return-sent button {
   text-decoration: underline;
 }
 .wl .hero .cta {
