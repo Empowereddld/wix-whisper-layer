@@ -172,9 +172,10 @@ export default function AudioGuide() {
             <img src={guide} alt="Parent guide cover" />
             <img src={workbook} alt="Workbook cover" />
           </div>
+          <p>Read along with the 67-page guide as you listen.</p>
           <p>
-            The full 67-page guide follows the audio. You can also print the workbook on its own, from a note
-            for your child’s teacher to questions for assessment day.
+            The workbook includes a note you can fill in for your child’s teacher and space to jot down
+            questions for assessment day.
           </p>
         </section>
         <section className="copy author">

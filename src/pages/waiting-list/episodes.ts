@@ -9,6 +9,11 @@ export const episodes = [
     title: "Understanding What’s Happening",
     duration: 680,
     summary: "What DLD is and how it may show up at school age.",
+    handout: {
+      title: "Could it be DLD?",
+      subtitle: "Common Red Flags Checklist",
+      href: "https://haafpznzuazanylcelse.supabase.co/storage/v1/object/public/resources/fact-sheets/could-it-be-dld-checklist.png",
+    },
     wave: [0.1, 1.0, 0.45, 0.88, 0.64, 0.57, 1.0, 0.83, 0.21, 0.1, 0.5, 0.37, 0.51, 0.39, 0.9, 0.81, 0.6, 0.4, 0.66, 0.54, 0.39, 0.72, 0.22, 0.58, 0.85, 0.52, 0.42, 0.61, 0.49, 0.63, 0.53, 0.1, 0.68, 0.49, 0.58, 0.43, 0.51, 0.37, 0.81, 0.1, 0.1, 0.43, 0.71, 0.1, 0.58, 0.54, 0.9, 0.23, 1.0, 0.41, 0.1, 0.77, 0.8, 0.38, 0.1, 0.68, 0.88, 0.23, 0.54, 0.52, 0.54, 0.89, 0.8, 0.1, 1.0, 1.0, 0.46, 0.37, 0.59, 1.0, 0.68, 0.1, 0.44, 0.8, 0.38, 0.79],
   },
   {

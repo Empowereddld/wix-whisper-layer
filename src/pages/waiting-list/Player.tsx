@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import Transcript from "./Transcript";
+import EpisodeHandout from "./EpisodeHandout";
 import { deliverResourceFile } from "@/lib/resourceFile";
 import guide from "@/assets/waiting-list/guide.webp";
 import workbook from "@/assets/waiting-list/workbook.webp";
@@ -301,6 +302,7 @@ export default function Player({ pass, guestOnly, onAccessDenied }: Props) {
                   Save MP3
                 </button>
               </div>
+              <EpisodeHandout index={index} />
             </div>
           </section>
           <div className="tabs">

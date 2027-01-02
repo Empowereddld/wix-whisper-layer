@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { X, Play, Pause, Focus } from "lucide-react";
 import { authorize } from "./access";
 import { episodes, number, time } from "./episodes";
+import EpisodeHandout from "./EpisodeHandout";
 import { indexedTranscript, spokenWord } from "./readAlong";
 import wordStarts from "./wordStarts.json";
 import "./transcript.css";
@@ -161,6 +162,7 @@ export default function Transcript({ index, seconds, playing, loaded, toggle, cl
                 pauseFollowing();
             }}
           >
+            <EpisodeHandout index={index} />
             {failure ? (
               <p role="alert">
                 We couldn’t open this transcript.{" "}
