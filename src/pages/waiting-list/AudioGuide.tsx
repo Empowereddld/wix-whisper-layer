@@ -173,10 +173,6 @@ export default function AudioGuide() {
             <img src={workbook} alt="Workbook cover" />
           </div>
           <p>Read along with the 67-page guide as you listen.</p>
-          <p>
-            The workbook includes a note you can fill in for your child’s teacher and space to jot down
-            questions for assessment day.
-          </p>
         </section>
         <section className="copy author">
           <div className="portrait">
