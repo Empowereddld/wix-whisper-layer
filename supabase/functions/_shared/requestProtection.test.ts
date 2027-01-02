@@ -10,12 +10,11 @@ const request = (body: unknown) => new Request("https://example.invalid", {
 function fakeAdmin(options: { error?: boolean; tokenError?: boolean } = {}) {
   const history = new Map<string, number>();
   const claims: any[][] = [];
-  let reads = 0, awards = 0, inserts = 0;
+  let reads = 0, inserts = 0;
   return {
-    claims, counts: () => ({ reads, awards, inserts }),
+    claims, counts: () => ({ reads, inserts }),
     async rpc(name: string, args: any) {
       if (name === "get_storypros_campaign_status") return { data: { closed: false }, error: null };
-      if (name === "record_referral_click") { awards++; return { data: [{ success: true, awarded: true }], error: null }; }
       const limits = args.p_limits;
       claims.push(limits);
       if (options.error) return { data: true, error: { message: "unavailable" } };
@@ -58,30 +57,14 @@ Deno.test("failed verification token persistence cannot dispatch a broken link",
   assertEquals(admin.counts().inserts, 1); assertEquals(sends, 0);
 });
 
-Deno.test("parallel referral clicks can credit at most three different members per network", async () => {
-  const admin = fakeAdmin();
-  await Promise.all(Array.from({ length: 10 }, (_, i) => click(request({ referral_code: `SYNTHETIC${i}` }), admin)));
-  assertEquals(admin.counts().awards, 3);
-  assertEquals(admin.claims[0].map((l: any) => [l.bucket, l.max, l.window_min]), [["referral-click:ip", 20, 60], ["referral-click:ip-code", 1, 1440], ["referral-click:ip-members", 3, 1440]]);
-});
-
-Deno.test("parallel repeats credit a referral member only once per network", async () => {
-  const admin = fakeAdmin();
-  await Promise.all(Array.from({ length: 8 }, () => click(request({ referral_code: "SYNTHETIC" }), admin)));
-  assertEquals(admin.counts().awards, 1);
-});
-
-Deno.test("referral limit failures never reach the earning function", async () => {
-  const admin = fakeAdmin({ error: true });
-  const response = await click(request({ referral_code: "SYNTHETIC" }), admin);
-  assertEquals((await response.json()).awarded, false); assertEquals(admin.counts().awards, 0);
-});
-
-Deno.test("referral earning keeps the original three-point value and fifteen-point daily cap", async () => {
-  let earning: any;
-  const admin = fakeAdmin(); const rpc = admin.rpc.bind(admin);
-  admin.rpc = async (name, args) => { if (name === "get_storypros_campaign_status") return { data: { closed: false }, error: null };
-      if (name === "record_referral_click") earning = args; return rpc(name, args); };
-  await click(request({ referral_code: "SYNTHETIC" }), admin);
-  assertEquals(earning.p_points, 3); assertEquals(earning.p_daily_cap, 15);
+Deno.test("a referral click never reaches the database or awards points", async () => {
+  const realFetch = globalThis.fetch; let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response("{}"); };
+  try {
+    for (const body of [{ referral_code: "SYNTHETIC" }, {}, null]) {
+      const result = await click(request(body)).json();
+      assertEquals([result.awarded, result.points_awarded], [false, 0]);
+    }
+    assertEquals(calls, 0);
+  } finally { globalThis.fetch = realFetch; }
 });

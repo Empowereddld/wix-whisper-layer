@@ -9,17 +9,17 @@ const post = (body: unknown) => new Request("https://synthetic.invalid", {
 });
 const family = { name: "Sample Parent", email: "Sample@example.test", ref: "SAMPLE42" };
 
-Deno.test("closed and unavailable campaigns reject direct signup and old links before any member lookup", async () => {
+Deno.test("closed and unavailable campaigns reject direct signup before any member lookup, and old links earn nothing", async () => {
   for (const state of [{ closed: true }, null, {}, []]) {
     const calls: string[] = [];
     const admin = { rpc(name: string) { calls.push(name); return { data: state, error: null }; } };
     const isClosed = state && "closed" in state;
     const signup = await register(post(family), { admin });
     assertEquals(signup.status, isClosed ? 410 : 503);
-    const referral = await click(post({ referral_code: family.ref }), admin);
-    assertEquals(referral.status, isClosed ? 200 : 503);
-    if (isClosed) assertEquals((await referral.json()).awarded, false);
-    assertEquals(calls, ["get_storypros_campaign_status", "get_storypros_campaign_status"]);
+    const referral = click(post({ referral_code: family.ref }));
+    assertEquals(referral.status, 200);
+    assertEquals((await referral.json()).awarded, false);
+    assertEquals(calls, ["get_storypros_campaign_status"]);
   }
 });
 
